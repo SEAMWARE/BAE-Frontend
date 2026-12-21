@@ -103,6 +103,22 @@ export interface WorkspaceConfig {
   offerForm?: WorkspaceOfferFormConfig;
 }
 
+/** Rules a theme puts on the organization form of the profile, for organizations that come from its own onboarding. */
+export interface OrganizationProfileRules {
+  /** The name and the country can no longer be changed once they have a value. */
+  lockNameAndCountryOnceSet?: boolean;
+  /** The website is mandatory. */
+  requireWebsite?: boolean;
+  /** The address is edited with the company details (mandatory, in the country of the organization) instead of as a contact. */
+  inlineAddress?: boolean;
+  /** At least one email contact is mandatory. */
+  requireEmailContact?: boolean;
+}
+
+export interface ProfileThemeConfig {
+  organization?: OrganizationProfileRules;
+}
+
 export interface ThemeMetaTagConfig {
   name?: string;
   property?: string;
@@ -122,6 +138,7 @@ export interface ThemeConfig {
   dashboard?: DashboardConfig;
   catalogs?: CatalogsPageConfig;
   workspace?: WorkspaceConfig;
+  profile?: ProfileThemeConfig;
   metaTags?: ThemeMetaTagConfig[];
 
   // More theme specific propierties

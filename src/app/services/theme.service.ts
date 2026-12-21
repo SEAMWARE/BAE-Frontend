@@ -75,6 +75,11 @@ export class ThemeService {
     return stored === ThemeMode.Light || stored === ThemeMode.Dark ? stored : ThemeMode.System;
   }
 
+  /** The theme in use right now (null until it is applied). */
+  get currentTheme(): ThemeConfig | null {
+    return this.currentThemeSubject.value;
+  }
+
   get currentThemeMode(): ThemeMode {
     return this.themeModeSubject.value;
   }

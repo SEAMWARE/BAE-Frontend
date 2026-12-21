@@ -164,6 +164,14 @@ export const DOME_THEME_CONFIG: ThemeConfig = {
       fallbackLogoUrl: 'assets/images/Dome-Marketplace.svg'
     }
   },
+  profile: {
+    organization: {
+      lockNameAndCountryOnceSet: true,
+      requireWebsite: true,
+      inlineAddress: true,
+      requireEmailContact: true
+    }
+  },
   workspace: {
     sellerOfferingsHelp: {
       title: 'OFFERINGS._need_help',

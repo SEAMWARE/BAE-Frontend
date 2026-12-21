@@ -8,6 +8,7 @@ export type FeatureFlagKey =
   | 'dspEnabled'
   | 'catalogManagementEnabled'
   | 'launchValidationEnabled'
+  | 'sovereigntyAssessmentEnabled'
   | 'tenderDevButtonsOpenCloseEnabled'
   | 'datasetsEnabled'
   | 'apiAccessEnabled'
@@ -63,6 +64,11 @@ export const FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
     key: 'launchValidationEnabled',
     labelKey: 'ADMIN.FEATURES._launch_validation_label',
     descriptionKey: 'ADMIN.FEATURES._launch_validation_description'
+  },
+  {
+    key: 'sovereigntyAssessmentEnabled',
+    labelKey: 'ADMIN.FEATURES._sovereignty_assessment_label',
+    descriptionKey: 'ADMIN.FEATURES._sovereignty_assessment_description'
   },
   {
     key: 'tenderDevButtonsOpenCloseEnabled',
@@ -130,6 +136,7 @@ export function readFeaturesConfig(config: unknown): FeaturesConfig {
   result.dspEnabled = readBoolean(source, 'dspEnabled');
   result.catalogManagementEnabled = readBoolean(source, 'catalogManagementEnabled');
   result.launchValidationEnabled = readBoolean(source, 'launchValidationEnabled');
+  result.sovereigntyAssessmentEnabled = readBoolean(source, 'sovereigntyAssessmentEnabled');
   result.tenderDevButtonsOpenCloseEnabled = readBoolean(source, 'tenderDevButtonsOpenCloseEnabled');
 
   return result;
@@ -163,5 +170,6 @@ export function applyRuntimeFeaturesConfig(config: unknown): void {
   environment.DSP_ENABLED = features.dspEnabled ?? environment.DSP_ENABLED;
   environment.CATALOG_MANAGEMENT_ENABLED = features.catalogManagementEnabled ?? environment.CATALOG_MANAGEMENT_ENABLED;
   environment.LAUNCH_VALIDATION_ENABLED = features.launchValidationEnabled ?? false;
+  environment.SOVEREIGNTY_ASSESSMENT_ENABLED = features.sovereigntyAssessmentEnabled ?? false;
   environment.TENDER_DEV_BUTTONS_OPEN_CLOSE_ENABLED = features.tenderDevButtonsOpenCloseEnabled ?? false;
 }

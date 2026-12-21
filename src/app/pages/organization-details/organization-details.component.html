@@ -22,6 +22,16 @@
               <span class="text-[14px] font-semibold leading-[16px] tracking-[0.5px]">{{ servicesCount }}</span>
               <span class="text-[14px] font-normal leading-[24px]">{{ 'ORGANIZATION._services' | translate }}</span>
             </span>
+            @if (sovereigntyScore) {
+            <span class="h-[16px] w-px bg-line"></span>
+            <span class="flex items-center gap-[4px] text-content" data-cy="summarySovereignty">
+              <span class="text-[14px] font-semibold leading-[16px] tracking-[0.5px]">{{ 'ORGANIZATION._sovereignty_score' | translate }}</span>
+              <span class="rounded-[6px] bg-surface-muted px-[6px] py-[4px] text-[14px] font-semibold leading-[16px] tracking-[0.5px]">{{ sovereigntyScore }}</span>
+              @if (sovereigntySeal) {
+              <span class="rounded-[6px] bg-surface-muted px-[6px] py-[4px] text-[14px] font-semibold leading-[16px] tracking-[0.5px]">{{ 'ORGANIZATION._overall_seal_value' | translate: { seal: sovereigntySeal } }}</span>
+              }
+            </span>
+            }
           </div>
         </div>
       </div>
