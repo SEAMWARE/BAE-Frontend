@@ -1,0 +1,48 @@
+name: Publish package
+
+# Publishes the compiled portal as an npm package so the BAE logic proxy can depend on it.
+# Authenticates with npm Trusted Publishing (OIDC): no token is stored. The trusted publisher is configured in npmjs for
+# SEAMWARE/BAE-Frontend, workflow publish-package.yml.
+# - a tag vX.Y.Z (or vX.Y.Z-rc.N) publishes that version
+# - stable versions get the `latest` dist-tag; pre-releases get `next`
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Prepare package
+        run: node scripts/package-dist.mjs "${GITHUB_REF_NAME}"
+
+      - name: Publish
+        working-directory: dist/bae-frontend
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$VERSION" == *-* ]]; then TAG=next; else TAG=latest; fi
+          npm publish --provenance --access public --tag "$TAG"
