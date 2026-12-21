@@ -1,16 +1,16 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild, ChangeDetectionStrategy, inject, ChangeDetectorRef } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SellerOfferingsPaths } from 'src/app/pages/seller-offerings/seller-offerings.paths';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { FormField } from 'src/app/models/formFields/form-field.model';
 import { EventMessageService } from 'src/app/services/event-message.service';
 import { LocalStorageService } from 'src/app/services/local-storage.service';
 import { NotificationService } from 'src/app/services/notification.service';
 import { ApiServiceService } from 'src/app/services/product-service.service';
-import { noWhitespaceValidator } from 'src/app/validators/validators';
+import { noWhitespaceValidator, reservedCatalogNameValidator } from 'src/app/validators/validators';
 import { environment } from 'src/environments/environment';
 import { ButtonComponent } from 'src/app/shared/button/button.component';
 import { ConfirmModalComponent } from 'src/app/shared/confirm-modal/confirm-modal.component';
@@ -20,40 +20,48 @@ import { DynamicFormComponent } from 'src/app/shared/forms/dynamic-form/dynamic-
 import { StepperComponent } from 'src/app/shared/stepper/stepper.component';
 import { StepperStepDirective } from 'src/app/shared/stepper/stepper-step.directive';
 
-import { components } from 'src/app/models/product-catalog';
+import type { Catalog, Catalog_Create } from 'src/app/models/tmf/product-catalog';
 import { StepChangedEvent } from '../../../../../shared/stepper/stepper.component';
+import { lifecycleTabParams } from 'src/app/shared/lifecycle-tabs/lifecycle-tab-state';
 
-type Catalog_Create = components['schemas']['Catalog_Create'];
 
 @Component({
-  selector: 'create-catalog',
-  standalone: true,
-  imports: [TranslateModule, ButtonComponent, ConfirmModalComponent, UnsavedChangesModalComponent, DynamicFormComponent, StepperComponent, StepperStepDirective],
-  templateUrl: './create-catalog.component.html',
-  styleUrl: './create-catalog.component.css'
+    selector: 'create-catalog',
+    imports: [TranslatePipe, ButtonComponent, ConfirmModalComponent, UnsavedChangesModalComponent, DynamicFormComponent, StepperComponent, StepperStepDirective],
+    templateUrl: './create-catalog.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: './create-catalog.component.css'
 })
 export class CreateCatalogComponent implements OnInit, OnDestroy, LeaveConfirmable {
+  private localStorage = inject(LocalStorageService);
+  private eventMessage = inject(EventMessageService);
+  private api = inject(ApiServiceService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  private notificationService = inject(NotificationService);
+
   /** True when embedded inside another flow (e.g. the offer form's catalogue picker)
    * instead of routed to as its own page — swaps navigating away for emitting `created`. */
   @Input() embedded = false;
   /** Prefills the name, e.g. with what was typed into the catalogue picker that opened this form. */
   @Input() initialName = '';
-  @Output() created = new EventEmitter<any>();
+  @Output() created = new EventEmitter<Catalog>();
   /** Only emitted in embedded mode, when the seller backs out instead of creating one. */
   @Output() cancelled = new EventEmitter<void>();
 
-  partyId: any = '';
+  partyId = '';
   catalogToCreate: Catalog_Create | undefined;
   currentStep = 0;
   loading = false;
 
   generalFormFields: FormField[] = [
-    { type: 'string', name: 'name', label: 'CREATE_CATALOG._name', required: true, maxLength: 100, dataCy: 'catalogName' },
+    { type: 'string', name: 'name', label: 'CREATE_CATALOG._name', placeholder: 'CREATE_CATALOG._name_placeholder', required: true, maxLength: 100, errorMessages: { reservedName: 'CREATE_CATALOG._reserved_name' }, dataCy: 'catalogName' },
     { type: 'markdownTextarea', name: 'description', label: 'CREATE_CATALOG._description', dataCy: 'catalogDsc' },
   ];
 
   generalForm = new FormGroup({
-    name: new FormControl('', [Validators.required, Validators.maxLength(100), noWhitespaceValidator]),
+    name: new FormControl('', [Validators.required, Validators.maxLength(100), noWhitespaceValidator, reservedCatalogNameValidator]),
     description: new FormControl('', Validators.maxLength(100000)),
   });
 
@@ -63,19 +71,13 @@ export class CreateCatalogComponent implements OnInit, OnDestroy, LeaveConfirmab
   private leaveAllowed = false;
   private destroy$ = new Subject<void>();
 
-  constructor(
-    private localStorage: LocalStorageService,
-    private eventMessage: EventMessageService,
-    private api: ApiServiceService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private notificationService: NotificationService,
-  ) {
+  constructor() {
     this.eventMessage.messages$
       .pipe(takeUntil(this.destroy$))
       .subscribe(ev => {
         if (ev.type === 'ChangedSession') {
           this.initPartyInfo();
+          this.cdr.markForCheck();
         }
       });
   }
@@ -106,7 +108,7 @@ export class CreateCatalogComponent implements OnInit, OnDestroy, LeaveConfirmab
       if (aux.logged_as === aux.id) {
         this.partyId = aux.partyId;
       } else {
-        const loggedOrg = aux.organizations.find((element: { id: any }) => element.id === aux.logged_as);
+        const loggedOrg = aux.organizations.find((element: { id: string }) => element.id === aux.logged_as)!;
         this.partyId = loggedOrg.partyId;
       }
     }
@@ -124,12 +126,13 @@ export class CreateCatalogComponent implements OnInit, OnDestroy, LeaveConfirmab
     }) ?? true;
   }
 
-  goBack() {
+  /** Back to the list, on the tab of the status of what was made, when it is known. */
+  goBack(status?: string) {
     if (this.embedded) {
       this.cancelled.emit();
       return;
     }
-    this.router.navigate([SellerOfferingsPaths.catalogues.list()]);
+    this.router.navigate([SellerOfferingsPaths.catalogues.list()], { queryParams: lifecycleTabParams(status) });
   }
 
   setCatalogData() {
@@ -167,18 +170,20 @@ export class CreateCatalogComponent implements OnInit, OnDestroy, LeaveConfirmab
     this.api.postCatalog(this.catalogToCreate).subscribe({
       next: (created) => {
         this.loading = false;
+        this.cdr.markForCheck();
         this.showPublishDraftModal = false;
         this.notificationService.showSuccess('CREATE_CATALOG._create_success');
         if (this.embedded) {
           this.created.emit(created);
         } else {
           this.leaveAllowed = true;
-          this.goBack();
+          this.goBack(lifecycleStatus);
         }
       },
       error: error => {
         console.error('There was an error while creating the catalog!', error);
         this.loading = false;
+        this.cdr.markForCheck();
         this.showPublishDraftModal = false;
         this.notificationService.showError('CREATE_CATALOG._create_error', {
           details: error?.error?.error || error?.error?.message || error?.message

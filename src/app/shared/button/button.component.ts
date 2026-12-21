@@ -1,32 +1,35 @@
-import { Component, Input } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { IconName } from '@fortawesome/fontawesome-svg-core';
+import { IconComponent } from 'src/app/shared/icon/icon.component';
+import { AppIconName } from 'src/app/shared/icon/icons';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { findButtonIcon } from 'src/app/config/popular-icons';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'link' | 'ghost' | 'neutral';
-export type ButtonSize = 'sm' | 'md';
+export type ButtonSize = 'xs' | 'sm' | 'md';
 export type ButtonShape = 'default' | 'pill';
+/** Squares off the edge that touches a sibling button (used by app-split-button). */
+export type ButtonJoin = 'start' | 'end';
 
 /** Shared button used to consolidate the many near-duplicate Tailwind button styles
  * scattered across the app. Adopt incrementally when touching a file, not as a
  * one-shot sweep. Styling lives in button.component.css, keyed off [data-variant]/
  * [data-size] attributes rather than computed Tailwind class strings. */
 @Component({
-  selector: 'app-button',
-  standalone: true,
-  imports: [FaIconComponent],
-  templateUrl: './button.component.html',
-  styleUrl: './button.component.scss',
+    selector: 'app-button',
+    imports: [IconComponent],
+    templateUrl: './button.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: './button.component.css'
 })
 export class ButtonComponent {
   @Input() variant: ButtonVariant = 'primary';
   @Input() size: ButtonSize = 'md';
   @Input() shape: ButtonShape = 'default';
   @Input() outline = false;
+  @Input() joined?: ButtonJoin;
   @Input() type: 'button' | 'submit' = 'button';
   @Input() disabled = false;
-  @Input() prefixIcon?: IconName;
-  @Input() suffixIcon?: IconName;
+  @Input() prefixIcon?: AppIconName;
+  @Input() suffixIcon?: AppIconName;
   @Input() dataCy?: string;
 
   protected get resolvedPrefixIcon() {

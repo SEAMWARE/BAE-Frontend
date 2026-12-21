@@ -37,6 +37,15 @@
   cursor: pointer;
 }
 
+/* Every menu icon gets the same 1.25rem box so every label starts at the same x; the drawn icon is centred in
+   that box with padding. */
+.dropdown-item app-icon,
+.mobile-nav-item app-icon {
+  box-sizing: content-box;
+  flex: none;
+  padding-inline: calc((1.25rem - var(--app-icon-size)) / 2);
+}
+
 .dropdown-item:hover {
   background: rgba(15, 23, 42, 0.06);
 }

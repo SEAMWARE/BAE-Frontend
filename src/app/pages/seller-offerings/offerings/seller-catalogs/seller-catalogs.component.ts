@@ -1,66 +1,58 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { Router } from '@angular/router';
-import { faIdCard, faSort, faSwatchbook } from "@fortawesome/pro-solid-svg-icons";
-import { initFlowbite } from 'flowbite';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { FormField } from 'src/app/models/formFields/form-field.model';
 import { LoginInfo } from 'src/app/models/interfaces';
 import { PageRequest, PageResult } from 'src/app/models/pagination.model';
-import { components } from "src/app/models/product-catalog";
+import type { Catalog } from 'src/app/models/tmf/product-catalog';
 import { TableColumn, TableSort } from 'src/app/models/table-column.model';
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { ApiServiceService } from 'src/app/services/product-service.service';
-import { expandLifecycleStatusFilter, lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
+import { lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
 import { FilteredPaginatedTableComponent } from 'src/app/shared/forms/filtered-paginated-table/filtered-paginated-table.component';
+import { LifecycleTabState } from 'src/app/shared/lifecycle-tabs/lifecycle-tab-state';
 import { SellerOfferingsPaths } from '../../seller-offerings.paths';
-type Catalog = components["schemas"]["Catalog"];
+import { ContentCardComponent } from '../../../../shared/content-card/content-card.component';
+import { ButtonComponent } from '../../../../shared/button/button.component';
+import { LifecycleTabsComponent } from '../../../../shared/lifecycle-tabs/lifecycle-tabs.component';
+import { FilteredPaginatedTableComponent as FilteredPaginatedTableComponent_1 } from '../../../../shared/forms/filtered-paginated-table/filtered-paginated-table.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'seller-catalogs',
-  templateUrl: './seller-catalogs.component.html',
-  styleUrl: './seller-catalogs.component.css'
+    selector: 'seller-catalogs',
+    templateUrl: './seller-catalogs.component.html',
+    styleUrl: './seller-catalogs.component.css',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ContentCardComponent, ButtonComponent, LifecycleTabsComponent, FilteredPaginatedTableComponent_1, TranslatePipe]
 })
 export class SellerCatalogsComponent implements OnInit, OnDestroy {
+  private api = inject(ApiServiceService);
+  private localStorage = inject(LocalStorageService);
+  private eventMessage = inject(EventMessageService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
-  protected readonly faIdCard = faIdCard;
-  protected readonly faSort = faSort;
+
 
   @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<Catalog>;
 
   searchField = new FormControl();
   filter: Record<string, string> | undefined = undefined;
-  partyId: any;
+  partyId = '';
   private destroy$ = new Subject<void>();
 
   catalogColumns: TableColumn<Catalog>[];
 
   defaultSort: TableSort = { key: 'name', direction: 'asc' };
 
-  catalogFilters: FormField[] = [
-    {
-      name: 'status',
-      label: 'OFFERINGS._filter_state',
-      type: 'select',
-      icon: faSwatchbook,
-      multiple: true,
-      defaultValue: ['Active', 'Launched'],
-      options: [
-        { value: 'Active', label: 'OFFERINGS._active' },
-        { value: 'Launched', label: 'OFFERINGS._launched' },
-        { value: 'Retired', label: 'OFFERINGS._retired' },
-      ],
-    },
-  ];
+  /** The Published / Draft / Deleted tab, kept in the URL. */
+  readonly tabState: LifecycleTabState;
 
-  constructor(
-    private api: ApiServiceService,
-    private localStorage: LocalStorageService,
-    private eventMessage: EventMessageService,
-    private router: Router
-  ) {
+  constructor() {
+    this.tabState = new LifecycleTabState(this.router, this.route);
+
     this.catalogColumns = [
       {
         header: 'OFFERINGS._name',
@@ -101,6 +93,11 @@ export class SellerCatalogsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  onTabChange(tabId: string) {
+    this.tabState.select(tabId);
+    this.paginatedTable?.refresh(true);
+  }
+
   goToCreate() {
     this.router.navigate([SellerOfferingsPaths.catalogues.new()])
   }
@@ -110,18 +107,18 @@ export class SellerCatalogsComponent implements OnInit, OnDestroy {
   }
 
   initCatalogs() {
-    let aux = this.localStorage.getObject('login_items') as LoginInfo;
+    const aux = this.localStorage.getObject('login_items') as LoginInfo;
     if (aux.logged_as == aux.id) {
       this.partyId = aux.partyId;
     } else {
-      let loggedOrg = aux.organizations.find((element: { id: any; }) => element.id == aux.logged_as)
+      const loggedOrg = aux.organizations.find((element: { id: string }) => element.id == aux.logged_as)!
       this.partyId = loggedOrg.partyId
     }
 
     this.paginatedTable?.refresh(true);
-    let input = document.querySelector('[type=search]')
+    const input = document.querySelector('[type=search]')
     if (input != undefined) {
-      input.addEventListener('input', e => {
+      input.addEventListener('input', () => {
         // Easy way to get the value of the element who trigger the current `e` event
         console.log(`Input updated`)
         if (this.searchField.value == '') {
@@ -130,15 +127,10 @@ export class SellerCatalogsComponent implements OnInit, OnDestroy {
         }
       });
     }
-    initFlowbite();
   }
 
-  ngAfterViewInit() {
-    initFlowbite();
-  }
-
-  fetchCatalogs = (params: PageRequest, filters: Record<string, any>): Promise<PageResult<Catalog>> => {
-    const status = expandLifecycleStatusFilter((filters['status'] ?? []) as string[]);
+  fetchCatalogs = (params: PageRequest): Promise<PageResult<Catalog>> => {
+    const status = this.tabState.statuses;
     return this.api.getCatalogsByUserPaged(params, this.filter, status, this.partyId);
   }
 

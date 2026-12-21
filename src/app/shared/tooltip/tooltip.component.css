@@ -1,0 +1,57 @@
+/* The colors are tokens in styles.css, so a theme can change them. */
+.app-tooltip {
+  max-width: 18rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  background-color: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  box-shadow: var(--tooltip-shadow);
+  pointer-events: none;
+}
+
+/* The card form, given a heading: the surface of the app, with a title bar. */
+.app-tooltip--card {
+  width: 16rem;
+  max-width: 16rem;
+  padding: 0;
+  font-weight: 400;
+  line-height: 1.4;
+  background-color: var(--tooltip-card-bg);
+  color: var(--tooltip-card-text);
+  border: 1px solid var(--tooltip-card-border);
+}
+
+.app-tooltip__heading {
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  color: var(--tooltip-card-heading);
+  background-color: var(--tooltip-card-heading-bg);
+  border-bottom: 1px solid var(--tooltip-card-border);
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.app-tooltip__body {
+  padding: 0.5rem 0.75rem;
+}
+
+/* An entry of a list: a round bullet, and the text beside it that stays in its own column when it takes several lines. The bullet takes the
+   color of the text. */
+.app-tooltip__item {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.app-tooltip__bullet {
+  flex: none;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  /* Level with the middle of the first line */
+  margin-top: 0.4375rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+  opacity: 0.7;
+}

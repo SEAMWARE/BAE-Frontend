@@ -1,11 +1,13 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { isSystemCategoryId } from 'src/app/models/offer-kind.model';
+import { firstValueFrom, Subject } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 import { AuthGuard } from 'src/app/guard/auth.guard';
 import { EventMessageService } from 'src/app/services/event-message.service';
-import { faSwatchbook } from "@fortawesome/pro-solid-svg-icons";
-import { components } from "src/app/models/product-catalog";
+import { environment } from 'src/environments/environment';
+import type { Category } from 'src/app/models/tmf/product-catalog';
 import { FormField } from 'src/app/models/formFields/form-field.model';
 import { fetchAllPages, PageRequest, PageResult } from 'src/app/models/pagination.model';
 import { TableColumn } from 'src/app/models/table-column.model';
@@ -13,23 +15,34 @@ import { ApiServiceService } from 'src/app/services/product-service.service';
 import { expandLifecycleStatusFilter, lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
 import { canManageCategories } from '../admin.access';
 import { AdminPaths } from '../admin.paths';
-type Category = components["schemas"]["Category"];
+import { ContentCardComponent } from '../../../shared/content-card/content-card.component';
+import { ButtonComponent } from '../../../shared/button/button.component';
+import { FilteredPaginatedTableComponent } from '../../../shared/forms/filtered-paginated-table/filtered-paginated-table.component';
 
 /** A category row: parentName names its direct parent, since the table has no nested rows. */
 type CategoryRow = Category & { parentName: string };
 
 @Component({
-  selector: 'admin-categories',
-  templateUrl: './categories.component.html',
-  styleUrl: './categories.component.css'
+    selector: 'admin-categories',
+    templateUrl: './categories.component.html',
+    styleUrl: './categories.component.css',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ContentCardComponent, ButtonComponent, FilteredPaginatedTableComponent, TranslatePipe]
 })
 export class CategoriesComponent implements OnDestroy {
+  private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  private api = inject(ApiServiceService);
+  private auth = inject(AuthGuard);
+  private eventMessage = inject(EventMessageService);
+  private translate = inject(TranslateService);
+
   categoryFilters: FormField[] = [
     {
       name: 'status',
       label: 'OFFERINGS._filter_state',
       type: 'select',
-      icon: faSwatchbook,
+      icon: 'color-swatch',
       multiple: true,
       defaultValue: ['Active', 'Launched'],
       options: [
@@ -43,7 +56,7 @@ export class CategoriesComponent implements OnDestroy {
   categoryColumns: TableColumn<CategoryRow>[] = [
     {
       header: 'ADMIN._name',
-      getValue: (cat) => cat.name,
+      getValue: (cat) => isSystemCategoryId(cat.id) ? `${cat.name} ${this.systemSuffix}` : cat.name,
       cellClass: (cat) => this.hasLongWord(cat.name, 20) ? 'break-all' : 'break-words',
     },
     {
@@ -70,25 +83,25 @@ export class CategoriesComponent implements OnDestroy {
 
   /** The whole tree, flattened depth-first. Loaded once: the status filter and paging only slice it. */
   private allRows?: Promise<CategoryRow[]>;
+  /** The tag after the name of a protected category. It is read once the translations are loaded: `instant` gives the key before that. */
+  private systemSuffix = '';
 
   /** Organization sessions only get a read-only list: the backend rejects their category writes. */
   canManage: boolean;
 
   private destroy$ = new Subject<void>();
 
-  constructor(
-    private router: Router,
-    private api: ApiServiceService,
-    private auth: AuthGuard,
-    private eventMessage: EventMessageService,
-  ) {
+  constructor() {
     this.canManage = canManageCategories(this.auth);
     this.eventMessage.messages$
       .pipe(
         filter(ev => ev.type === 'ChangedSession'),
         takeUntil(this.destroy$),
       )
-      .subscribe(() => this.canManage = canManageCategories(this.auth));
+      .subscribe(() => {
+        this.canManage = canManageCategories(this.auth);
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnDestroy() {
@@ -108,7 +121,8 @@ export class CategoriesComponent implements OnDestroy {
    * The status filter applies per row rather than per subtree, so a matching category
    * still shows (with its parent named) under a parent whose own status is filtered out.
    */
-  fetchCategories = async (params: PageRequest, filters: Record<string, any>): Promise<PageResult<CategoryRow>> => {
+  fetchCategories = async (params: PageRequest, filters: Record<string, unknown>): Promise<PageResult<CategoryRow>> => {
+    this.systemSuffix = await firstValueFrom(this.translate.get('UPDATE_CATEGORIES._system_suffix'));
     this.allRows ??= this.loadAllRows();
     let rows: CategoryRow[];
     try {
@@ -129,8 +143,36 @@ export class CategoriesComponent implements OnDestroy {
     };
   }
 
+  /** The ids of the categories that are a seller's catalog's own: the proxy makes one per catalog, named after it, and it is not part of the
+   * categories of the marketplace. The default catalog is not a seller's. */
+  private async catalogCategoryIds(): Promise<Set<string>> {
+    const catalogs = await fetchAllPages(params => this.api.getAllCatalogsPaged(params));
+    return new Set(
+      catalogs
+        .filter(catalog => catalog.id !== environment.DFT_CATALOG_ID)
+        .flatMap(catalog => (catalog.category ?? []).map(category => category.id!)),
+    );
+  }
+
+  /** The categories of the marketplace: the ones of the system (Dataset, API, Blueprint) and the ones the administrator makes, whether or not
+   * the default catalog has them. What a seller's catalog has as its own stays out, and so does what hangs from it. */
   private async loadAllRows(): Promise<CategoryRow[]> {
-    const categories: Category[] = await fetchAllPages(params => this.api.getCategoriesPaged(params));
+    const [all, owned]: [Category[], Set<string>] = await Promise.all([
+      fetchAllPages(params => this.api.getCategoriesPaged(params)),
+      this.catalogCategoryIds(),
+    ]);
+    const excluded = new Set<string>(owned);
+    // What hangs from an excluded category goes with it
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const cat of all) {
+        if (cat.id && !excluded.has(cat.id) && cat.parentId && excluded.has(cat.parentId)) {
+          excluded.add(cat.id);
+          grew = true;
+        }
+      }
+    }
+    const categories = all.filter(cat => !excluded.has(cat.id ?? ''));
     const byId = new Map(categories.map(cat => [cat.id, cat]));
     const childrenOf = new Map<string, Category[]>();
     const roots: Category[] = [];

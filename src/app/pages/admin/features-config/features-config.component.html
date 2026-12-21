@@ -5,18 +5,27 @@
 
   @if(loading){
   <div appCardContent>
-    <app-loading-spinner containerClass="w-full h-full flex justify-center align-middle py-6" />
+    <app-loading-spinner containerClass="size-full flex justify-center align-middle py-6" />
   </div>
   } @else {
   <div appCardContent data-cy="adminFeaturesConfig" class="flex flex-col gap-4">
+    <!-- Searches the features here, in the browser -->
+    <app-search-input data-cy="adminFeaturesSearch" [control]="searchField"
+      [placeholder]="'ADMIN.FEATURES._search_placeholder' | translate"></app-search-input>
+
+    @if (!hasMatches) {
+    <p data-cy="adminFeaturesNoResults" class="text-sm text-content-muted">{{ 'COMMON._no_results' | translate }}</p>
+    }
+
     <form [formGroup]="featuresForm">
       <div formArrayName="flags" class="flex flex-col gap-3">
         @for(flagControl of flagsArray.controls; track i; let i = $index){
+        @if (isVisible(flagControl)) {
         <app-item-card [formGroupName]="i" [attr.data-cy]="'adminFeatureFlag-' + (flagControl.get('key')?.value ?? '')">
           <div class="flex-1 min-w-0">
             <p class="font-semibold text-content">{{ getDefinition(flagControl.get('key')?.value ?? '')?.labelKey ?? '' | translate }}</p>
             <p class="text-sm text-content-muted">{{ getDefinition(flagControl.get('key')?.value ?? '')?.descriptionKey ?? '' | translate }}</p>
-            <p class="mt-1 font-mono text-xs text-content-muted">{{ flagControl.get('key')?.value }}</p>
+            <p class="mt-1 text-xs text-content-muted">{{ flagControl.get('key')?.value }}</p>
           </div>
 
           <label class="inline-flex items-center cursor-pointer shrink-0">
@@ -25,13 +34,14 @@
           </label>
         </app-item-card>
         }
+        }
       </div>
     </form>
   </div>
   }
 
   @if(!loading){
-  <div appCardFooter>
+  <div appCardFooter class="flex justify-end gap-3">
     <app-button data-cy="adminSaveFeaturesConfig" type="button" (click)="saveConfig()" [disabled]="saving" suffixIcon="arrow-right">
       {{ 'COMMON._save' | translate }}
     </app-button>

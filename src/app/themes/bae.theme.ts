@@ -1,14 +1,21 @@
+import { DashboardPaths } from '../pages/dashboard/dashboard.paths';
 import { NavLink, ThemeConfig } from './theme.interfaces';
 
 const baeHeaderLinks: NavLink[] = [
   {
     label: 'HEADER._home',
-    url: '/dashboard',
+    url: '/',
     isRouterLink: true
   },
   {
+    label: 'WORKSPACE._dashboard',
+    url: DashboardPaths.root(),
+    isRouterLink: true,
+    requiresLogin: true
+  },
+  {
     label: 'HEADER._browse',
-    id: 'searchDropdown', // ID para el toggle de Flowbite
+    id: 'searchDropdown', // ID of the navigation link, used as the key of its submenu
     children: [
       { label: 'HEADER._services', url: '/search', isRouterLink: true },
       { label: 'HEADER._catalogs', url: '/catalogues', isRouterLink: true }

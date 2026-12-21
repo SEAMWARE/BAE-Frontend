@@ -75,3 +75,56 @@
 .table-input-empty-text {
   color: var(--table-empty-text);
 }
+
+/* With a max height the rows scroll inside the table, so its header has to stay in view (and opaque). */
+.table-input-scrollable .table-input-header th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--table-header-bg);
+}
+
+/* Where the rows scroll inside the table, the scrollbar starts under the sticky header instead of running
+   alongside it. Needs the ::-webkit-scrollbar pieces (the standard scrollbar-color can't leave a gap), so
+   it is limited to the engines that have them; the rest keep the full-height thin bar from styles.css. */
+@supports selector(::-webkit-scrollbar) {
+  .table-input-scrollable {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+    /* The strip the scrollbar takes beside the header keeps the header's color, so the header runs to the edge
+       (the scroller's own background does not move with its content). */
+    background-image: linear-gradient(var(--table-header-bg), var(--table-header-bg));
+    background-repeat: no-repeat;
+    background-size: 100% var(--table-header-height, 0px);
+  }
+
+  .table-input-scrollable::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .table-input-scrollable::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .table-input-scrollable::-webkit-scrollbar-track-piece:vertical {
+    margin-top: var(--table-header-height, 0px);
+  }
+
+  .table-input-scrollable::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  .table-input-scrollable::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* A button in a cell the caller draws (a row menu) lights up more than the row it is in, which has its own hover. The button reads this token. */
+.table-input-cell-template {
+  --button-ghost-bg-hover: var(--table-cell-button-hover-bg);
+  --button-ghost-text-hover: var(--table-text, inherit);
+}

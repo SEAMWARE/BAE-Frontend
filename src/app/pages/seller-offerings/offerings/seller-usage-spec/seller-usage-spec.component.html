@@ -9,8 +9,16 @@
     </app-button>
   </div>
 
-  <app-filtered-paginated-table data-cy="usageSpecTable" [columns]="usageSpecColumns" [fetchPage]="fetchUsageSpecs"
-    [filters]="usageSpecFilters" [filterColumns]="1" [clickable]="true" (rowClick)="goToUpdate($event.id)"
-    [defaultSort]="defaultSort">
-  </app-filtered-paginated-table>
+  <app-lifecycle-tabs dataCyPrefix="usageSpec" [activeTab]="tabState.active" (activeTabChange)="onTabChange($event)">
+    <app-filtered-paginated-table data-cy="usageSpecTable" [columns]="usageSpecColumns" [fetchPage]="fetchUsageSpecs" [clickable]="true" (rowClick)="dock.toggle($event)"
+      [activeItem]="dock.selected" [defaultSort]="defaultSort">
+    </app-filtered-paginated-table>
+  </app-lifecycle-tabs>
 </app-card>
+
+<!-- The cell of the column of actions of each row: the menu with what the dock offers, which does not open the dock -->
+<ng-template #rowMenu let-spec>
+  <app-usage-spec-actions [spec]="spec" [compact]="true" (changed)="onSpecChanged()"></app-usage-spec-actions>
+</ng-template>
+
+<app-usage-spec-dock [spec]="dock.selected" (closed)="dock.close()" (changed)="onSpecChanged()"></app-usage-spec-dock>

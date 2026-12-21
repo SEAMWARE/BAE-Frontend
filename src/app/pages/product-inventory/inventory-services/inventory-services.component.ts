@@ -1,44 +1,39 @@
-import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
-import { ProductInventoryServiceService } from 'src/app/services/product-inventory-service.service';
+import { Component, OnInit, OnDestroy, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { InventoryItem, ProductInventoryServiceService } from 'src/app/services/product-inventory-service.service';
 import { LocalStorageService } from 'src/app/services/local-storage.service';
-import { ApiServiceService } from 'src/app/services/product-service.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProductInventoryPaths } from 'src/app/pages/product-inventory/product-inventory.paths';
+import { SERVICE_STATES } from 'src/app/pages/product-inventory/inventory-states';
 import {EventMessageService} from "src/app/services/event-message.service";
-import {faSwatchbook} from "@fortawesome/pro-solid-svg-icons";
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TableColumn } from 'src/app/models/table-column.model';
 import { FormField } from 'src/app/models/formFields/form-field.model';
 import { PageRequest, PageResult } from 'src/app/models/pagination.model';
-import { BadgeStatus } from 'src/app/shared/badge/badge.component';
 import { FilteredPaginatedTableComponent } from 'src/app/shared/forms/filtered-paginated-table/filtered-paginated-table.component';
-
-/** TMF638 service `state` values, with their label key and badge color. */
-const SERVICE_STATES: { value: string; label: string; badge: BadgeStatus }[] = [
-  { value: 'feasibilityChecked', label: 'PRODUCT_INVENTORY._feasibility', badge: 'info' },
-  { value: 'designed', label: 'PRODUCT_INVENTORY._designed', badge: 'info' },
-  { value: 'reserved', label: 'PRODUCT_INVENTORY._reserved', badge: 'info' },
-  { value: 'inactive', label: 'PRODUCT_INVENTORY._inactive', badge: 'warning' },
-  { value: 'active', label: 'PRODUCT_INVENTORY._active', badge: 'success' },
-  { value: 'terminated', label: 'PRODUCT_INVENTORY._terminated', badge: 'danger' },
-];
+import { ContentCardComponent } from '../../../shared/content-card/content-card.component';
+import { InventoryTabsComponent } from '../inventory-tabs/inventory-tabs.component';
+import { FilteredPaginatedTableComponent as FilteredPaginatedTableComponent_1 } from '../../../shared/forms/filtered-paginated-table/filtered-paginated-table.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'inventory-services',
-  templateUrl: './inventory-services.component.html',
-  styleUrl: './inventory-services.component.css'
+    selector: 'inventory-services',
+    templateUrl: './inventory-services.component.html',
+    styleUrl: './inventory-services.component.css',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ContentCardComponent, InventoryTabsComponent, FilteredPaginatedTableComponent_1, TranslatePipe]
 })
 export class InventoryServicesComponent implements OnInit, OnDestroy {
+  private inventoryService = inject(ProductInventoryServiceService);
+  private localStorage = inject(LocalStorageService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private eventMessage = inject(EventMessageService);
 
-  @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<any>;
 
-  serviceId: any = undefined;
-  prodId: any = undefined;
+  @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<InventoryItem>;
 
-  partyId:any='';
-  showDetails:boolean=false;
-  selectedServ:any;
+  partyId = '';
   private destroy$ = new Subject<void>();
 
   serviceFilters: FormField[] = [
@@ -46,38 +41,31 @@ export class InventoryServicesComponent implements OnInit, OnDestroy {
       name: 'status',
       label: 'OFFERINGS._filter_state',
       type: 'select',
-      icon: faSwatchbook,
+      icon: 'color-swatch',
       multiple: true,
       defaultValue: [],
       options: SERVICE_STATES.map(s => ({ value: s.value, label: s.label })),
     },
   ];
 
-  serviceColumns: TableColumn[] = [
+  serviceColumns: TableColumn<InventoryItem>[] = [
     {
       header: 'OFFERINGS._name',
-      getValue: (serv: any) => serv.name ?? '-',
+      getValue: (serv: InventoryItem) => serv.name ?? '-',
       width: 'min-w-[120px]',
-      cellClass: (serv: any) => this.hasLongWord(serv.name, 20) ? 'break-all' : 'break-words',
+      cellClass: (serv: InventoryItem) => this.hasLongWord(serv.name, 20) ? 'break-all' : 'break-words',
     },
     {
       header: 'OFFERINGS._status',
       type: 'status-badge',
       width: 'w-[150px]',
-      getValue: (serv: any) => SERVICE_STATES.find(s => s.value === serv.state)?.label ?? serv.state ?? '-',
-      getStatus: (serv: any) => SERVICE_STATES.find(s => s.value === serv.state)?.badge ?? 'neutral',
+      getValue: (serv: InventoryItem) => SERVICE_STATES.find(s => s.value === serv.state)?.label ?? serv.state ?? '-',
+      getStatus: (serv: InventoryItem) => SERVICE_STATES.find(s => s.value === serv.state)?.badge ?? 'neutral',
     },
-    { header: 'PRODUCT_INVENTORY._start_date', hideOnMobile: true, type: 'date', width: 'w-[200px]', getValue: (serv: any) => serv.startDate },
+    { header: 'PRODUCT_INVENTORY._start_date', hideOnMobile: true, type: 'date', width: 'w-[200px]', getValue: (serv: InventoryItem) => serv['startDate'] as string | undefined },
   ];
 
-  constructor(
-    private inventoryService: ProductInventoryServiceService,
-    private localStorage: LocalStorageService,
-    private api: ApiServiceService,
-    private router: Router,
-    private route: ActivatedRoute,
-    private eventMessage: EventMessageService,
-  ) {
+  constructor() {
     this.eventMessage.messages$
     .pipe(takeUntil(this.destroy$))
     .subscribe(ev => {
@@ -89,12 +77,10 @@ export class InventoryServicesComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.serviceId = this.route.snapshot.queryParamMap.get('openServiceId') ?? undefined;
-    this.prodId = this.route.snapshot.queryParamMap.get('openProdId') ?? undefined;
-    if(this.serviceId!=undefined){
-      this.api.getServiceSpec(this.serviceId).then(serv => {
-        this.selectService(serv)
-      })
+    // The filter of the state travels in the address (`?status=...`), so coming back from a detail keeps it
+    const status = this.route.snapshot.queryParamMap.get('status');
+    if (status !== null) {
+      this.serviceFilters[0].defaultValue = status.split(',').filter(value => SERVICE_STATES.some(state => state.value === value));
     }
     this.initInventory();
   }
@@ -110,27 +96,25 @@ export class InventoryServicesComponent implements OnInit, OnDestroy {
       if(aux.logged_as==aux.id){
         this.partyId = aux.partyId;
       } else {
-        let loggedOrg = aux.organizations.find((element: { id: any; }) => element.id == aux.logged_as)
+        const loggedOrg = aux.organizations.find(element => element.id == aux.logged_as)!
         this.partyId = loggedOrg.partyId
       }
     }
   }
 
-  fetchServices = (params: PageRequest, filters: Record<string, any>): Promise<PageResult<any>> => {
+  fetchServices = (params: PageRequest, filters: Record<string, unknown>): Promise<PageResult<InventoryItem>> => {
     return this.inventoryService.getServiceInventoryPaged(params, (filters['status'] ?? []) as string[], this.partyId);
   }
 
-  selectService(serv:any){
-    this.selectedServ=serv;
-    this.showDetails=true;
+  /** Opens the detail at its own address, with the item it already has so it is not read again. */
+  selectService(serv: InventoryItem) {
+    this.router.navigate([ProductInventoryPaths.serviceDetail(serv.id!)], { state: { item: serv } });
   }
 
-  back(){
-    if(this.prodId!=undefined){
-      this.router.navigate([ProductInventoryPaths.products()], { queryParams: { openProdId: this.prodId } });
-    } else {
-      this.showDetails=false;
-    }
+  /** Keeps the filter of the state in the address, without making a page of the history of each change. */
+  onFiltersChange(filters: Record<string, unknown>) {
+    const status = (filters['status'] as string[] | undefined) ?? [];
+    this.router.navigate([], { relativeTo: this.route, queryParams: { status: status.length > 0 ? status.join(',') : null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   hasLongWord(str: string | undefined, threshold = 20) {

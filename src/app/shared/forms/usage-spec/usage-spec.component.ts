@@ -1,12 +1,13 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, Input, OnDestroy, OnInit, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors } from "@angular/forms";
 import { Router } from '@angular/router';
-import { TranslateModule, TranslateService } from "@ngx-translate/core";
+import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { lastValueFrom, Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { SellerOfferingsPaths } from 'src/app/pages/seller-offerings/seller-offerings.paths';
 import { EventMessageService } from "src/app/services/event-message.service";
-import { UsageServiceService } from 'src/app/services/usage-service.service';
+import { UsageServiceService, UsageSpecification } from 'src/app/services/usage-service.service';
 import { BadgeComponent, lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
 import { ButtonComponent } from 'src/app/shared/button/button.component';
 import { ConfirmModalComponent } from 'src/app/shared/confirm-modal/confirm-modal.component';
@@ -16,59 +17,67 @@ import { LoadingSpinnerComponent } from 'src/app/shared/loading-spinner/loading-
 import { StepperStepDirective } from 'src/app/shared/stepper/stepper-step.directive';
 import { StepChangedEvent, StepperComponent } from 'src/app/shared/stepper/stepper.component';
 import { environment } from 'src/environments/environment';
-import { v4 as uuidv4 } from 'uuid';
 import { FormChangeState } from "../../../models/interfaces";
 import { NotificationService } from '../../../services/notification.service';
 import { ApiServiceService } from "../../../services/product-service.service";
 import { UsageSpecGeneralInfoComponent } from './usage-spec-general-info/usage-spec-general-info.component';
-import { UsageSpecMetricsComponent } from './usage-spec-metrics/usage-spec-metrics.component';
+import { UsageMetric, UsageSpecMetricsComponent } from './usage-spec-metrics/usage-spec-metrics.component';
 import { UsageSpecSummaryComponent } from './usage-spec-summary/usage-spec-summary.component';
+import { lifecycleTabParams } from 'src/app/shared/lifecycle-tabs/lifecycle-tab-state';
 
-function atLeastOneMetricValidator(control: AbstractControl): ValidationErrors | null {
-  return Array.isArray(control.value) && control.value.length > 0 ? null : { metricsRequired: true };
+/** At least one metric, and no two with the same name (usage prices reference a metric by its name). */
+function metricsValidator(control: AbstractControl): ValidationErrors | null {
+  if (!Array.isArray(control.value) || control.value.length === 0) return { metricsRequired: true };
+  const names = control.value.map(metric => String(metric?.name ?? '').trim().toLowerCase());
+  return new Set(names).size !== names.length ? { duplicateMetricNames: true } : null;
 }
 
 const DELETED_STATUSES = ['Retired', 'Obsolete'];
 
 @Component({
-  selector: 'usage-spec-form',
-  standalone: true,
-  imports: [
-    UsageSpecGeneralInfoComponent,
-    UsageSpecMetricsComponent,
-    UsageSpecSummaryComponent,
-    TranslateModule,
-    ReactiveFormsModule,
-    LoadingSpinnerComponent,
-    BadgeComponent,
-    ButtonComponent,
-    ConfirmModalComponent,
-    UnsavedChangesModalComponent,
-    StepperComponent,
-    StepperStepDirective
-  ],
-  templateUrl: './usage-spec.component.html',
-  styleUrl: './usage-spec.component.css'
+    selector: 'usage-spec-form',
+    imports: [
+        UsageSpecGeneralInfoComponent,
+        UsageSpecMetricsComponent,
+        UsageSpecSummaryComponent,
+        TranslatePipe,
+        ReactiveFormsModule,
+        LoadingSpinnerComponent,
+        BadgeComponent,
+        ButtonComponent,
+        ConfirmModalComponent,
+        UnsavedChangesModalComponent,
+        StepperComponent,
+        StepperStepDirective
+    ],
+    templateUrl: './usage-spec.component.html',
+    styleUrl: './usage-spec.component.css'
 })
-export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveConfirmable {
+export class UsageSpecComponent implements OnInit, OnDestroy, LeaveConfirmable {
+  private api = inject(ApiServiceService);
+  private eventMessage = inject(EventMessageService);
+  private fb = inject(FormBuilder);
+  private usageSpecService = inject(UsageServiceService);
+  private notificationService = inject(NotificationService);
+  private translate = inject(TranslateService);
+  private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+
 
   @Input() formType: 'create' | 'update' = 'create';
-  @Input() usageSpec: any = {};
-  @Input() partyId: any;
+  @Input() usageSpec: UsageSpecification = {};
+  @Input() partyId = '';
 
   usageSpecForm: FormGroup;
   currentStepId = 'generalInfo';
   isFormValid = false;
-  loadingData: boolean = false;
+  loadingData = false;
 
-  private formChanges: { [key: string]: FormChangeState } = {};
+  private formChanges: Record<string, FormChangeState> = {};
   private formSubscription: Subscription | null = null;
   private destroy$ = new Subject<void>();
-  hasChanges: boolean = false;
+  hasChanges = false;
 
-  /** Names of the provider's other usage specs, which this one's name must not repeat. */
-  existingNames: string[] = [];
-  private namesLoadedForParty: any = null;
 
   actionLoading = false;
   showPublishConfirm = false;
@@ -81,17 +90,11 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
   deleteCheck: 'checking' | 'error' | 'blocked' | 'ok' = 'checking';
   private blockingOfferNames = '';
 
-  constructor(private api: ApiServiceService,
-    private eventMessage: EventMessageService,
-    private fb: FormBuilder,
-    private usageSpecService: UsageServiceService,
-    private notificationService: NotificationService,
-    private translate: TranslateService,
-    private router: Router) {
+  constructor() {
 
     this.usageSpecForm = this.fb.group({
       generalInfo: this.fb.group({}),
-      metrics: new FormControl([], [atLeastOneMetricValidator])
+      metrics: new FormControl([], [metricsValidator])
     });
 
     // Subscribe to form validation changes
@@ -99,6 +102,8 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
       .pipe(takeUntil(this.destroy$))
       .subscribe(status => {
         this.isFormValid = status === 'VALID';
+        // Also fires when an async validator of a subform settles, outside any template event of this view
+        this.cdr.markForCheck();
       });
 
     // Subscribe to subform changes
@@ -117,6 +122,7 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
     console.log('📝 Subform change received:', change);
     this.formChanges[change.subformType] = change;
     this.hasChanges = Object.keys(this.formChanges).length > 0;
+    this.cdr.markForCheck();
     console.log('📝 Has changes:', this.hasChanges);
     console.log(this.formChanges[change.subformType])
   }
@@ -127,10 +133,6 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
     }
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['partyId'] && this.partyId) this.loadExistingNames();
   }
 
   get canAdvance(): boolean {
@@ -156,7 +158,7 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
   }
 
   get isDeleted(): boolean {
-    return DELETED_STATUSES.includes(this.usageSpec?.lifecycleStatus);
+    return DELETED_STATUSES.includes(this.usageSpec?.lifecycleStatus ?? '');
   }
 
   get statusBadgeVariant() {
@@ -193,11 +195,6 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
 
   submitForm() {
     if (this.formType === 'update') {
-      console.log('🔄 Starting offer update process...');
-      console.log('📝 Current form changes:', this.formChanges);
-
-      // Aquí irá la lógica de actualización
-      // Por ahora solo mostramos los cambios
       this.updateUsageSpec();
     } else {
       this.showPublishDraftModal = true;
@@ -209,14 +206,15 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
       this.loadingData = true;
       await this.loadUsageSpecData();
       this.loadingData = false;
+      this.cdr.markForCheck();
     }
   }
 
   loadUsageSpecData() {
     if (this.usageSpec) {
-      const metrics = this.usageSpec.specCharacteristic = this.usageSpec.specCharacteristic.map((item: any) => ({
+      const metrics = this.usageSpec['specCharacteristic'] = ((this.usageSpec['specCharacteristic'] as UsageMetric[] | undefined) || []).map(item => ({
         ...item,
-        id: uuidv4()
+        id: crypto.randomUUID()
       }));
       this.usageSpecForm.patchValue({
         generalInfo: {
@@ -238,13 +236,14 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
 
   async createUsageSpec(lifecycleStatus: 'Active' | 'Launched' = 'Active') {
     this.showPublishDraftModal = false;
+    if (!this.usageSpecForm.valid) return;
 
     const formValue = this.usageSpecForm.value;
     const generalInfo = formValue.generalInfo;
-    const metrics = formValue.metrics.map(({ id, ...rest }: any) => rest);
+    const metrics = this.metricsForPayload();
 
-    const usageSpec: any = {
-      name: generalInfo.name,
+    const usageSpec: UsageSpecification = {
+      name: generalInfo.name?.trim(),
       description: generalInfo.description || '',
       lifecycleStatus,
       specCharacteristic: metrics,
@@ -262,83 +261,52 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
       next: data => {
         console.log('usageSpec created:')
         console.log(data)
+        this.cdr.markForCheck();
         this.notificationService.showSuccess('USAGE_SPECS._create_success');
         this.leaveAllowed = true;
-        this.goBack();
+        this.goBack(lifecycleStatus);
       },
       error: error => {
         console.error('There was an error while creating the usageSpec!', error);
+        this.cdr.markForCheck();
         this.notificationService.showError('USAGE_SPECS._create_error', { details: error?.error?.error || error?.error?.message || error?.message });
       }
     });
 
   }
 
-  async updateUsageSpec() {
-    console.log('🔄 Starting offer update process...');
-    console.log('📝 Current form changes:', this.formChanges);
+  /** Metrics without the local id; the rest of each metric is kept as is (usage prices reference its exact name). */
+  private metricsForPayload(): Omit<UsageMetric, 'id'>[] {
+    return (this.usageSpecForm.get('metrics')!.value as UsageMetric[]).map(({ id, ...metric }) => metric);
+  }
 
-    // Preparar el payload base con los datos que no han cambiado
-    const basePayload: any = {
-      name: this.usageSpec.name,
-      description: this.usageSpec.description,
-      specCharacteristic: this.usageSpec.specCharacteristic
+  async updateUsageSpec() {
+    if (!this.usageSpecForm.valid) return;
+
+    // The form already holds the current value of every step, so build the payload from it.
+    const basePayload: UsageSpecification = {
+      name: (this.usageSpecForm.get('generalInfo.name')?.value ?? this.usageSpec.name)?.trim(),
+      description: this.usageSpecForm.get('generalInfo.description')?.value ?? this.usageSpec.description,
+      specCharacteristic: this.metricsForPayload()
     };
 
-    // Procesar cada cambio emitido por los subformularios
-    for (const [subformType, change] of Object.entries(this.formChanges)) {
-      console.log(`📝 Processing changes for ${subformType}:`, change);
-
-      switch (subformType) {
-        case 'generalInfo':
-          // Actualizar información general
-          basePayload.name = change.currentValue.name;
-          basePayload.description = change.currentValue.description;
-          break;
-        case 'metrics':
-          // Actualizar metricas
-          const metrics = change.currentValue.map((metric: any) => ({
-            name: metric.name,
-            description: metric.description,
-            valueType: 'number'
-          }));
-          basePayload.specCharacteristic = metrics
-          console.log('------ here')
-          console.log(metrics)
-          break;
-      }
-    }
     console.log('📝 Final update payload:', basePayload);
 
     try {
       // Llamar a la API para actualizar la oferta
-      await lastValueFrom(this.usageSpecService.updateUsageSpec(basePayload, this.usageSpec.id));
+      await lastValueFrom(this.usageSpecService.updateUsageSpec(basePayload, this.usageSpec.id!));
       console.log('✅ Usage Spec updated successfully');
       this.notificationService.showSuccess('USAGE_SPECS._update_success');
       this.leaveAllowed = true;
-      this.goBack();
-    } catch (error: any) {
-      console.error('❌ Error updating Usage Spec:', error);
-      this.notificationService.showError('USAGE_SPECS._update_error', { details: error?.error?.error || error?.error?.message || error?.message });
-    }
-  }
-
-
-  private async loadExistingNames(): Promise<void> {
-    if (this.namesLoadedForParty === this.partyId) return;
-    this.namesLoadedForParty = this.partyId;
-    try {
-      const specs = await this.usageSpecService.getAllUsageSpecsOfParty(this.partyId);
-      this.existingNames = specs
-        .filter(spec => spec?.id !== this.usageSpec?.id && !DELETED_STATUSES.includes(spec?.lifecycleStatus))
-        .map(spec => spec?.name)
-        .filter(name => !!name);
+      this.goBack(this.usageSpec?.lifecycleStatus);
     } catch (error) {
-      console.error('Could not load usage spec names for the uniqueness check', error);
-      this.namesLoadedForParty = null;
-      this.existingNames = [];
+      console.error('❌ Error updating Usage Spec:', error);
+      const failure = error as HttpErrorResponse;
+      this.cdr.markForCheck();
+      this.notificationService.showError('USAGE_SPECS._update_error', { details: failure?.error?.error || failure?.error?.message || failure?.message });
     }
   }
+
 
   openDeleteConfirm(): void {
     this.showDeleteConfirm = true;
@@ -348,13 +316,15 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
   private async checkDeletable(): Promise<void> {
     this.deleteCheck = 'checking';
     try {
-      const offers = await this.api.getOfferingsUsingUsageSpec(this.usageSpec.id);
-      const blocking = offers.filter(offer => !DELETED_STATUSES.includes(offer?.lifecycleStatus));
+      const offers = await this.api.getOfferingsUsingUsageSpec(this.usageSpec.id!);
+      const blocking = offers.filter(offer => !DELETED_STATUSES.includes(offer?.lifecycleStatus ?? ''));
       this.blockingOfferNames = blocking.map(offer => offer.name || offer.id).join(', ');
       this.deleteCheck = blocking.length > 0 ? 'blocked' : 'ok';
     } catch (error) {
       console.error('Could not check which offerings use this usage spec', error);
       this.deleteCheck = 'error';
+    } finally {
+      this.cdr.markForCheck();
     }
   }
 
@@ -375,25 +345,30 @@ export class UsageSpecComponent implements OnInit, OnDestroy, OnChanges, LeaveCo
 
   private changeLifecycleStatus(lifecycleStatus: string, successKey: string, errorKey: string, leave: boolean): void {
     this.actionLoading = true;
-    this.usageSpecService.updateUsageSpec({ lifecycleStatus }, this.usageSpec.id).subscribe({
+    // The list is opened on the tab the spec was in, also when it is the one it leaves (deleting it)
+    const previousStatus = this.usageSpec.lifecycleStatus;
+    this.usageSpecService.updateUsageSpec({ lifecycleStatus }, this.usageSpec.id!).subscribe({
       next: () => {
         this.actionLoading = false;
+        this.cdr.markForCheck();
         this.usageSpec.lifecycleStatus = lifecycleStatus;
         this.notificationService.showSuccess(successKey);
         if (leave) {
           this.leaveAllowed = true;
-          this.goBack();
+          this.goBack(previousStatus);
         }
       },
       error: error => {
         this.actionLoading = false;
+        this.cdr.markForCheck();
         this.notificationService.showError(errorKey, { details: error?.error?.error || error?.error?.message || error?.message });
       }
     });
   }
 
-  goBack() {
-    this.router.navigate([SellerOfferingsPaths.usageSpecs.list()]);
+  /** Back to the list, on the tab of the status of what was made or changed, when it is known. */
+  goBack(status?: string) {
+    this.router.navigate([SellerOfferingsPaths.usageSpecs.list()], { queryParams: lifecycleTabParams(status) });
   }
 
 }

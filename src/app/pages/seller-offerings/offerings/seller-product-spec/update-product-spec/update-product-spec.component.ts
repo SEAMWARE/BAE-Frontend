@@ -1,52 +1,79 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { DSP_ACCESS_FIELDS, DSP_DATA_FIELDS, DSP_PROVISIONING_FIELDS, dspFieldsNamed, withDspContext } from '../dsp-field-context';
+import { RevealComponent } from 'src/app/shared/animations/reveal.component';
+import { DatePipe, NgClass } from '@angular/common';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { FormControl, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
-import { initFlowbite } from 'flowbite';
-import { lastValueFrom, Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { forkJoin, lastValueFrom, of, Subject } from 'rxjs';
+import { HttpEventType, HttpResponse } from '@angular/common/http';
+import { catchError, filter, map, takeUntil, tap } from 'rxjs/operators';
 import { IconCategory, POPULAR_ICON_CATEGORIES } from 'src/app/config/popular-icons';
 import { certifications } from 'src/app/models/certification-standards.const';
-import { FormField, SelectOption, TableFormField } from 'src/app/models/formFields/form-field.model';
-import { HELM_DEPLOYMENT_CHARACTERISTICS } from 'src/app/models/helm-deployment-characteristics.const';
+import { FormField, SelectOption } from 'src/app/models/formFields/form-field.model';
+import { HELM_DEPLOYMENT_CHARACTERISTICS, isHelmDeploymentCharacteristic } from 'src/app/models/helm-deployment-characteristics.const';
 import { PageRequest, PageResult } from 'src/app/models/pagination.model';
-import { components } from "src/app/models/product-catalog";
-import { faTrash } from '@fortawesome/pro-solid-svg-icons';
+import type { AttachmentRefOrValue, BundledProductSpecification, CharacteristicValueSpecification, ProductSpecification, ProductSpecificationCharacteristic, ProductSpecification_Update } from 'src/app/models/tmf/product-catalog';
+import type { ResourceSpecification, ResourceSpecificationCharacteristic } from 'src/app/models/tmf/resource-catalog';
+import type { ServiceSpecification } from 'src/app/models/tmf/service-catalog';
+import type { SoftwareSpecification } from 'src/app/models/tmf/software-catalog';
+import { errorDetail } from '../spec-error';
+import type { UploadedAttachment } from 'src/app/shared/forms/attachment-upload/attachment-upload.component';
 import { TableColumn, TableSort } from 'src/app/models/table-column.model';
-import { SellerOfferingsPaths } from 'src/app/pages/seller-offerings/seller-offerings.paths';
+import { isSoldKindCharacteristic, productSpecKindOf } from '../product-spec-type';
+import { productSpecPathsOf } from 'src/app/pages/seller-offerings/seller-offerings.paths';
+import { Dataset, datasetReferenceIds, DatasetReplacement, DatasetService, datasetPolicyUid, isExternalDataset } from 'src/app/services/dataset.service';
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { NotificationService } from 'src/app/services/notification.service';
 import { PaginationService } from 'src/app/services/pagination.service';
+import { ApiService, buildApiProductCharacteristics, credentialsConfigurationOf, readApiDefinition, withCredentialsConfiguration } from 'src/app/services/api.service';
+import { ApiDefinition } from 'src/app/models/api-access.model';
+import { CredentialsConfigModel } from 'src/app/shared/forms/credentials-config/credentials-config.model';
+import { ApiSourceModel } from '../../seller-apis/api-source/api-source.model';
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { ProductSpecServiceService } from 'src/app/services/product-spec-service.service';
 import { ResourceSpecServiceService } from 'src/app/services/resource-spec-service.service';
-import { ServiceSpecServiceService } from 'src/app/services/service-spec-service.service';
 import { extractComplianceLevelFromVcToken } from 'src/app/shared/compliance-credential.utils';
 import { BadgeStatus, lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
-import { CharValueType } from 'src/app/shared/forms/characteristic-value-spec/characteristic-value-spec-form.component';
 import { CharacteristicItem } from 'src/app/shared/forms/characteristics-editor/characteristics-editor.component';
+import { CharacteristicRole } from 'src/app/shared/forms/spec-characteristics/spec-characteristics';
+import { CharacteristicsStepComponent } from '../characteristics-step/characteristics-step.component';
+import { characteristicRoleOfStep, characteristicsToItems, dataspaceCharacteristics, editableCharacteristics, replaceCharacteristics } from '../product-spec-characteristics';
 import { buildFormGroup } from 'src/app/shared/forms/dynamic-form/build-form-group.util';
 import { PaginatedTableComponent } from 'src/app/shared/forms/paginated-table/paginated-table.component';
 import { belongsToParty } from 'src/app/shared/session-ownership.util';
 import { jsonValidator, noWhitespaceValidator } from 'src/app/validators/validators';
 import { environment } from 'src/environments/environment';
-import { v4 as uuidv4 } from 'uuid';
-import { StepChangedEvent } from '../../../../../shared/stepper/stepper.component';
-import { BlueprintProductFormValue } from '../blueprint-product-form/blueprint-product-form.component';
+import { StepChangedEvent, StepperComponent } from '../../../../../shared/stepper/stepper.component';
+import { BlueprintProductFormValue, BlueprintProductFormComponent, OrchestrationStepEmit } from '../blueprint-product-form/blueprint-product-form.component';
+import { datasetVisibility } from '../../seller-datasets/dataset-table';
+import { DATASET_REPLACE_FIELDS, datasetReplacement, showStoredDataset, DatasetFilePanelComponent } from '../../seller-datasets/dataset-file-panel/dataset-file-panel.component';
 import { buildBundleProductColumns } from '../bundle-product-columns';
+import { PendingFiles } from '../pending-files';
+import { AttachmentServiceService } from 'src/app/services/attachment-service.service';
 import { buildSpecContentItemColumns, SpecContentItem, SpecContentItemType } from '../spec-content-item-columns';
 
 
-type CharacteristicValueSpecification = components["schemas"]["CharacteristicValueSpecification"];
-type ProductSpecification_Update = components["schemas"]["ProductSpecification_Update"];
-type BundledProductSpecification = components["schemas"]["BundledProductSpecification"];
-type ProductSpecificationCharacteristic = components["schemas"]["ProductSpecificationCharacteristic"];
-type ServiceSpecificationRef = components["schemas"]["ServiceSpecificationRef"];
-type ResourceSpecificationRef = components["schemas"]["ResourceSpecificationRef"];
-type AttachmentRefOrValue = components["schemas"]["AttachmentRefOrValue"];
-type ProductSpecFormStep = 'general' | 'productDetails' | 'bundle' | 'compliance' | 'characteristics' | 'dataspace' | 'resource' | 'service' | 'relationships' | 'faqs' | 'orchestrationPlan' | 'dsp_config';
+type ProductSpecFormStep = 'general' | 'productDetails' | 'bundle' | 'compliance' | 'characteristics' | 'resource' | 'service' | 'relationships' | 'faqs' | 'orchestrationPlan' | 'dsp_config' | 'datasets' | 'apis' | 'metadata';
+
+/** What the portal and the proxy also keep in a product specification, which the schema does not declare: the data space asset (externalId) and the blueprint plan. */
+type StoredProductSpec = ProductSpecification & { externalId?: string; orchestrationPlan?: { steps: OrchestrationStepEmit[] } };
+type ProductSpecUpdateBody = ProductSpecification_Update & { orchestrationPlan?: { steps: OrchestrationStepEmit[] } };
+
+/** A relationship of the product to another one, as listed in the relationships step. */
+interface ProdRelationship {
+  id?: string;
+  href?: string;
+  relationshipType?: string;
+  name?: string;
+  productSpec?: ProductSpecification;
+}
+
+interface EndpointUrl { url: string; description: string; name: string; id?: string }
+
+/** One of the compliance standards the seller can attach a document to. */
+interface Certification { id?: number; name: string; mandatory?: boolean; domesupported?: boolean }
 
 const DSP_CHARS: string[] = ['endpointUrl', 'upstreamAddress', 'targetSpecification', 'serviceConfiguration', 'credentialsConfig', 'authorizationPolicy', 'transferPath', 'transferType'];
 
@@ -57,15 +84,54 @@ const BASE_TEMPLATE_OPTIONS = [
 
 import { LeaveConfirmable } from 'src/app/guard/unsaved-changes.guard';
 import { UnsavedChangesModalComponent } from 'src/app/shared/unsaved-changes-modal/unsaved-changes-modal.component';
+import { resourceSpecTypeLabel } from '../../seller-resource-spec/resource-spec-type';
+import { lifecycleTabParams } from 'src/app/shared/lifecycle-tabs/lifecycle-tab-state';
+import { ButtonComponent } from '../../../../../shared/button/button.component';
+import { BadgeComponent } from '../../../../../shared/badge/badge.component';
+import { NotFoundStateComponent } from '../../../../../shared/not-found-state/not-found-state.component';
+import { StepperStepDirective } from '../../../../../shared/stepper/stepper-step.directive';
+import { DynamicFormComponent } from '../../../../../shared/forms/dynamic-form/dynamic-form.component';
+import { AttachmentUploadComponent } from '../../../../../shared/forms/attachment-upload/attachment-upload.component';
+import { MarkdownTextareaComponent } from '../../../../../shared/forms/markdown-textarea/markdown-textarea.component';
+import { TableInputComponent } from '../../../../../shared/forms/table-input/table-input.component';
+import { CredentialsConfigSectionComponent } from '../../../../../shared/forms/credentials-config/credentials-config-section.component';
+import { DatasetUploadProgressComponent } from '../../seller-datasets/dataset-upload-progress/dataset-upload-progress.component';
+import { ApiSourceComponent } from '../../seller-apis/api-source/api-source.component';
+import { PaginatedTableComponent as PaginatedTableComponent_1 } from '../../../../../shared/forms/paginated-table/paginated-table.component';
+import { ServiceSpecsPickerComponent } from '../../../../../shared/forms/service-specs-picker/service-specs-picker.component';
+import { AlertComponent } from '../../../../../shared/alert/alert.component';
+import { LoadingSpinnerComponent } from '../../../../../shared/loading-spinner/loading-spinner.component';
+import { ModalComponent } from '../../../../../shared/modal/modal.component';
+import { ResourceSpecFormComponent } from '../../seller-resource-spec/resource-spec-form/resource-spec-form.component';
+import { UnsavedChangesModalComponent as UnsavedChangesModalComponent_1 } from '../../../../../shared/unsaved-changes-modal/unsaved-changes-modal.component';
+import { ConfirmModalComponent } from '../../../../../shared/confirm-modal/confirm-modal.component';
+import { ComplianceEvidence, RequestValidationModalComponent } from './request-validation-modal/request-validation-modal.component';
+import { IconComponent } from 'src/app/shared/icon/icon.component';
 @Component({
-  selector: 'update-product-spec',
-  templateUrl: './update-product-spec.component.html',
-  styleUrl: './update-product-spec.component.css',
-  providers: [DatePipe],
+    selector: 'update-product-spec',
+    templateUrl: './update-product-spec.component.html',
+    styleUrl: './update-product-spec.component.css',
+    providers: [DatePipe],
+    imports: [IconComponent, ButtonComponent, BadgeComponent, NotFoundStateComponent, StepperComponent, StepperStepDirective, DynamicFormComponent, FormsModule, ReactiveFormsModule, AttachmentUploadComponent, MarkdownTextareaComponent, TableInputComponent, DatasetFilePanelComponent, CredentialsConfigSectionComponent, DatasetUploadProgressComponent, ApiSourceComponent, PaginatedTableComponent_1, CharacteristicsStepComponent, ServiceSpecsPickerComponent, AlertComponent, LoadingSpinnerComponent, BlueprintProductFormComponent, NgClass, ModalComponent, ResourceSpecFormComponent, UnsavedChangesModalComponent_1, ConfirmModalComponent, RequestValidationModalComponent, TranslatePipe, RevealComponent]
 })
 export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, LeaveConfirmable {
+  private api = inject(ApiServiceService);
+  private prodSpecService = inject(ProductSpecServiceService);
+  private cdr = inject(ChangeDetectorRef);
+  private localStorage = inject(LocalStorageService);
+  private eventMessage = inject(EventMessageService);
+  private resSpecService = inject(ResourceSpecServiceService);
+  private paginationService = inject(PaginationService);
+  private datePipe = inject(DatePipe);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private translate = inject(TranslateService);
+  private notificationService = inject(NotificationService);
+  private datasetService = inject(DatasetService);
+  private apiAccess = inject(ApiService);
 
-  prod: any;
+
+  prod: StoredProductSpec | undefined;
 
   //PAGE SIZES:
   PROD_SPEC_LIMIT: number = environment.PROD_SPEC_LIMIT;
@@ -76,7 +142,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   currentStepId: ProductSpecFormStep = 'general';
   showDspConfigStep = false;
-  partyId: any = '';
+  partyId = '';
 
   //PRODUCT GENERAL INFO:
   generalForm = new FormGroup({
@@ -94,10 +160,10 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   // <!--dome:details:start-->...<!--dome:details:end--> fragment appended to description):
   private readonly DETAILS_START = '<!--dome:details:start-->';
   private readonly DETAILS_END = '<!--dome:details:end-->';
-  howItWorks: string = '';
-  keyFeatures: { name: string, description: string, icon: string | null }[] = [];
+  howItWorks = '';
+  keyFeatures: SpecContentItem[] = [];
   businessBenefits: { name: string, description: string }[] = [];
-  useCases: { name: string, description: string, icon: string | null }[] = [];
+  useCases: SpecContentItem[] = [];
   iconCategories: IconCategory[] = POPULAR_ICON_CATEGORIES;
   itemModal: {
     type: 'feature' | 'benefit' | 'usecase' | null,
@@ -111,30 +177,30 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   readonly benefitColumns = this.buildItemColumns('benefit');
   readonly useCaseColumns = this.buildItemColumns('usecase');
 
-  readonly relationshipColumns: TableColumn[] = [
-    { header: 'UPDATE_PROD_SPEC._relationship_type', getValue: (rel: any) => rel.relationshipType },
+  readonly relationshipColumns: TableColumn<ProdRelationship>[] = [
+    { header: 'UPDATE_PROD_SPEC._relationship_type', getValue: (rel: ProdRelationship) => rel.relationshipType },
     {
-      header: 'UPDATE_PROD_SPEC._product_name', getValue: (rel: any) => rel.name,
-      cellClass: (rel: any) => this.hasLongWord(rel.name, 20) ? 'break-all' : 'break-words',
+      header: 'UPDATE_PROD_SPEC._product_name', getValue: (rel: ProdRelationship) => rel.name,
+      cellClass: (rel: ProdRelationship) => this.hasLongWord(rel.name, 20) ? 'break-all' : 'break-words',
     },
     {
       header: 'UPDATE_PROD_SPEC._actions', type: 'actions', width: 'w-24',
       actions: [{
-        icon: faTrash, tooltip: 'CREATE_PROD_SPEC._delete', dataCy: 'productSpecDeleteRelationship',
-        buttonClass: 'bg-red-500 hover:bg-red-600 focus:ring-red-300 text-white', onClick: (rel: any) => this.deleteRel(rel),
+        icon: 'trash', tooltip: 'CREATE_PROD_SPEC._delete', dataCy: 'productSpecDeleteRelationship',
+        variant: 'danger', onClick: (rel: ProdRelationship) => this.deleteRel(rel),
       }],
     },
   ];
 
-  readonly endpointUrlColumns: TableColumn[] = [
-    { header: 'CREATE_PROD_SPEC._dsp_endpoint_url', getValue: (item: any) => item.url, width: 'w-96', cellClass: () => 'break-all' },
-    { header: 'CREATE_PROD_SPEC._dsp_endpoint_description', getValue: (item: any) => item.description, cellClass: () => 'break-words' },
+  readonly endpointUrlColumns: TableColumn<EndpointUrl>[] = [
+    { header: 'CREATE_PROD_SPEC._dsp_endpoint_url', getValue: (item: EndpointUrl) => item.url, width: 'w-96', cellClass: () => 'break-all' },
+    { header: 'CREATE_PROD_SPEC._dsp_endpoint_description', getValue: (item: EndpointUrl) => item.description, cellClass: () => 'break-words' },
     {
       header: 'CREATE_PROD_SPEC._actions', type: 'actions', width: 'w-24',
       actions: [{
-        icon: faTrash, tooltip: '_delete', dataCy: 'removeEndpointUrl',
-        buttonClass: 'bg-red-500 hover:bg-red-600 focus:ring-red-300 text-white',
-        onClick: (item: any) => this.removeEndpointUrl(this.endpointUrls.indexOf(item)),
+        icon: 'trash', tooltip: '_delete', dataCy: 'removeEndpointUrl',
+        variant: 'danger',
+        onClick: (item: EndpointUrl) => this.removeEndpointUrl(this.endpointUrls.indexOf(item)),
       }],
     },
   ];
@@ -151,7 +217,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     { type: 'textarea', name: 'description', label: 'CREATE_PROD_SPEC._dsp_endpoint_description', required: true, placeholder: 'CREATE_PROD_SPEC._dsp_endpoint_description_placeholder', rows: 3, maxLength: 100000, colSpan: 2, dataCy: 'dspEndpointDescription' },
   ];
   newEndpointForm = buildFormGroup(this.newEndpointFormFields);
-  endpointUrls: { url: string; description: string; name: string, id?: string }[] = [];
+  endpointUrls: EndpointUrl[] = [];
   readonly transferTypes: SelectOption[] = [
     { value: 'HttpData-PULL', label: 'HttpData-PULL' },
     { value: 'HttpData-PUSH', label: 'HttpData-PUSH' }
@@ -169,67 +235,72 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   //CHARS INFO
   prodChars: ProductSpecificationCharacteristic[] = [];
   characteristicItems: CharacteristicItem[] = [];
+  /** The names of the characteristics the current step does not edit: a name is one for the whole product specification. */
+  otherCharacteristicNames: string[] = [];
+  /** The characteristics of the data space configuration, in their own table of the configuration options step, and the names the rest has. */
+  dataspaceItems: CharacteristicItem[] = [];
+  dataspaceOtherNames: string[] = [];
   finishChars: ProductSpecificationCharacteristic[] = [];
 
   //BUNDLE INFO:
-  bundleChecked: boolean = false;
+  bundleChecked = false;
   //final selected products inside bundle
   prodSpecsBundle: BundledProductSpecification[] = [];
   readonly bundleColumns = buildBundleProductColumns();
-  fetchBundleProdSpecs = (params: PageRequest): Promise<PageResult<any>> =>
+  fetchBundleProdSpecs = (params: PageRequest): Promise<PageResult<ProductSpecification>> =>
     this.prodSpecService.getProdSpecByUserPaged(params, undefined, ['Active', 'Launched'], this.partyId, undefined);
 
   //COMPLIANCE PROFILE INFO:
-  availableISOS: any[] = [];
-  selectedISOS: any[] = [];
-  additionalISOS: any[] = [];
+  availableISOS: Certification[] = [];
+  selectedISOS: ComplianceEvidence[] = [];
+  additionalISOS: ComplianceEvidence[] = [];
+  private readonly attachmentService = inject(AttachmentServiceService);
+  /** The compliance files that were picked and are uploaded when the product is saved. */
+  private readonly pendingCompliance = new PendingFiles();
   verifiedISO: string[] = [];
-  complianceLevel: string = 'NL';
-  complianceVC: any = null;
-  complianceVCId: string = '';
-  showRequestValidationModal: boolean = false;
-  selfAtt: any;
-  checkExistingSelfAtt: boolean = false;
-  initialComplianceEvidenceSignature: string = '';
+  complianceLevel = 'NL';
+  complianceVC: unknown = null;
+  complianceVCId = '';
+  showRequestValidationModal = false;
+  selfAtt: ProductSpecificationCharacteristic | null | undefined;
+  checkExistingSelfAtt = false;
+  initialComplianceEvidenceSignature = '';
 
   //SERVICE INFO:
-  defaultServSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
-  selectedServiceSpecs: any[] = [];
-  showCreateServiceSpecModal = false;
-  @ViewChild('serviceSpecsTable') private serviceSpecsTable?: PaginatedTableComponent;
+  selectedServiceSpecs: ServiceSpecification[] = [];
   @ViewChild(UnsavedChangesModalComponent) private unsavedChangesModal?: UnsavedChangesModalComponent;
   /** Set once the spec is saved or deleted, so the navigation back to the list isn't asked about. */
   private leaveAllowed = false;
   /** Everything editable outside generalForm, as loaded, to tell an edit apart from an untouched spec. */
   private initialEditSignature = '';
-  servColumns: TableColumn[] = [
-    { header: 'CREATE_PROD_SPEC._name', getValue: (item: any) => item.name ?? '-', sortKey: 'name' },
-    { header: 'CREATE_PROD_SPEC._status', getValue: (item: any) => lifecycleStatusLabel(item.lifecycleStatus ?? ''), width: 'w-[140px]', type: 'status-badge', getStatus: (item: any) => lifecycleStatusBadgeVariant(item.lifecycleStatus), sortKey: 'lifecycleStatus' },
-    { header: 'CREATE_PROD_SPEC._last_update', getValue: (item: any) => this.datePipe.transform(item.lastUpdate, 'EEEE, dd/MM/yy, HH:mm') ?? '-', width: 'w-[200px]', sortKey: 'lastUpdate' },
+
+  /** The API the product sells, shown and not edited. */
+  apiColumns: TableColumn<{ id?: string; name?: string }>[] = [
+    { header: 'CREATE_PROD_SPEC._name', getValue: item => item.name ?? item.id ?? '-' },
   ];
 
   //RESOURCE INFO:
   defaultResSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
-  selectedResourceSpecs: any[] = [];
+  selectedResourceSpecs: ResourceSpecification[] = [];
   showCreateResourceSpecModal = false;
   @ViewChild('resourceSpecsTable') private resourceSpecsTable?: PaginatedTableComponent;
-  resColumns: TableColumn[] = [
-    { header: 'CREATE_PROD_SPEC._name', getValue: (item: any) => item.name ?? '-', sortKey: 'name' },
-    { header: 'CREATE_PROD_SPEC._type', getValue: (item: any) => item['@type'] ?? 'ResourceSpecification', hideOnMobile: true },
-    { header: 'CREATE_PROD_SPEC._status', getValue: (item: any) => lifecycleStatusLabel(item.lifecycleStatus ?? ''), width: 'w-[140px]', type: 'status-badge', getStatus: (item: any) => lifecycleStatusBadgeVariant(item.lifecycleStatus), sortKey: 'lifecycleStatus' },
-    { header: 'CREATE_PROD_SPEC._last_update', getValue: (item: any) => this.datePipe.transform(item.lastUpdate, 'EEEE, dd/MM/yy, HH:mm') ?? '-', width: 'w-[200px]', sortKey: 'lastUpdate' },
+  resColumns: TableColumn<ResourceSpecification>[] = [
+    { header: 'CREATE_PROD_SPEC._name', getValue: (item: ResourceSpecification) => item.name ?? '-', sortKey: 'name' },
+    { header: 'CREATE_PROD_SPEC._type', getValue: (item: ResourceSpecification) => resourceSpecTypeLabel(item), hideOnMobile: true, type: 'badge' },
+    { header: 'CREATE_PROD_SPEC._status', getValue: (item: ResourceSpecification) => lifecycleStatusLabel(item.lifecycleStatus ?? ''), width: 'w-[140px]', type: 'status-badge', getStatus: (item: ResourceSpecification) => lifecycleStatusBadgeVariant(item.lifecycleStatus ?? ''), sortKey: 'lifecycleStatus' },
+    { header: 'CREATE_PROD_SPEC._last_update', getValue: (item: ResourceSpecification) => this.datePipe.transform(item.lastUpdate, 'EEEE, dd/MM/yy, HH:mm') ?? '-', width: 'w-[200px]', sortKey: 'lastUpdate' },
   ];
 
   //RELATIONSHIPS INFO:
-  showCreateRel: boolean = false;
+  showCreateRel = false;
   prodSpecRelPage = 0;
-  prodSpecRelPageCheck: boolean = false;
-  loadingprodSpecRel: boolean = false;
-  loadingprodSpecRel_more: boolean = false;
-  prodSpecRels: any[] = [];
-  nextProdSpecRels: any[] = [];
+  prodSpecRelPageCheck = false;
+  loadingprodSpecRel = false;
+  loadingprodSpecRel_more = false;
+  prodSpecRels: ProductSpecification[] = [];
+  nextProdSpecRels: ProductSpecification[] = [];
   //Final relationships
-  prodRelationships: any[] = [];
+  prodRelationships: ProdRelationship[] = [];
 
   relFormFields: FormField[] = [
     {
@@ -253,9 +324,9 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       multiple: false,
       items: [],
       columns: [
-        { header: 'CREATE_PROD_SPEC._name', getValue: (item: any) => item.name ?? '-' },
-        { header: 'CREATE_PROD_SPEC._type', getValue: (item: any) => item.isBundle ? 'CREATE_PROD_SPEC._bundle' : 'CREATE_PROD_SPEC._simple', width: 'w-28' },
-        { header: 'CREATE_PROD_SPEC._last_update', getValue: (item: any) => this.datePipe.transform(item.lastUpdate, 'EEEE, dd/MM/yy, HH:mm') ?? '-', width: 'w-52' },
+        { header: 'CREATE_PROD_SPEC._name', getValue: (item: ProductSpecification) => item.name ?? '-' },
+        { header: 'CREATE_PROD_SPEC._type', getValue: (item: ProductSpecification) => item.isBundle ? 'CREATE_PROD_SPEC._bundle' : 'CREATE_PROD_SPEC._simple', width: 'w-28' },
+        { header: 'CREATE_PROD_SPEC._last_update', getValue: (item: ProductSpecification) => this.datePipe.transform(item.lastUpdate, 'EEEE, dd/MM/yy, HH:mm') ?? '-', width: 'w-52' },
       ],
     } as FormField,
   ];
@@ -267,11 +338,11 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   prodImage: AttachmentRefOrValue | null = null;
 
   //FINAL PRODUCT USING API CALL STRUCTURE
-  productSpecToUpdate: ProductSpecification_Update | undefined;
+  productSpecToUpdate: ProductSpecUpdateBody | undefined;
 
-  showDeleteConfirm: boolean = false;
-  showPublishConfirm: boolean = false;
-  loading: boolean = false;
+  showDeleteConfirm = false;
+  showPublishConfirm = false;
+  loading = false;
 
   get notFound(): boolean {
     return !this.loading && !this.prod;
@@ -283,15 +354,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   blueprintConfig: BlueprintProductFormValue;
 
-  readonly dataSpaceCharacteristicTypes: string[] = [
-    'credentialsConfiguration',
-    'authorizationPolicy'
-  ];
-  readonly dataSpaceJsonCharacteristicTypes: string[] = [
-    'credentialsConfiguration',
-    'authorizationPolicy'
-  ];
-
   private destroy$ = new Subject<void>();
   /** The compliance step's two uploads, as app-dynamic-form attachment fields. Filled from the
    * self-attestation/additional-certificate state when the step opens; edits flow back through
@@ -299,11 +361,11 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   readonly complianceFields: FormField[] = [
     {
       type: 'attachment', name: 'selfAttestation', label: 'CREATE_PROD_SPEC._upload_self_attestation',
-      accept: '.pdf,.doc,.docx', hint: 'CREATE_PROD_SPEC._compliance_panel_desc', dataCy: 'productSpecSelfAttestation'
+      accept: '.pdf,.doc,.docx', deferUpload: true, hint: 'CREATE_PROD_SPEC._compliance_panel_desc', dataCy: 'productSpecSelfAttestation'
     },
     {
       type: 'attachment', name: 'additionalAttachments', label: 'CREATE_PROD_SPEC._additional_attachments',
-      accept: '.pdf,.doc,.docx', multiple: true, dataCy: 'productSpecComplianceAttachments'
+      accept: '.pdf,.doc,.docx', multiple: true, deferUpload: true, dataCy: 'productSpecComplianceAttachments'
     },
   ];
   readonly complianceForm = buildFormGroup(this.complianceFields);
@@ -311,27 +373,176 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   readonly selfAttestationFields = [this.complianceFields[0]];
   readonly additionalAttachmentFields = [this.complianceFields[1]];
 
+  /** The TMF template (@type) of the spec; "dataset" is only a label for dataset products, which have none. */
   get templateName(): string {
-    return this.generalForm.get('baseTemplate')?.value || '';
+    const value = this.generalForm.get('baseTemplate')?.value || '';
+    return value === 'dataset' ? '' : value;
   }
 
-  constructor(
-    private api: ApiServiceService,
-    private prodSpecService: ProductSpecServiceService,
-    private cdr: ChangeDetectorRef,
-    private localStorage: LocalStorageService,
-    private eventMessage: EventMessageService,
-    private servSpecService: ServiceSpecServiceService,
-    private resSpecService: ResourceSpecServiceService,
-    private paginationService: PaginationService,
-    private datePipe: DatePipe,
-    private route: ActivatedRoute,
-    private router: Router,
-    private translate: TranslateService,
-    private notificationService: NotificationService,
-  ) {
-    for (let i = 0; i < certifications.length; i++) {
-      this.availableISOS.push(certifications[i])
+  /** A product selling an API: marked by a characteristic of value type `api`. Like a dataset one, what it sells is not edited here. */
+  get apiMode(): boolean {
+    return (this.prod?.productSpecCharacteristic ?? []).some((char: ProductSpecificationCharacteristic) => char.valueType === 'api');
+  }
+
+  //API mode: the API the product sells is edited here: where it is served from, its operations and the credentials its buyers present.
+  readonly apiSource = new ApiSourceModel(undefined, environment.DATA_SPACE_ENABLED);
+  /** The API as it was loaded: what an edit is compared with, and the id of its service specification. */
+  private storedApi?: { id: string; definition: ApiDefinition };
+  private loadedApiSnapshot = '';
+  /** The credentials configuration of the product asks for the data space configuration, like in the forms that make the API. */
+  readonly credentialsEnabled = environment.DATA_SPACE_ENABLED;
+
+  private get apiSnapshot(): string {
+    return JSON.stringify([this.apiSource.connection(), this.apiSource.operations, this.apiSource.credentialsText]);
+  }
+
+  /** What the seller changed in the API itself: its address or its operations. */
+  private get apiDefinitionChanged(): boolean {
+    if (!this.storedApi) return false;
+    const { definition } = this.storedApi;
+    const norm = (operations: ApiDefinition['operations']) => JSON.stringify(operations.map(o => ({ ...o, description: o.description ?? '' })));
+    return this.apiSource.connection().url !== (definition.url ?? '')
+      || (this.apiSource.connection().openApiUrl ?? '') !== (definition.openApiUrl ?? '')
+      || norm(this.apiSource.operations) !== norm(definition.operations);
+  }
+
+  /** The API the product sells and its credentials configuration, read into the form. */
+  private async loadApi(): Promise<void> {
+    const id = this.prod?.serviceSpecification?.[0]?.id;
+    if (!id) return;
+    try {
+      const definition = readApiDefinition(await this.apiAccess.get(id));
+      this.storedApi = { id, definition };
+      this.apiSource.patchConnection(definition);
+      this.apiSource.operations = definition.operations;
+      this.apiSource.setCredentials(credentialsConfigurationOf(this.prod));
+      this.loadedApiSnapshot = this.apiSnapshot;
+    } catch (error) {
+      this.notificationService.showError('API_ACCESS._load_error', { details: errorDetail(error) });
+    }
+  }
+
+  /** The characteristics of the product of a dataset with the credentials configuration the seller left in the dataset step. */
+  private withDatasetCredentials(characteristics: ProductSpecificationCharacteristic[]): ProductSpecificationCharacteristic[] {
+    return this.datasetMode && this.credentialsEnabled ? withCredentialsConfiguration(characteristics, this.datasetCredentials.text) : characteristics;
+  }
+
+  /** The characteristics of the product of an API: its mark and the policy, which the portal rewrites from the API as it is now, and the
+   * credentials configuration the seller left, followed by the other characteristics as they are. */
+  private withApiCharacteristics(characteristics: ProductSpecificationCharacteristic[]): ProductSpecificationCharacteristic[] {
+    if (!this.apiMode || !this.storedApi) return characteristics;
+    const edited: ApiDefinition = { ...this.storedApi.definition, ...this.apiSource.connection(), operations: this.apiSource.operations };
+    const others = characteristics.filter(c => !isSoldKindCharacteristic(c));
+    const withCredentials = this.credentialsEnabled ? withCredentialsConfiguration(others, this.apiSource.credentialsText) : others;
+    return [...buildApiProductCharacteristics(this.storedApi.id, edited), ...withCredentials];
+  }
+
+  /** The text of the title and the button: what is edited, a dataset spec, an API spec or a blueprint spec, or a plain product spec. */
+  get specTitleKey(): string {
+    const kind = productSpecKindOf(this.prod) ?? this.route.snapshot.data?.['kind'];
+    return kind ? `UPDATE_PROD_SPEC._update_spec_${kind}` : 'UPDATE_PROD_SPEC._update_spec';
+  }
+
+  /** A blueprint product: its orchestration plan and the products it depends on replace the resources and services. */
+  get blueprintMode(): boolean {
+    return this.templateName === 'BlueprintProductSpecification';
+  }
+
+  /** A product of a kind (dataset, API or blueprint): what it sells is shown, and its characteristics are the metadata the seller adds. */
+  get kindMode(): boolean {
+    return this.datasetMode || this.apiMode || this.blueprintMode;
+  }
+
+  //DATASETS (a product selling datasets):
+  /** The proxy refuses changes to what a dataset product sells, so those editors are replaced by a read-only list. */
+  get datasetMode(): boolean {
+    return (this.prod?.productSpecCharacteristic ?? []).some((char: ProductSpecificationCharacteristic) => char.valueType === 'dataset');
+  }
+  selectedDatasets: Dataset[] = [];
+  /** The credentials configuration of the product of the dataset, which the seller can change here: optional, and mandatory when the dataset is
+   * served from an endpoint (a file is the marketplace's own). */
+  readonly datasetCredentials = new CredentialsConfigModel(() => this.credentialsEnabled && !!this.selectedDatasets[0] && isExternalDataset(this.selectedDatasets[0]));
+  /** The file of the dataset the product sells, and the form to replace it: the new file is sent when the product is saved. */
+  readonly replaceForm: FormGroup = buildFormGroup(DATASET_REPLACE_FIELDS);
+  /** Upload progress of the new file while saving, or null when nothing is being uploaded */
+  uploadProgress: number | null = null;
+
+  /** What the seller changed in the stored dataset: a newly picked file, or another address. */
+  get replacement(): DatasetReplacement | null {
+    return datasetReplacement(this.replaceForm, this.selectedDatasets[0]);
+  }
+  get canReplace(): boolean {
+    return !!this.replacement;
+  }
+
+  private showStoredFile(dataset?: Dataset): void {
+    showStoredDataset(this.replaceForm, dataset);
+  }
+
+  /** The id and the buyers' access stay, the content is the new one. Resolves false, after telling the seller, when it fails. */
+  private async replaceDatasetFile(): Promise<boolean> {
+    const stored = this.selectedDatasets[0];
+    try {
+      const dataset = await lastValueFrom(this.datasetService.replace(stored.id, this.replacement!).pipe(
+        tap(event => {
+          if (event.type === HttpEventType.UploadProgress && event.total) {
+            this.uploadProgress = Math.round((100 * event.loaded) / event.total);
+            this.cdr.markForCheck();
+          }
+        }),
+        filter((event): event is HttpResponse<Dataset> => event.type === HttpEventType.Response),
+        map(event => event.body as Dataset),
+      ));
+      this.uploadProgress = null;
+      this.selectedDatasets = [dataset, ...this.selectedDatasets.slice(1)];
+      this.showStoredFile(dataset);
+      this.notificationService.showSuccess('DATASETS._replace_success');
+      return true;
+    } catch (error) {
+      this.loading = false;
+      this.uploadProgress = null;
+      const { key, message } = DatasetService.toError(error);
+      this.notificationService.showError(key, { details: message });
+      return false;
+    } finally {
+      this.cdr.markForCheck();
+    }
+  }
+  /** The policy of a custom dataset as stored (the proxy has added the path of the file); read-only. */
+  readonly datasetPolicyForm = new FormGroup({ policy: new FormControl('') });
+  readonly datasetPolicyFields: FormField[] = [{
+    type: 'odrlPolicy', name: 'policy', label: 'DATASETS._policy_title', readonly: true, rows: 12, dataCy: 'datasetPolicy',
+  }];
+  showDatasetPolicy = false;
+
+  /** The datasets are the product's referenced resource specs. It may reference others next to them (the answer is a 404
+   * for those, and they are left out); a dataset that cannot be read for any other reason is shown by its id. */
+  private async loadDatasets(): Promise<void> {
+    // A file is referenced as a resource, an address as a service; the ones that are not datasets answer 404 and are left out
+    const ids: string[] = datasetReferenceIds(this.prod);
+    const found: (Dataset | null)[] = await lastValueFrom(forkJoin(ids.map(id =>
+      this.datasetService.get(id).pipe(catchError(error => of(error?.status === 404 ? null : { id, name: id } as Dataset)))
+    )).pipe(catchError(() => of([] as (Dataset | null)[]))), { defaultValue: [] });
+    this.selectedDatasets = found.filter(dataset => dataset !== null) as Dataset[];
+    this.showStoredFile(this.selectedDatasets[0]);
+    this.loadDatasetPolicy();
+  }
+
+  /** Only a custom dataset has a policy of the seller; it is told apart from the product's other policies by its uid. */
+  private loadDatasetPolicy(): void {
+    const custom = this.selectedDatasets.find(dataset => datasetVisibility(dataset) === 'custom');
+    const policies: Record<string, unknown>[] = (this.prod?.productSpecCharacteristic ?? [])
+      .filter(char => char.valueType === 'authorizationPolicy')
+      .flatMap(char => (char.productSpecCharacteristicValue ?? []).flatMap((value: CharacteristicValueSpecification) => (value.value ?? []) as Record<string, unknown>[]));
+    const own = custom ? policies.filter(policy => String(policy?.['odrl:uid'] ?? '').startsWith(datasetPolicyUid(custom.id))) : [];
+
+    this.showDatasetPolicy = own.length > 0;
+    this.datasetPolicyForm.setValue({ policy: own.length ? JSON.stringify(own.length === 1 ? own[0] : own, null, 2) : '' });
+  }
+
+  constructor() {
+    for (const item of certifications) {
+      this.availableISOS.push(item)
     }
     this.eventMessage.messages$
       .pipe(takeUntil(this.destroy$))
@@ -343,6 +554,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
             this.leaveAllowed = true;
             this.goBack();
           }
+          this.cdr.markForCheck();
         }
       })
   }
@@ -350,22 +562,29 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   async ngOnInit() {
     this.complianceForm.get('selfAttestation')!.valueChanges
       .pipe(takeUntil(this.destroy$))
-      .subscribe(file => this.onSelfAttestationChange(file));
+      .subscribe(file => { this.onSelfAttestationChange(file); this.cdr.markForCheck(); });
     this.complianceForm.get('additionalAttachments')!.valueChanges
       .pipe(takeUntil(this.destroy$))
-      .subscribe(files => this.onComplianceAttachmentsChange(files));
+      .subscribe(files => { this.onComplianceAttachmentsChange(files); this.cdr.markForCheck(); });
     this.initPartyInfo();
     this.loading = true;
+    this.cdr.markForCheck();
     const id = this.route.snapshot.paramMap.get('id')!;
     try {
       this.prod = await this.prodSpecService.getResSpecById(id);
       this.populateProductInfo();
+      if (this.apiMode) await this.loadApi();
+      if (this.datasetMode) {
+        this.generalForm.patchValue({ baseTemplate: 'dataset' });
+        await this.loadDatasets();
+        this.datasetCredentials.set(credentialsConfigurationOf(this.prod));
+      }
       this.initialEditSignature = this.editSignature();
-      initFlowbite();
     } catch (error) {
       console.error('Error loading product spec', error);
     } finally {
       this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -402,7 +621,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     return parts.filter(Boolean).join('\n');
   }
 
-  private serializeItemSection(key: string, title: string, items: any[], withIcon: boolean): string {
+  private serializeItemSection(key: string, title: string, items: SpecContentItem[], withIcon: boolean): string {
     if (!items || items.length === 0) return '';
     const lis = items.map(it => {
       const icon = withIcon && it.icon ? ` data-icon="${this.attr(it.icon)}"` : '';
@@ -452,20 +671,22 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       this.useCases = this.parseItemSection(doc, 'use-cases', true);
       const faqSection = doc.querySelector('[data-dome-section="faqs"]');
       if (faqSection) {
-        this.faqs = Array.from(faqSection.querySelectorAll('li')).map((li: any) => ({
+        this.faqs = Array.from(faqSection.querySelectorAll<HTMLLIElement>('li')).map(li => ({
           question: li.getAttribute('data-q') || '',
           answer: li.getAttribute('data-a') || '',
           expanded: false
         }));
       }
-    } catch { }
+    } catch {
+      // Malformed description: return what was parsed before the failure
+    }
     return overview;
   }
 
-  private parseItemSection(doc: Document, key: string, withIcon: boolean): any[] {
+  private parseItemSection(doc: Document, key: string, withIcon: boolean): SpecContentItem[] {
     const section = doc.querySelector(`[data-dome-section="${key}"]`);
     if (!section) return [];
-    return Array.from(section.querySelectorAll('li')).map((li: any) => {
+    return Array.from(section.querySelectorAll<HTMLLIElement>('li')).map(li => {
       const name = li.getAttribute('data-name') || li.querySelector('strong')?.textContent || '';
       const description = li.getAttribute('data-desc') || '';
       return withIcon ? { name, description, icon: li.getAttribute('data-icon') || null } : { name, description };
@@ -482,7 +703,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   openItemModal(type: 'feature' | 'benefit' | 'usecase', editIdx: number | null = null): void {
     if (editIdx !== null) {
-      const existing: any = this.itemListFor(type)[editIdx];
+      const existing: SpecContentItem | undefined = this.itemListFor(type)[editIdx];
       this.itemModal = { type, name: existing?.name || '', description: existing?.description || '', icon: existing?.icon ?? null, editIdx };
     } else {
       this.itemModal = { type, name: '', description: '', icon: null, editIdx: null };
@@ -504,24 +725,26 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     if (this.itemModal.type === 'benefit') {
       const entry = { name, description };
       if (this.itemModal.editIdx !== null) {
-        this.businessBenefits[this.itemModal.editIdx] = entry;
+        this.businessBenefits = this.businessBenefits.map((item, i) => i === this.itemModal.editIdx ? entry : item);
       } else {
-        this.businessBenefits.push(entry);
+        this.businessBenefits = [...this.businessBenefits, entry];
       }
     } else {
       const list = this.itemModal.type === 'feature' ? this.keyFeatures : this.useCases;
       const entry = { name, description, icon: this.itemModal.icon };
-      if (this.itemModal.editIdx !== null) {
-        list[this.itemModal.editIdx] = entry;
-      } else {
-        list.push(entry);
-      }
+      const updated = this.itemModal.editIdx !== null
+        ? list.map((item, i) => i === this.itemModal.editIdx ? entry : item)
+        : [...list, entry];
+      if (this.itemModal.type === 'feature') this.keyFeatures = updated; else this.useCases = updated;
     }
     this.closeItemModal();
   }
 
   removeItem(type: 'feature' | 'benefit' | 'usecase', idx: number): void {
-    this.itemListFor(type).splice(idx, 1);
+    const remaining = (this.itemListFor(type) as SpecContentItem[]).filter((_, i) => i !== idx);
+    if (type === 'feature') this.keyFeatures = remaining;
+    else if (type === 'benefit') this.businessBenefits = remaining as typeof this.businessBenefits;
+    else this.useCases = remaining;
   }
 
   private buildItemColumns(type: SpecContentItemType) {
@@ -589,23 +812,33 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     { type: 'string', name: 'brand', label: 'UPDATE_PROD_SPEC._product_brand', colSpan: 1 },
     { type: 'string', name: 'version', label: 'UPDATE_PROD_SPEC._product_version', required: true, colSpan: 1 },
     { type: 'string', name: 'number', label: 'UPDATE_PROD_SPEC._id_number', colSpan: 1 },
-    { type: 'select', name: 'baseTemplate', label: 'CREATE_PROD_SPEC._base_template', options: BASE_TEMPLATE_OPTIONS, readonly: true },
+    { type: 'select', name: 'baseTemplate', label: 'CREATE_PROD_SPEC._base_template', options: [...BASE_TEMPLATE_OPTIONS, { value: 'dataset', label: 'Dataset' }], readonly: true },
 
     { type: 'markdownTextarea', name: 'description', label: 'UPDATE_PROD_SPEC._product_description', placeholder: 'CREATE_PROD_SPEC._product_description_placeholder' },
   ];
 
-  dspFormFields: FormField[] = [
+  dspFormFields: FormField[] = withDspContext([
     { type: 'string', name: 'upstreamAddress', label: 'CREATE_PROD_SPEC._dsp_upstream_address', required: true, colSpan: 1 },
     { type: 'string', name: 'transferPath', label: 'CREATE_PROD_SPEC._dsp_transfer_path', required: false, colSpan: 1 },
     { type: 'select', name: 'transferType', label: 'CREATE_PROD_SPEC._dsp_transfer_type', options: this.transferTypes, colSpan: 1 },
     { type: 'code', name: 'targetSpecification', label: 'CREATE_PROD_SPEC._dsp_targetSpecification', language: 'json', required: true, lineNumbers: false, placeholder: '{"key": "value"}' },
     { type: 'code', name: 'serviceConfiguration', label: 'CREATE_PROD_SPEC._dsp_serviceConfiguration', language: 'json', required: true, lineNumbers: false, placeholder: '{"key": "value"}' },
     { type: 'code', name: 'credentialsConfig', label: 'CREATE_PROD_SPEC._dsp_credentialsConfig', language: 'json', required: true, lineNumbers: false, placeholder: '{"key": "value"}' },
-    { type: 'code', name: 'policyConfig', label: 'CREATE_PROD_SPEC._dsp_policyConfig', language: 'json', required: true, lineNumbers: false, placeholder: '{"key": "value"}' }
-  ];
+    { type: 'odrlPolicy', name: 'policyConfig', label: 'CREATE_PROD_SPEC._dsp_policyConfig', required: true }
+  ]);
+  /** The step is drawn in blocks (where the data is, who can reach it, how the access is provisioned): each one has its own fields, kept as they are. */
+  dspDataFields = dspFieldsNamed(this.dspFormFields, DSP_DATA_FIELDS);
+  dspAccessFields = dspFieldsNamed(this.dspFormFields, DSP_ACCESS_FIELDS);
+  dspProvisioningFields = dspFieldsNamed(this.dspFormFields, DSP_PROVISIONING_FIELDS);
+
+  /** What is needed to save: the API of an API product, when it was read, has to be right whatever step the seller is on, since all of them are open. */
+  get submittable(): boolean {
+    return (!this.apiMode || !this.storedApi || (this.apiSource.form.valid && this.apiSource.newValid)) && (!this.datasetMode || this.datasetCredentials.valid);
+  }
 
   get canAdvance(): boolean {
-    if (this.currentStepId === 'general') return this.generalForm?.valid ?? false;
+    if (this.currentStepId === 'general') return (this.generalForm?.valid ?? false) && (!this.apiMode || this.apiSource.form.valid);
+    if (this.currentStepId === 'apis') return !this.apiMode || this.apiSource.newValid;
     if (this.currentStepId === 'bundle') {
       return !(this.bundleChecked && this.prodSpecsBundle.length < 2);
     }
@@ -617,8 +850,8 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   onStepChanged(event: StepChangedEvent): void {
     this.currentStepId = event.stepId as ProductSpecFormStep;
-    if (this.currentStepId === 'characteristics' || this.currentStepId === 'dataspace') { this.characteristicItems = this.buildCharacteristicItems(); }
-    if (this.currentStepId === 'relationships') { this.getProdSpecsRel(false); }
+    if (this.currentStepId === 'characteristics' || this.currentStepId === 'metadata') { this.characteristicItems = this.buildCharacteristicItems(); }
+    if (this.currentStepId === 'relationships') { void this.getProdSpecsRel(false); }
     if (this.currentStepId === 'compliance') { this.syncComplianceForm(); }
     if (event.isLastStep) { this.showFinish(); }
   }
@@ -629,7 +862,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       if (aux.logged_as == aux.id) {
         this.partyId = aux.partyId;
       } else {
-        let loggedOrg = aux.organizations.find((element: { id: any; }) => element.id == aux.logged_as)
+        const loggedOrg = aux.organizations.find((element: { id: string }) => element.id == aux.logged_as)
         if (!loggedOrg) return;
         this.partyId = loggedOrg.partyId
       }
@@ -637,37 +870,38 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   }
 
   populateProductInfo() {
+    const prod = this.prod!;
     //GENERAL INFORMATION
-    this.generalForm.controls['name'].setValue(this.prod.name);
-    this.generalForm.controls['description'].setValue(this.parseDescription(this.prod.description));
-    this.generalForm.controls['brand'].setValue(this.prod.brand ? this.prod.brand : '');
-    this.generalForm.controls['version'].setValue(this.prod.version ? this.prod.version : '');
-    this.generalForm.controls['number'].setValue(this.prod.productNumber ? this.prod.productNumber : '');
-    this.generalForm.patchValue({ lifecycleStatus: this.prod.lifecycleStatus });
-    if (this.prod['@baseType']) {
-      this.generalForm.controls['baseTemplate'].setValue(this.prod['@type'])
+    this.generalForm.controls['name'].setValue(prod.name ?? null);
+    this.generalForm.controls['description'].setValue(this.parseDescription(prod.description));
+    this.generalForm.controls['brand'].setValue(prod.brand ? prod.brand : '');
+    this.generalForm.controls['version'].setValue(prod.version ? prod.version : '');
+    this.generalForm.controls['number'].setValue(prod.productNumber ? prod.productNumber : '');
+    this.generalForm.patchValue({ lifecycleStatus: prod.lifecycleStatus });
+    if (prod['@baseType']) {
+      this.generalForm.controls['baseTemplate'].setValue(prod['@type'] ?? null)
     }
     //BUNDLE
-    if (this.prod.isBundle == true) {
+    if (prod.isBundle == true) {
       //this.bundleChecked=true;
       this.toggleBundleCheck();
       //Ver como añadir los productos al bundle
-      this.prodSpecsBundle = this.prod.bundledProductSpecification;
+      this.prodSpecsBundle = prod.bundledProductSpecification ?? [];
       //prod.bundledProductSpecification
 
       console.log('is bundle')
     }
 
     //COMPLIANCE PROFILE
-    if (this.prod.productSpecCharacteristic) {
+    if (prod.productSpecCharacteristic) {
       console.log(certifications)
       console.log('--')
-      console.log(this.prod.productSpecCharacteristic)
-      for (let i = 0; i < this.prod.productSpecCharacteristic.length; i++) {
+      console.log(prod.productSpecCharacteristic)
+      for (const entry of prod.productSpecCharacteristic) {
         // Check if this is a VC
-        if (this.prod.productSpecCharacteristic[i].name == 'Compliance:VC') {
-          this.complianceVCId = this.prod.productSpecCharacteristic[i].id || '';
-          this.complianceVC = this.prod.productSpecCharacteristic[i].productSpecCharacteristicValue?.[0]?.value ?? null;
+        if (entry.name == 'Compliance:VC') {
+          this.complianceVCId = entry.id || '';
+          this.complianceVC = entry.productSpecCharacteristicValue?.[0]?.value ?? null;
           // Decode the token
           try {
             this.applyComplianceDataFromVcToken(this.complianceVC);
@@ -677,17 +911,18 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
           // Add verified certifcates
 
-          //let cert = certifications.find(item => `${item.name}:VC` === this.prod.productSpecCharacteristic[i].name)
+          //let cert = certifications.find(item => `${item.name}:VC` === entry.name)
           //if (cert) {
-          //  const val = this.prod.productSpecCharacteristic[i].productSpecCharacteristicValue[0].value
+          //  const val = entry.productSpecCharacteristicValue[0].value
           //this.verifiedISO[cert.name] = val
           //}
           continue
         }
 
 
-        //const index = this.availableISOS.findIndex(item => item.name === this.prod.productSpecCharacteristic[i].name);
-        const cleanedName = this.prod.productSpecCharacteristic[i].name
+        //const index = this.availableISOS.findIndex(item => item.name === entry.name);
+        const entryName = entry.name ?? '';
+        const cleanedName = entryName
           .replace('Compliance:', '')
           .trim();
 
@@ -698,23 +933,23 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         if (index !== -1) {
           console.log('adding sel iso')
           this.selectedISOS.push({
-            id: this.prod.productSpecCharacteristic[i].id,
-            name: this.prod.productSpecCharacteristic[i].name,
-            url: this.prod.productSpecCharacteristic[i].productSpecCharacteristicValue[0].value,
+            id: entry.id,
+            name: entryName,
+            url: entry.productSpecCharacteristicValue?.[0]?.value as string,
             mandatory: this.availableISOS[index].mandatory,
             domesupported: this.availableISOS[index].domesupported
           });
           this.availableISOS.splice(index, 1);
-        } else if (this.prod.productSpecCharacteristic[i].name == 'Compliance:SelfAtt') {
-          this.selfAtt = JSON.parse(JSON.stringify(this.prod.productSpecCharacteristic[i]));
+        } else if (entryName == 'Compliance:SelfAtt') {
+          this.selfAtt = JSON.parse(JSON.stringify(entry));
           this.checkExistingSelfAtt = true;
-        } else if (this.prod.productSpecCharacteristic[i].name.startsWith('Compliance:')) {
+        } else if (entryName.startsWith('Compliance:')) {
           console.log('--- additional isos')
-          console.log(this.prod.productSpecCharacteristic[i])
+          console.log(entry)
           this.additionalISOS.push({
-            id: this.prod.productSpecCharacteristic[i].id,
-            name: this.prod.productSpecCharacteristic[i].name,
-            url: this.prod.productSpecCharacteristic[i].productSpecCharacteristicValue[0].value
+            id: entry.id,
+            name: entryName,
+            url: entry.productSpecCharacteristicValue?.[0]?.value as string
           })
         }
       }
@@ -723,22 +958,22 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       console.log('available')
       console.log(this.availableISOS)
       console.log('API PROD ISOS')
-      console.log(this.prod.productSpecCharacteristic)
+      console.log(prod.productSpecCharacteristic)
     }
     // Baseline must reflect the loaded form representation to avoid false positives.
     this.initialComplianceEvidenceSignature = this.getCurrentComplianceEvidenceSignature();
 
     //CHARS
-    if (this.prod.productSpecCharacteristic) {
-      let chars = this.prod.productSpecCharacteristic;
-      if (this.prod.externalId) {
-        chars = chars.filter((char: any) => !DSP_CHARS.includes(char.valueType));
+    if (prod.productSpecCharacteristic) {
+      let chars = prod.productSpecCharacteristic;
+      if (prod.externalId) {
+        chars = chars.filter(char => !DSP_CHARS.includes(char.valueType ?? ''));
       }
-      chars.forEach((char: any) => {
+      chars.forEach(char => {
         const index = this.selectedISOS.findIndex(item => item.name === char.name);
         if (index == -1) {
           this.prodChars.push({
-            id: char.id ? char.id : 'urn:ngsi-ld:characteristic:' + uuidv4(),
+            id: char.id ? char.id : 'urn:ngsi-ld:characteristic:' + crypto.randomUUID(),
             name: char.name,
             description: char.description ? char.description : '',
             configurable: char.configurable,
@@ -751,51 +986,52 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     }
 
     //RESOURCE
-    if (this.prod.resourceSpecification) {
-      this.selectedResourceSpecs = this.prod.resourceSpecification
+    if (prod.resourceSpecification) {
+      this.selectedResourceSpecs = prod.resourceSpecification
     }
 
     //SERVICE
-    if (this.prod.serviceSpecification) {
-      this.selectedServiceSpecs = this.prod.serviceSpecification;
+    if (prod.serviceSpecification) {
+      this.selectedServiceSpecs = prod.serviceSpecification;
     }
 
     //ATTACHMENTS
-    if (this.prod.attachment) {
-      const picture = this.prod.attachment.find((a: any) => a?.name === 'Profile Picture');
+    if (prod.attachment) {
+      const picture = prod.attachment.find(a => a?.name === 'Profile Picture');
       this.prodImage = picture ?? null;
-      this.prodAttachments = this.prod.attachment.filter((a: any) => a !== picture);
+      this.prodAttachments = prod.attachment.filter(a => a !== picture);
     }
 
     //RELATIONSHIPS
     console.log('----- RELACIONES')
-    console.log(this.prod.productSpecificationRelationship)
-    if (this.prod.productSpecificationRelationship) {
-      for (let i = 0; i < this.prod.productSpecificationRelationship.length; i++) {
-        this.prodSpecService.getResSpecById(this.prod.productSpecificationRelationship[i].id).then(data => {
+    console.log(prod.productSpecificationRelationship)
+    if (prod.productSpecificationRelationship) {
+      for (const entry of prod.productSpecificationRelationship) {
+        this.prodSpecService.getResSpecById(entry.id!).then(data => {
 
-          this.prodRelationships.push({
-            id: this.prod.productSpecificationRelationship[i].id,
-            href: this.prod.productSpecificationRelationship[i].id,
+          this.prodRelationships = [...this.prodRelationships, {
+            id: entry.id,
+            href: entry.id,
             //Que tipo de relacion le pongo? no viene en el prodspec
-            relationshipType: this.prod.productSpecificationRelationship[i].relationshipType ?? 'migration',
-            name: this.prod.productSpecificationRelationship[i].name,
+            relationshipType: entry.relationshipType ?? 'migration',
+            name: entry.name,
             productSpec: data
-          });
+          }];
+          this.cdr.markForCheck();
         })
       }
     }
     // Orchestration Plan
-    if (this.prod.orchestrationPlan) {
+    if (prod.orchestrationPlan) {
       this.blueprintConfig = {
         selectedItems: [],
-        orchestrationSteps: this.prod.orchestrationPlan.steps,
+        orchestrationSteps: prod.orchestrationPlan.steps,
         valid: true
       }
     }
 
-    this.generalForm.controls['dspCompatible'].setValue(!!this.prod.externalId);
-    if (this.prod.externalId) {
+    this.generalForm.controls['dspCompatible'].setValue(!!prod.externalId);
+    if (prod.externalId) {
       this.addDspConfigStep();
     }
   }
@@ -810,14 +1046,16 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   }
 
   hasUnsavedChanges(): boolean {
-    return this.generalForm.dirty || this.dspConfigForm.dirty || this.editSignature() !== this.initialEditSignature;
+    return this.generalForm.dirty || this.dspConfigForm.dirty || this.canReplace || this.editSignature() !== this.initialEditSignature
+      || (this.apiMode && !!this.storedApi && this.apiSnapshot !== this.loadedApiSnapshot);
   }
 
   private editSignature(): string {
-    const ids = (list: any[] | undefined) => (list ?? []).map(item => item?.id);
+    const ids = (list: { id?: string }[] | undefined) => (list ?? []).map(item => item?.id);
     return JSON.stringify({
       details: this.serializeProductDetails(),
       chars: this.prodChars,
+      datasetCredentials: this.datasetCredentials.text,
       endpoints: this.endpointUrls,
       services: ids(this.selectedServiceSpecs),
       resources: ids(this.selectedResourceSpecs),
@@ -828,8 +1066,9 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     });
   }
 
-  goBack() {
-    this.router.navigate([SellerOfferingsPaths.productSpecs.list()]);
+  /** Back to the list, on the tab of the status of what was changed, when it is known. */
+  goBack(status?: string) {
+    this.router.navigate([productSpecPathsOf(this.route.snapshot.data?.['kind']).list()], { queryParams: lifecycleTabParams(status) });
   }
 
   toggleBundleCheck() {
@@ -840,26 +1079,26 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   }
 
 
-  removeISO(iso: any) {
+  removeISO(iso: ComplianceEvidence) {
     const cleanedName = iso.name
       .replace('Compliance:', '')
       .trim();
     const index = this.selectedISOS.findIndex(item => item.name === iso.name);
     if (index !== -1) {
       console.log('seleccionar')
-      this.selectedISOS.splice(index, 1);
-      this.availableISOS.push({ name: cleanedName, mandatory: iso.mandatory, domesupported: iso.domesupported });
+      this.selectedISOS = this.selectedISOS.filter((_, i) => i !== index);
+      this.availableISOS = [...this.availableISOS, { name: cleanedName, mandatory: iso.mandatory, domesupported: iso.domesupported }];
 
       //if (iso.name in this.verifiedISO) {
       //  delete this.verifiedISO[iso.name]
       //}
     }
-    this.cdr.detectChanges();
+    this.cdr.markForCheck();
     console.log(this.prodSpecsBundle)
   }
 
   checkValidISOS(): boolean {
-    let invalid = this.selectedISOS.find((p => {
+    const invalid = this.selectedISOS.find((p => {
       return p.url === ''
     }));
     if (invalid) {
@@ -869,7 +1108,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     }
   }
 
-  private applyComplianceDataFromVcToken(vcToken: any) {
+  private applyComplianceDataFromVcToken(vcToken: unknown) {
     this.complianceLevel = extractComplianceLevelFromVcToken(vcToken);
   }
 
@@ -893,30 +1132,32 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     return this.getCurrentComplianceEvidenceSignature() !== this.initialComplianceEvidenceSignature;
   }
 
-  isVerified(sel: any) {
+  isVerified(sel: ComplianceEvidence) {
     return this.verifiedISO.indexOf(sel.name) > -1
   }
 
   /** Backing value for the self-attestation app-attachment-upload field. */
-  get selfAttFile(): any {
-    const url = this.selfAtt?.productSpecCharacteristicValue?.[0]?.value;
+  get selfAttFile(): UploadedAttachment | null {
+    const url = this.selfAtt?.productSpecCharacteristicValue?.[0]?.value as string | undefined;
     return url ? { name: this.filenameFromComplianceUrl(url), url, attachmentType: '' } : null;
   }
 
-  onSelfAttestationChange(file: any): void {
+  onSelfAttestationChange(file: UploadedAttachment | null): void {
+    this.pendingCompliance.remember(file);
     this.selfAtt = file ? {
-      id: this.selfAtt?.id || ('urn:ngsi-ld:characteristic:' + uuidv4()),
+      id: this.selfAtt?.id || ('urn:ngsi-ld:characteristic:' + crypto.randomUUID()),
       name: 'Compliance:SelfAtt',
       productSpecCharacteristicValue: [{ isDefault: true, value: file.url }]
     } : null;
   }
 
   /** Backing value for the additional-attachments app-attachment-upload field. */
-  get additionalAttestationFiles(): any[] {
+  get additionalAttestationFiles(): UploadedAttachment[] {
     return this.additionalISOS.map(c => ({ name: this.normalizeName(c.name), url: c.url, attachmentType: '' }));
   }
 
-  onComplianceAttachmentsChange(files: any[]): void {
+  onComplianceAttachmentsChange(files: UploadedAttachment[] | null): void {
+    this.pendingCompliance.remember(files);
     this.additionalISOS = (files || []).map(f => {
       const existing = this.additionalISOS.find(c => c.url === f.url);
       return { id: existing?.id, name: 'Compliance:' + f.name, url: f.url };
@@ -945,12 +1186,8 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     return match ? match[1] : last;
   }
 
-  fetchResourceSpecs = (params: PageRequest): Promise<PageResult<any>> => {
+  fetchResourceSpecs = (params: PageRequest): Promise<PageResult<ResourceSpecification>> => {
     return this.resSpecService.getResourceSpecByUserPaged(params, undefined, ['Active', 'Launched'], this.partyId);
-  }
-
-  fetchServiceSpecs = (params: PageRequest): Promise<PageResult<any>> => {
-    return this.servSpecService.getServiceSpecByUserPaged(params, undefined, ['Active', 'Launched'], this.partyId);
   }
 
 
@@ -959,7 +1196,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       this.loadingprodSpecRel = true;
     }
 
-    let options = {
+    const options = {
       "filters": ['Active', 'Launched'],
       "partyId": this.partyId,
       //"sort": undefined,
@@ -972,9 +1209,10 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         this.prodSpecRels = data.items;
         this.nextProdSpecRels = data.nextItems;
         this.prodSpecRelPage = data.page;
-        (this.relFormFields[1] as TableFormField).items = data.items;
+        this.relFormFields = this.relFormFields.map((field, i) => i === 1 ? { ...field, items: data.items } as FormField : field);
         this.loadingprodSpecRel = false;
         this.loadingprodSpecRel_more = false;
+        this.cdr.markForCheck();
       })
   }
 
@@ -985,93 +1223,60 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   saveRel() {
     const { relType, prodSpec } = this.relForm.value;
     this.showCreateRel = false;
-    this.prodRelationships.push({
+    this.prodRelationships = [...this.prodRelationships, {
       id: prodSpec.id,
       href: prodSpec.href,
       relationshipType: relType,
       name: prodSpec.name,
-    });
+    }];
     this.relForm.reset({ relType: 'migration', prodSpec: null });
   }
 
-  deleteRel(rel: any) {
+  deleteRel(rel: ProdRelationship) {
     const index = this.prodRelationships.findIndex(item => item.id === rel.id);
     if (index !== -1) {
-      console.log('eliminar')
-      this.prodRelationships.splice(index, 1);
+      this.prodRelationships = this.prodRelationships.filter((_, i) => i !== index);
     }
-    this.cdr.detectChanges();
-  }
-
-  isJsonCharacteristicType(type: string | undefined): boolean {
-    if (!type) {
-      return false;
-    }
-    return this.dataSpaceJsonCharacteristicTypes.includes(type);
-  }
-
-  isDataSpaceCharacteristicType(type: string | undefined): boolean {
-    if (!type) {
-      return false;
-    }
-    return this.dataSpaceCharacteristicTypes.includes(type);
-  }
-
-  isDataspaceConfigurationStep(): boolean {
-    return this.currentStepId === 'dataspace';
-  }
-
-  isDefaultCharacteristicsStep(): boolean {
-    return this.currentStepId === 'characteristics';
+    this.cdr.markForCheck();
   }
 
   getFilteredCharacteristicsForCurrentStep(): ProductSpecificationCharacteristic[] {
-    const nonCompliance = this.prodChars.filter((char: any) => !char.name?.startsWith('Compliance:'));
-    if (this.isDataspaceConfigurationStep()) {
-      return nonCompliance.filter((char: any) => this.isDataSpaceCharacteristicType(char.valueType));
-    }
-    return nonCompliance.filter((char: any) => !this.isDataSpaceCharacteristicType(char.valueType));
+    return editableCharacteristics(this.prodChars, this.currentCharacteristicRole, c => !isSoldKindCharacteristic(c) && (this.blueprintMode || !isHelmDeploymentCharacteristic(c)));
+  }
+
+  /** Which list the current step edits: the metadata of the product, or the options its buyer configures. */
+  get currentCharacteristicRole(): CharacteristicRole | undefined {
+    return characteristicRoleOfStep(this.currentStepId);
+  }
+
+  /** The characteristics of the data space configuration, which have their own table in the configuration options step. */
+  getDataspaceCharacteristics(): ProductSpecificationCharacteristic[] {
+    return dataspaceCharacteristics(this.prodChars);
   }
 
   private buildCharacteristicItems(): CharacteristicItem[] {
-    return this.getFilteredCharacteristicsForCurrentStep().map(c => ({
-      id: c.id,
-      name: c.name ?? '',
-      description: c.description ?? '',
-      configurable: c.configurable ?? false,
-      valueType: c.valueType as CharValueType,
-      values: (c.productSpecCharacteristicValue ?? []) as CharacteristicValueSpecification[],
-      schemaLocation: c['@schemaLocation'],
-    }));
+    const editable = this.getFilteredCharacteristicsForCurrentStep();
+    const dataspace = this.getDataspaceCharacteristics();
+    this.otherCharacteristicNames = this.prodChars.filter(c => !editable.includes(c)).map(c => c.name ?? '');
+    this.dataspaceItems = characteristicsToItems(dataspace);
+    this.dataspaceOtherNames = this.prodChars.filter(c => !dataspace.includes(c)).map(c => c.name ?? '');
+    return characteristicsToItems(editable, this.currentCharacteristicRole);
   }
 
   onCharacteristicsChange(items: CharacteristicItem[]): void {
-    const previousEditable = this.getFilteredCharacteristicsForCurrentStep();
-    const untouched = this.prodChars.filter(c => !previousEditable.includes(c));
-
-    // If a main characteristic was removed, also drop its "- enabled" companion, if any.
-    const removedEnabledCompanions = previousEditable
-      .filter(c => !c.name?.endsWith('- enabled') && !items.some(item => item.name === c.name))
-      .map(c => c.name + ' - enabled');
-
-    const updatedEditable: ProductSpecificationCharacteristic[] = items.map(item => ({
-      id: item.id,
-      name: item.name,
-      description: item.description,
-      configurable: item.configurable,
-      valueType: item.valueType,
-      productSpecCharacteristicValue: item.values as any[],
-      ...(item.schemaLocation ? { '@schemaLocation': item.schemaLocation } : {}),
-    }));
-
+    this.prodChars = replaceCharacteristics(this.prodChars, this.getFilteredCharacteristicsForCurrentStep(), items);
     this.characteristicItems = items;
-    this.prodChars = [...untouched, ...updatedEditable].filter(c => !removedEnabledCompanions.includes(c.name ?? ''));
+  }
+
+  onDataspaceCharacteristicsChange(items: CharacteristicItem[]): void {
+    this.prodChars = replaceCharacteristics(this.prodChars, this.getDataspaceCharacteristics(), items);
+    this.dataspaceItems = items;
   }
 
   /** For every selected SoftwareSpecification, fetches its softwareSupportPackage and checks
    * whether its DeploymentDefinition characteristic is of type 'helm'. If any is, the Helm
    * default characteristic (helmValuesOverride) is added to this product spec. */
-  async onResourceSpecsChange(specs: any[]): Promise<void> {
+  async onResourceSpecsChange(specs: ResourceSpecification[]): Promise<void> {
     this.selectedResourceSpecs = specs;
 
     const softwareSpecs = specs.filter(spec => spec?.['@type'] === 'SoftwareSpecification');
@@ -1079,35 +1284,31 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     const needsHelmDefaults = deploymentTypes.some(type => type === 'helm');
 
     this.syncHelmDeploymentCharacteristics(needsHelmDefaults);
+    this.cdr.markForCheck();
   }
 
   closeCreateResourceSpecModal(): void {
     this.showCreateResourceSpecModal = false;
   }
 
-  async onResourceSpecCreated(created: any): Promise<void> {
+  async onResourceSpecCreated(created: SoftwareSpecification): Promise<void> {
     this.showCreateResourceSpecModal = false;
-    await this.onResourceSpecsChange([...this.selectedResourceSpecs, created]);
+    // The answer of the creation may not carry the support package of a software, which is what tells if it is deployed with helm
+    const spec = created?.['@type'] === 'SoftwareSpecification' && !created?.softwareSupportPackage?.id && created?.id
+      ? await this.resSpecService.getResSpecById(created.id, 'SoftwareSpecification').catch(() => created)
+      : created;
+    await this.onResourceSpecsChange([...this.selectedResourceSpecs, spec]);
     this.resourceSpecsTable?.refresh(true);
-  }
-
-  closeCreateServiceSpecModal(): void {
-    this.showCreateServiceSpecModal = false;
-  }
-
-  onServiceSpecCreated(created: any): void {
-    this.showCreateServiceSpecModal = false;
-    this.selectedServiceSpecs = [...this.selectedServiceSpecs, created];
-    this.serviceSpecsTable?.refresh(true);
+    this.cdr.markForCheck();
   }
 
   /** Resolves a SoftwareSpecification's deployment type ('helm'/'docker') via its
    * softwareSupportPackage's DeploymentDefinition characteristic (value may arrive as an array). */
-  private async getDeploymentType(spec: any): Promise<string | undefined> {
+  private async getDeploymentType(spec: SoftwareSpecification): Promise<string | undefined> {
     const packageId = spec?.softwareSupportPackage?.id;
     if (!packageId) return undefined;
     const pkg = await lastValueFrom(this.resSpecService.getSoftwareSupportPackage(packageId));
-    const deploymentChar = (pkg.resourceCharacteristic ?? []).find((c: any) => c.valueType?.toLowerCase() === 'deployment');
+    const deploymentChar = (pkg.resourceCharacteristic ?? []).find((c: ResourceSpecificationCharacteristic) => c.valueType?.toLowerCase() === 'deployment');
     const rawValue = deploymentChar?.value;
     const value = Array.isArray(rawValue) ? rawValue[0] : rawValue;
     return value?.type;
@@ -1128,7 +1329,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     const existingNames = new Set(this.prodChars.map(c => c.name));
     const missing = HELM_DEPLOYMENT_CHARACTERISTICS
       .filter(d => !existingNames.has(d.name))
-      .map(d => ({ ...d, id: 'urn:ngsi-ld:characteristic:' + uuidv4() }));
+      .map(d => ({ ...d, id: 'urn:ngsi-ld:characteristic:' + crypto.randomUUID() }));
 
     this.prodChars = [...this.prodChars, ...missing];
     this.characteristicItems = this.buildCharacteristicItems();
@@ -1146,10 +1347,10 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     this.finishChars = [];
     console.log('--- set product data')
     console.log(this.prodChars)
-    for (let i = 0; i < this.prodChars.length; i++) {
-      const index = this.finishChars.findIndex(item => item.name === this.prodChars[i].name);
+    for (const entry of this.prodChars) {
+      const index = this.finishChars.findIndex(item => item.name === entry.name);
       if (index == -1) {
-        const cleanedName = this.prodChars[i]?.name
+        const cleanedName = entry?.name
           ?.replace('Compliance:', '')
           .trim();
 
@@ -1157,55 +1358,55 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           item => item.name === cleanedName
         );
         if (checkIso == -1) {
-          if (this.prodChars[i].name != 'Compliance:SelfAtt') {
+          if (entry.name != 'Compliance:SelfAtt') {
             console.log('--- check if deleted additional cert')
-            console.log(this.prodChars[i].name)
+            console.log(entry.name)
             const checkAdditional = this.additionalISOS.findIndex(
               item => item.name === cleanedName
             );
             if (checkAdditional != -1) {
-              this.finishChars.push(this.prodChars[i])
+              this.finishChars.push(entry)
             }
-            if (!this.prodChars[i].name?.startsWith('Compliance:')) {
-              this.finishChars.push(this.prodChars[i])
+            if (!entry.name?.startsWith('Compliance:')) {
+              this.finishChars.push(entry)
             }
           } else {
-            this.finishChars.push(this.prodChars[i])
+            this.finishChars.push(entry)
           }
         } else {
-          this.finishChars.push(this.prodChars[i])
+          this.finishChars.push(entry)
         }
 
       }
     }
     // Load compliance profile
-    for (let i = 0; i < this.selectedISOS.length; i++) {
-      const index = this.finishChars.findIndex(item => item.name === this.selectedISOS[i].name);
+    for (const entry of this.selectedISOS) {
+      const index = this.finishChars.findIndex(item => item.name === entry.name);
       if (index == -1) {
         this.finishChars.push({
-          id: this.selectedISOS[i].id ? this.selectedISOS[i].id : 'urn:ngsi-ld:characteristic:' + uuidv4(),
-          name: this.selectedISOS[i].name,
+          id: entry.id ? entry.id : 'urn:ngsi-ld:characteristic:' + crypto.randomUUID(),
+          name: entry.name,
           productSpecCharacteristicValue: [{
             isDefault: true,
-            value: this.selectedISOS[i].url
+            value: entry.url
           }]
         })
       }
     }
 
-    for (let i = 0; i < this.additionalISOS.length; i++) {
+    for (const entry of this.additionalISOS) {
       console.log('- finish chars antes')
       console.log(this.finishChars)
       console.log('añadiendo additional a finish chars')
       console.log(this.additionalISOS)
-      const index = this.finishChars.findIndex(item => item.name === this.additionalISOS[i].name);
+      const index = this.finishChars.findIndex(item => item.name === entry.name);
       if (index == -1) {
         this.finishChars.push({
-          id: this.additionalISOS[i].id ? this.additionalISOS[i].id : 'urn:ngsi-ld:characteristic:' + uuidv4(),
-          name: this.additionalISOS[i].name,
+          id: entry.id ? entry.id : 'urn:ngsi-ld:characteristic:' + crypto.randomUUID(),
+          name: entry.name,
           productSpecCharacteristicValue: [{
             isDefault: true,
-            value: this.additionalISOS[i].url
+            value: entry.url
           }]
         })
       }
@@ -1221,7 +1422,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         ? this.selfAtt.id
         : (selfAttIndex !== -1 && this.finishChars[selfAttIndex]?.id
           ? this.finishChars[selfAttIndex].id
-          : `urn:ngsi-ld:characteristic:${uuidv4()}`);
+          : `urn:ngsi-ld:characteristic:${crypto.randomUUID()}`);
 
       const selfAttestationCharacteristic = {
         id: selfAttId,
@@ -1242,7 +1443,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     // Load compliance VCs
     if (this.complianceVC != null) {
       this.finishChars.push({
-        id: this.complianceVCId ? this.complianceVCId : `urn:ngsi-ld:characteristic:${uuidv4()}`,
+        id: this.complianceVCId ? this.complianceVCId : `urn:ngsi-ld:characteristic:${crypto.randomUUID()}`,
         name: `Compliance:VC`,
         productSpecCharacteristicValue: [{
           isDefault: true,
@@ -1251,7 +1452,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       })
     }
 
-    if (this.prod.externalId) {
+    if (this.prod!.externalId) {
       this.endpointUrls.forEach(endpoint => {
         this.finishChars.push({
           id: endpoint.id,
@@ -1259,7 +1460,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           valueType: 'endpointUrl',
           name: endpoint.name,
           productSpecCharacteristicValue: [
-            { value: endpoint.url! as any, isDefault: true }
+            { value: endpoint.url, isDefault: true }
           ]
         })
       })
@@ -1270,7 +1471,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           name: "Address of the upstream serving the data",
           valueType: "upstreamAddress",
           productSpecCharacteristicValue: [
-            { value: dspConfigValue.upstreamAddress! as any, isDefault: true }
+            { value: dspConfigValue.upstreamAddress, isDefault: true }
           ]
         },
         {
@@ -1312,7 +1513,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           name: 'transferType',
           valueType: 'transferType',
           productSpecCharacteristicValue: [
-            { value: dspConfigValue.transferType as any, isDefault: true }
+            { value: dspConfigValue.transferType, isDefault: true }
           ]
         }
       )
@@ -1322,20 +1523,20 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           name: 'transferPath',
           valueType: 'transferPath',
           productSpecCharacteristicValue: [
-            { value: dspConfigValue.transferPath as any, isDefault: true }
+            { value: dspConfigValue.transferPath, isDefault: true }
           ]
         })
       }
     }
 
     if (this.generalForm.value.name != null && this.generalForm.value.version != null && this.generalForm.value.brand != null) {
-      let rels = [];
-      for (let i = 0; i < this.prodRelationships.length; i++) {
+      const rels = [];
+      for (const item of this.prodRelationships) {
         rels.push({
-          id: this.prodRelationships[i].id,
-          href: this.prodRelationships[i].href,
-          name: this.prodRelationships[i].name,
-          relationshipType: this.prodRelationships[i].relationshipType
+          id: item.id,
+          href: item.href,
+          name: item.name,
+          relationshipType: item.relationshipType
         })
       }
       this.productSpecToUpdate = {
@@ -1347,37 +1548,94 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         lifecycleStatus: this.generalForm.value.lifecycleStatus ?? 'Active',
         //isBundle: this.bundleChecked,
         //bundledProductSpecification: this.prodSpecsBundle,
-        productSpecCharacteristic: this.finishChars,
+        productSpecCharacteristic: this.withDatasetCredentials(this.withApiCharacteristics(this.finishChars)),
         productSpecificationRelationship: rels,
         attachment: this.buildAttachments(),
-        resourceSpecification: this.selectedResourceSpecs.map((res: any) => ({ id: res.id, href: res.href })),
-        serviceSpecification: this.selectedServiceSpecs.map((res: any) => ({ id: res.id, href: res.href }))
+        resourceSpecification: this.selectedResourceSpecs.map(res => ({ id: res.id!, href: res.href })),
+        serviceSpecification: this.selectedServiceSpecs.map(res => ({ id: res.id!, href: res.href }))
       }
+    }
+    if (this.kindMode && this.productSpecToUpdate) {
+      // What the product sells is not edited here, so it is not sent again; its characteristics are, with the metadata
+      const locked: Record<string, unknown> = this.productSpecToUpdate;
+      ['resourceSpecification', 'bundledProductSpecification', 'isBundle', 'serviceSpecification',
+        ...(this.blueprintMode ? [] : ['productSpecificationRelationship'])].forEach(field => delete locked[field]);
     }
     if (this.blueprintConfig) {
       this.productSpecToUpdate!['@schemaLocation'] = environment.BLUEPRINT_SCHEMA;
-      (this.productSpecToUpdate as any).orchestrationPlan = {
+      this.productSpecToUpdate!.orchestrationPlan = {
         steps: this.blueprintConfig.orchestrationSteps,
       }
     }
   }
 
-  updateProduct() {
-    this.setProductData();
+  /** What the seller picked (the image and documents of the product, the compliance files) is uploaded now, when the product is saved, and not when it
+   * was dropped. Resolves false, after telling the seller, when an upload fails. */
+  private async uploadPendingFiles(): Promise<boolean> {
+    try {
+      this.prodImage = await this.attachmentService.uploadPending(this.prodImage);
+      this.prodAttachments = await this.attachmentService.uploadPending(this.prodAttachments);
+      const selfAttValue = this.selfAtt?.productSpecCharacteristicValue?.[0];
+      if (selfAttValue) selfAttValue.value = await this.pendingCompliance.resolve(selfAttValue.value as string, this.attachmentService);
+      for (const certification of this.additionalISOS) {
+        certification.url = await this.pendingCompliance.resolve(certification.url, this.attachmentService);
+      }
+      return true;
+    } catch (error) {
+      console.error('There was an error while uploading the files!', error);
+      this.loading = false;
+      this.notificationService.showError('FORMS.ATTACHMENT._upload_error', { details: errorDetail(error) });
+      return false;
+    }
+  }
+
+  async updateProduct() {
+    if (!this.submittable) {
+      // Saving can also come from leaving the page, which has no button to disable
+      this.notificationService.showError('API_ACCESS._credentials_required');
+      return;
+    }
     this.loading = true;
-    this.prodSpecService.updateProdSpec(this.productSpecToUpdate, this.prod.id).subscribe({
-      next: data => {
+    this.cdr.markForCheck();
+    try {
+      if (!(await this.uploadPendingFiles())) return;
+      this.setProductData();
+      if (this.datasetMode && this.canReplace && !(await this.replaceDatasetFile())) return;
+      if (this.apiMode && this.storedApi && this.apiDefinitionChanged && !(await this.saveApi())) return;
+    } finally {
+      this.cdr.markForCheck();
+    }
+    this.prodSpecService.updateProdSpec(this.productSpecToUpdate!, this.prod!.id!).subscribe({
+      next: () => {
         this.loading = false;
         this.notificationService.showSuccess('CREATE_PROD_SPEC._update_success');
         this.leaveAllowed = true;
-        this.goBack();
+        this.goBack(this.prod?.lifecycleStatus);
+        this.cdr.markForCheck();
       },
       error: error => {
         console.error('There was an error while updating!', error);
         this.loading = false;
         this.notificationService.showError('CREATE_PROD_SPEC._save_error', { details: error?.error?.error || error?.error?.message || error?.message });
+        this.cdr.markForCheck();
       }
     });
+  }
+
+  /** The API is saved first and then the product with the policy that grants what the API has now. Resolves false, after telling the seller, when it fails. */
+  private async saveApi(): Promise<boolean> {
+    const { id, definition } = this.storedApi!;
+    const edited: ApiDefinition = { ...definition, ...this.apiSource.connection(), operations: this.apiSource.operations };
+    try {
+      await lastValueFrom(this.apiAccess.update(id, edited));
+      this.storedApi = { id, definition: edited };
+      return true;
+    } catch (error) {
+      console.error('There was an error while saving the API!', error);
+      this.loading = false;
+      this.notificationService.showError('API_ACCESS._save_error', { details: errorDetail(error) });
+      return false;
+    }
   }
 
   onDeleteResolved(confirmed: boolean) {
@@ -1396,34 +1654,38 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   private deleteProduct() {
     this.loading = true;
-    this.prodSpecService.deleteProdSpec(this.prod.id).subscribe({
+    this.prodSpecService.deleteProdSpec(this.prod!.id!).subscribe({
       next: () => {
         this.loading = false;
         this.notificationService.showSuccess('UPDATE_PROD_SPEC._delete_success');
         this.leaveAllowed = true;
-        this.goBack();
+        this.goBack(this.prod?.lifecycleStatus);
+        this.cdr.markForCheck();
       },
       error: error => {
         console.error('There was an error while deleting the product specification!', error);
         this.loading = false;
         this.notificationService.showError('UPDATE_PROD_SPEC._delete_error', { details: error?.error?.error || error?.error?.message || error?.message });
+        this.cdr.markForCheck();
       },
     });
   }
 
   private publishProduct() {
     this.loading = true;
-    this.prodSpecService.updateProdSpec({ lifecycleStatus: 'Launched' }, this.prod.id).subscribe({
+    this.prodSpecService.updateProdSpec({ lifecycleStatus: 'Launched' }, this.prod!.id!).subscribe({
       next: () => {
         this.loading = false;
-        this.prod.lifecycleStatus = 'Launched';
+        this.prod!.lifecycleStatus = 'Launched';
         this.generalForm.patchValue({ lifecycleStatus: 'Launched' });
         this.notificationService.showSuccess('UPDATE_PROD_SPEC._publish_success');
+        this.cdr.markForCheck();
       },
       error: error => {
         console.error('There was an error while publishing the product specification!', error);
         this.loading = false;
         this.notificationService.showError('UPDATE_PROD_SPEC._publish_error', { details: error?.error?.error || error?.error?.message || error?.message });
+        this.cdr.markForCheck();
       },
     });
   }
@@ -1444,12 +1706,12 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     return lifecycleStatusLabel(status);
   }
 
-  getValuePreview(value: any, maxLength = 80): string {
+  getValuePreview(value: unknown, maxLength = 80): string {
     if (value === null || value === undefined) {
       return '';
     }
 
-    let rawValue = '';
+    let rawValue: string;
     if (typeof value === 'string') {
       rawValue = value;
     } else {
@@ -1496,7 +1758,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     return entries.sort().join('|');
   }
 
-  private normalizeComplianceName(name: any): string {
+  private normalizeComplianceName(name: unknown): string {
     const normalizedName = this.normalizeComplianceValue(name);
     if (!normalizedName) {
       return '';
@@ -1507,7 +1769,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     return `Compliance:${normalizedName}`;
   }
 
-  private normalizeComplianceValue(value: any): string {
+  private normalizeComplianceValue(value: unknown): string {
     if (value === null || value === undefined) {
       return '';
     }
@@ -1521,7 +1783,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   addEndpointUrl(): void {
     if (!this.newEndpointForm.valid) return;
     const { name, url, description } = this.newEndpointForm.value;
-    this.endpointUrls = [...this.endpointUrls, { url: url.trim(), description: description.trim(), name: (name ?? '').trim(), id: uuidv4() }];
+    this.endpointUrls = [...this.endpointUrls, { url: url.trim(), description: description.trim(), name: (name ?? '').trim(), id: crypto.randomUUID() }];
     this.newEndpointForm.reset();
   }
 
@@ -1532,10 +1794,10 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   private addDspConfigStep(): void {
     if (this.showDspConfigStep) return;
     this.showDspConfigStep = true;
-    const patch: any = {}
+    const patch: Record<string, string> = {}
     if (this.prod?.productSpecCharacteristic) {
-      this.prod.productSpecCharacteristic.forEach((char: any) => {
-        const value: string = char.productSpecCharacteristicValue?.[0]?.value ?? '';
+      this.prod.productSpecCharacteristic.forEach(char => {
+        const value = (char.productSpecCharacteristicValue?.[0]?.value ?? '') as string;
         switch (char.valueType) {
           case 'endpointUrl':
             this.endpointUrls.push({ name: char.name ?? '', url: value, description: char.description ?? '', id: char.id });
@@ -1560,7 +1822,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   onBlueprintConfigChange(value: BlueprintProductFormValue) {
     this.blueprintConfig = value;
-    this.prodRelationships = value.selectedItems.map((item: any) => ({
+    this.prodRelationships = value.selectedItems.map(item => ({
       id: item.id,
       href: item.href,
       relationshipType: 'dependency',

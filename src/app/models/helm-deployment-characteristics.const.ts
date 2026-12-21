@@ -1,6 +1,5 @@
-import { components } from './product-catalog';
+import type { ProductSpecificationCharacteristic } from 'src/app/models/tmf/product-catalog';
 
-type ProductSpecificationCharacteristic = components['schemas']['ProductSpecificationCharacteristic'];
 
 /** Characteristics auto-added to a product spec when a selected SoftwareSpecification's
  * deployment definition is of type 'helm'. Kept only while relevant — see
@@ -20,3 +19,7 @@ export const HELM_DEPLOYMENT_CHARACTERISTICS: ProductSpecificationCharacteristic
     productSpecCharacteristicValue: [{ isDefault: true, value: {} }],
   },
 ];
+
+/** The characteristics that are added by the portal and that the seller does not edit in the options step: the buyer sets them at purchase. */
+export const isHelmDeploymentCharacteristic = (characteristic: ProductSpecificationCharacteristic): boolean =>
+  HELM_DEPLOYMENT_CHARACTERISTICS.some(helm => helm.name === characteristic.name);

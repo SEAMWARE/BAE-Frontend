@@ -2,9 +2,9 @@
   <div class="flex items-center gap-3 min-w-0">
     <h1 class="text-3xl font-extrabold text-content truncate">
       @if(formType === 'update'){
-      {{ 'UPDATE_OFFER._update' | translate }}
+      {{ (offerKind ? updateKindKey : 'UPDATE_OFFER._update') | translate }}
       } @else {
-      {{ 'CREATE_OFFER._create' | translate }}
+      {{ createKindKey | translate }}
       }
     </h1>
     @if (formType === 'update' && offer?.lifecycleStatus) {
@@ -13,9 +13,10 @@
     }
   </div>
   <div class="flex items-center gap-3 shrink-0">
+    @if (previewable) {
     <button type="button" data-cy="offerPreview" (click)="emitPreview()"
-      class="inline-flex items-center gap-2 text-sm font-semibold text-primary-100 dark:text-primary-50 hover:text-primary-50 dark:hover:text-primary-100">
-      <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+      class="inline-flex items-center gap-2 text-sm font-semibold text-accent hover:text-primary-50 dark:hover:text-primary-100">
+      <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
         stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round"
           d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
@@ -23,12 +24,16 @@
       </svg>
       {{ 'CREATE_OFFER._preview' | translate }}
     </button>
+    }
     @if (formType === 'update') {
     <app-button type="button" variant="danger" size="sm" [disabled]="loading" (click)="showDeleteConfirm = true">
       {{ 'UPDATE_OFFER._delete' | translate }}
     </app-button>
     @if (isDraft) {
-    <app-button type="button" size="sm" [disabled]="loading" prefixIcon="rocket-launch"
+    @if (launchCheck === 'blocked') {
+    <span class="self-center text-xs text-content-muted" data-cy="publishBlockedHint">{{ 'UPDATE_OFFER._publish_blocked' | translate }}</span>
+    }
+    <app-button type="button" size="sm" [disabled]="loading || publishBlocked" prefixIcon="rocket"
       (click)="showPublishConfirm = true">
       {{ 'UPDATE_OFFER._publish' | translate }}
     </app-button>
@@ -43,7 +48,7 @@
 <form [formGroup]="productOfferForm">
 
   <app-stepper [allUnlocked]="isUpdate" [canAdvance]="canAdvance" [loading]="loading"
-    [submitLabel]="isUpdate ? 'UPDATE_OFFER._finish_update' : 'CREATE_OFFER._create'" [submitAlwaysVisible]="isUpdate"
+    [submitLabel]="isUpdate ? (offerKind ? updateKindKey : 'UPDATE_OFFER._finish_update') : createKindKey" [submitAlwaysVisible]="isUpdate"
     [submitDisabled]="!canSubmit || loading" (stepChanged)="onStepChanged($event)" (submitted)="submitForm()">
 
     <ng-template stepperStep="CREATE_OFFER._step_general_info" stepId="general">
@@ -55,7 +60,73 @@
         </div>
         <app-general-info-form [data]="offer" [formType]="formType" [form]="productOfferForm.controls['generalInfo']"
           [catalogSelectionRequired]="catalogSelectionRequired()" [availableCatalogs]="availableCatalogs"
-          (catalogCreated)="onCatalogCreated($event)" />
+          (catalogCreated)="onCatalogCreated($event)">
+          @if (apiOffer) {
+          <app-dynamic-form class="block" [fields]="apiSource.sourceFields" [formGroup]="apiSource.sourceForm" />
+          }
+          @if (apiExisting) {
+          <div animate.enter="anim-swap" class="w-full" data-cy="existingApiProdSpecs">
+            <app-paginated-table data-cy="tableExistingApiProdSpecs" [columns]="existingApiProdSpecColumns" [fetchPage]="fetchExistingApiProdSpecs"
+              [selectable]="true" [selected]="selectedExistingApiProdSpec" (selectedChange)="onExistingApiProdSpecChange($event)"
+              emptyMessage="API_ACCESS._empty_reuse">
+            </app-paginated-table>
+            <p data-cy="existingApiProdSpecHint" class="text-sm text-content-muted mt-2">{{ (selectedExistingApiProdSpec ? 'API_ACCESS._reuse_policy_hint' : 'API_ACCESS._reuse_required') | translate }}</p>
+          </div>
+          }
+          @if ((apiOffer || apiProduct) && !apiExisting) {
+          <app-dynamic-form animate.enter="anim-swap" class="block" [fields]="apiSource.generalFields" [formGroup]="apiSource.form" [columns]="2" />
+          }
+          @if (datasetProduct && storedDataset?.fileId && storedDataset?.url; as fileUrl) {
+          <div data-cy="datasetFileUrl">
+            <span class="block text-sm font-semibold text-content mb-1">{{ 'OFFER_KIND_DETAIL._file_url' | translate }}</span>
+            <div class="flex min-w-0 items-center gap-1.5">
+              <app-copy-button [value]="fileUrl" />
+              <span class="truncate text-xs text-content-secondary" [attr.title]="fileUrl">{{ fileUrl }}</span>
+            </div>
+          </div>
+          }
+        </app-general-info-form>
+        @if ((dataset || apiOffer || blueprintOffer || softwareOffer || datasetProduct || apiProduct) && !reusesProduct) {
+        <div>
+          <span id="offer-product-image-label" class="font-bold text-sm text-content block mb-2">{{ 'CREATE_PROD_SPEC._product_image' | translate }}</span>
+          <app-attachment-upload role="group" aria-labelledby="offer-product-image-label" [(ngModel)]="soldImage" [ngModelOptions]="{standalone: true}"
+            data-cy="soldImage" accept="image/svg+xml,image/png,image/jpeg,image/gif" [multiple]="false" [validateImage]="true" [deferUpload]="true" />
+        </div>
+        @if ((dataset || apiOffer || datasetProduct || apiProduct) && !reusesProduct) {
+        <div class="w-full border border-line rounded-lg bg-surface">
+          <h3>
+            <button type="button" (click)="advancedConfigOpen = !advancedConfigOpen" data-cy="offerAdvancedConfig"
+              class="flex items-center justify-between w-full p-5 font-medium text-content-muted gap-3"
+              [attr.aria-expanded]="advancedConfigOpen" aria-controls="offer-advanced-config-body">
+              <span class="text-accent">{{ 'CREATE_OFFER._advanced_config' | translate }}</span>
+              <svg class="size-4 text-accent transition-transform duration-500 ease-out"
+                [style.transform]="advancedConfigOpen ? 'rotateX(180deg)' : 'rotateX(0deg)'" aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" />
+              </svg>
+            </button>
+          </h3>
+          <div id="offer-advanced-config-body" class="grid transition-[grid-template-rows] duration-300 ease-out"
+            [style.grid-template-rows]="advancedConfigOpen ? '1fr' : '0fr'">
+            <div class="overflow-hidden">
+              <div class="p-5 pt-0 flex flex-col gap-5">
+                <p class="text-sm text-content-muted">{{ 'CREATE_OFFER._advanced_config_desc' | translate }}</p>
+                <div>
+                  <span id="offer-attachments-label" class="font-bold text-sm text-content block mb-2">{{ 'CREATE_PROD_SPEC._attachments' | translate }}</span>
+                  <app-attachment-upload role="group" aria-labelledby="offer-attachments-label" [(ngModel)]="soldAttachments" [ngModelOptions]="{standalone: true}"
+                    data-cy="soldAttachments" accept=".pdf,.doc,.docx" [multiple]="true" [deferUpload]="true" />
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm text-content mb-1">{{ 'CREATE_PROD_SPEC._product_details' | translate }}</h4>
+                  <p class="text-sm text-content-muted mb-4">{{ 'CREATE_PROD_SPEC._product_details_desc' | translate }}</p>
+                  <app-product-details-form [details]="soldDetails" (changed)="productOfferForm.markAsDirty()" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        }
+        }
       </div>
     </ng-template>
 
@@ -72,10 +143,10 @@
         <div class="grid grid-cols-4 gap-4">
           <div class="col-span-2">
             <div class="flex items-center gap-2 mb-2">
-              <label class="block text-sm font-semibold text-content">
-                {{ 'CREATE_OFFER._category' | translate }}<span class="text-danger ml-0.5">*</span>
-              </label>
-              @if (!selectedRootCategory?.id) {
+              <span class="block text-sm font-semibold text-content">
+                {{ 'CREATE_OFFER._category' | translate }}@if (rootCategoryRequired) {<span class="text-danger ml-0.5">*</span>}
+              </span>
+              @if (rootCategoryRequired && !selectedRootCategory?.id) {
               <p class="text-xs text-content-muted">{{ 'CREATE_OFFER._mandatory_field' | translate }}</p>
               }
             </div>
@@ -84,11 +155,11 @@
               (selectionChange)="onRootCategoryChange($event)" />
           </div>
           <div class="col-span-2">
-            <label class="block text-sm font-semibold text-content mb-2">
+            <span id="offer-subcategory-label" class="block text-sm font-semibold text-content mb-2">
               {{ 'CREATE_OFFER._subcategory' | translate }}
-            </label>
+            </span>
             @if (selectedRootCategory?.id) {
-            <app-search-select data-cy="offerSubcategorySelect" [options]="subcategoryOptions" [multiple]="false"
+            <app-search-select role="group" aria-labelledby="offer-subcategory-label" data-cy="offerSubcategorySelect" [options]="subcategoryOptions" [multiple]="false"
               [placeholder]="'CREATE_OFFER._select'" [selected]="selectedSubcategory"
               (selectionChange)="onSubcategoryChange($event)" />
             } @else {
@@ -103,6 +174,73 @@
       </div>
     </ng-template>
 
+    @if (hasApiStep) {
+    <ng-template stepperStep="SPEC_STEPS._metadata" stepId="metadata">
+      <app-spec-characteristics role="metadata" [characteristics]="characteristics" (characteristicsChange)="onCharacteristicsChange($event)" />
+    </ng-template>
+    }
+
+    @if (hasApiStep) {
+    <ng-template stepperStep="SPEC_STEPS._policy" stepId="api">
+      <div class="flex flex-col gap-5">
+        <div>
+          <h2 class="text-2xl font-bold text-content">{{ 'API_ACCESS._step' | translate }}</h2>
+          <p class="text-sm text-content-muted mt-2">{{ 'API_ACCESS._step_desc' | translate }}</p>
+        </div>
+        <app-api-source [model]="apiSource" [choice]="false" [credentials]="credentialsEnabled" />
+      </div>
+    </ng-template>
+    } @else if (blueprintOffer) {
+    <ng-template stepperStep="BLUEPRINT_OFFER._step" stepId="blueprint">
+      <div class="flex flex-col gap-5">
+        <div>
+          <h2 class="text-2xl font-bold text-content">{{ 'BLUEPRINT_OFFER._step' | translate }}</h2>
+          <p class="text-sm text-content-muted mt-2">{{ 'BLUEPRINT_OFFER._step_desc' | translate }}</p>
+        </div>
+        <app-blueprint-product-form (formChange)="onBlueprintConfigChange($event)" [blueprintConfig]="blueprintConfig" />
+      </div>
+    </ng-template>
+    } @else if (softwareOffer || softwareProduct) {
+    <ng-template stepperStep="SOFTWARE_OFFER._step" stepId="software">
+      <div class="flex flex-col gap-5">
+        <div>
+          <h2 class="text-2xl font-bold text-content">{{ 'SOFTWARE_OFFER._step' | translate }}</h2>
+          <p class="text-sm text-content-muted mt-2">{{ 'SOFTWARE_OFFER._step_desc' | translate }}</p>
+        </div>
+        <app-software-package-config [deploymentInitialValue]="softwareDeploymentValue" [configForm]="softwareConfiguration" (formsReady)="onSoftwareFormsReady($event)" />
+      </div>
+    </ng-template>
+    } @else if (dataset) {
+    <ng-template stepperStep="SPEC_STEPS._datasets" stepId="dataset">
+      <div class="flex flex-col gap-5">
+        <div>
+          <h2 class="text-2xl font-bold text-content">{{ 'CREATE_PROD_SPEC._datasets_step' | translate }}</h2>
+          <p class="text-sm text-content-muted mt-2">{{ 'CREATE_PROD_SPEC._datasets_desc' | translate }}</p>
+        </div>
+        <app-dataset-source [model]="datasetSource" [custom]="customDatasetSelected" [credentials]="credentialsEnabled">
+          <app-paginated-table data-cy="tableExistingProdSpecs" [columns]="existingProdSpecColumns" [fetchPage]="fetchExistingProdSpecs"
+            [selectable]="true" [selected]="selectedExistingProdSpec" (selectedChange)="onExistingProdSpecChange($event)"
+            emptyMessage="DATASETS._empty_reuse">
+          </app-paginated-table>
+          <p data-cy="existingProdSpecHint" class="text-sm text-content-muted mt-2">{{ (selectedExistingProdSpec ? 'DATASETS._reuse_policy_hint' : 'DATASETS._reuse_required') | translate }}</p>
+        </app-dataset-source>
+      </div>
+    </ng-template>
+    } @else if (datasetProduct) {
+    <ng-template stepperStep="SPEC_STEPS._datasets" stepId="dataset">
+      <div class="flex flex-col gap-5">
+        <div>
+          <h2 class="text-2xl font-bold text-content">{{ 'CREATE_PROD_SPEC._datasets_step' | translate }}</h2>
+          <p class="text-sm text-content-muted mt-2">{{ 'DATASETS._file_step_desc_update' | translate }}</p>
+        </div>
+        <app-dataset-file-panel [dataset]="storedDataset" [form]="replaceForm" />
+        @if (credentialsEnabled) {
+        <app-credentials-config-section [model]="datasetCredentials" dataCy="datasetCredentialsConfiguration" titleKey="DATASETS._credentials_title"
+          descKey="DATASETS._credentials_desc" requiredKey="DATASETS._credentials_required" />
+        }
+      </div>
+    </ng-template>
+    } @else {
     <ng-template stepperStep="CREATE_OFFER._product_specifications" stepId="productSpec">
       <div class="flex flex-col gap-5">
         <div>
@@ -117,6 +255,24 @@
         </app-prod-spec-form>
       </div>
     </ng-template>
+    }
+
+    @if (softwareOffer || softwareProduct) {
+    <ng-template stepperStep="SPEC_STEPS._service_specifications" stepId="service">
+      <app-service-specs-picker [partyId]="partyId" [selected]="selectedServiceSpecs" (selectedChange)="onServiceSpecsChange($event)" />
+    </ng-template>
+    }
+
+    @if (hasCharacteristicsStep) {
+    @if (!hasApiStep) {
+    <ng-template stepperStep="SPEC_STEPS._metadata" stepId="metadata">
+      <app-spec-characteristics role="metadata" [characteristics]="characteristics" (characteristicsChange)="onCharacteristicsChange($event)" />
+    </ng-template>
+    }
+    <ng-template stepperStep="SPEC_STEPS._configuration_options" stepId="options">
+      <app-spec-characteristics role="options" [characteristics]="characteristics" (characteristicsChange)="onCharacteristicsChange($event)" />
+    </ng-template>
+    }
 
     <ng-template stepperStep="CREATE_OFFER._step_terms" stepId="license">
       <div class="flex flex-col gap-5">
@@ -148,7 +304,12 @@
     }
 
     <ng-template stepperStep="CREATE_OFFER._step_price_plans" stepId="price">
-      <app-price-plans-form [form]="productOfferForm" [prodSpec]="productOfferForm.get('prodSpec')?.value"
+      @if (removedCharacteristicsInUse.length > 0) {
+      <app-alert variant="warning" class="mb-4">
+        {{ 'CREATE_OFFER._characteristics_removed_in_use' | translate: { names: removedCharacteristicsInUse.join(', ') } }}
+      </app-alert>
+      }
+      <app-price-plans-form [form]="productOfferForm" [prodSpec]="pricePlansProdSpec"
         [custom]="false" (formChange)="handleSubformChange($event)">
       </app-price-plans-form>
     </ng-template>
@@ -160,7 +321,7 @@
             }}</h2>
           <p class="text-sm text-content-muted mt-2">{{ 'CREATE_OFFER._step5_subtitle' | translate }}</p>
         </div>
-        <app-procurement-mode [data]="offer" [form]="productOfferForm.controls['procurementMode']" [formType]="formType"
+        <app-procurement-mode [data]="offer" [free]="freeOffer" [form]="productOfferForm.controls['procurementMode']" [formType]="formType"
           (formChange)="handleSubformChange($event)">
         </app-procurement-mode>
       </div>
@@ -169,6 +330,12 @@
   </app-stepper>
 
 </form>
+}
+
+@if (uploadProgress !== null) {
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[1000] w-80 p-4 rounded-xl bg-surface border border-line shadow-lg">
+  <app-dataset-upload-progress [progress]="uploadProgress" />
+</div>
 }
 
 <app-unsaved-changes-modal [canSaveDraft]="canSaveDraft" [saveMode]="isUpdate ? 'update' : 'draft'"

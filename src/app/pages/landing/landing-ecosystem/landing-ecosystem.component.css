@@ -1,0 +1,108 @@
+.hero-shell {
+  background: var(--theme-hero-deep);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans";
+}
+
+.hero-bg {
+  background:
+    radial-gradient(900px 520px at 50% 44%, color-mix(in srgb, var(--theme-primary-100) 14%, transparent), rgba(7, 15, 36, 0) 62%),
+    radial-gradient(1200px 700px at 50% 40%, color-mix(in srgb, var(--theme-primary-50) 10%, transparent), rgba(7, 15, 36, 0) 68%),
+    var(--theme-hero-deep);
+}
+
+.hero-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-size: clamp(40px, 4.2vw, 64px);
+}
+
+.hero-accent {
+  color: var(--theme-primary-50);
+}
+
+.hero-sub {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.hero-btn {
+  height: 52px;
+  padding: 0 22px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 260px;
+}
+
+.hero-btn:active {
+  transform: translateY(1px);
+}
+
+.hero-btn--primary {
+  background: var(--theme-primary-100);
+  color: var(--theme-primary-text);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+.hero-btn--primary:hover {
+  background: var(--theme-primary-50);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.32);
+}
+
+.hero-btn--ghost {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--theme-primary-100) 45%, transparent);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.20);
+  backdrop-filter: blur(6px);
+}
+
+.hero-btn--ghost:hover {
+  border-color: var(--theme-primary-100);
+  color: var(--theme-primary-100);
+  background: white;
+}
+
+.logo-ph {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.60);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+}
+
+.earth-wrapper {
+  position: absolute;
+  bottom: -2%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1600px, 140vw);
+  pointer-events: none;
+  opacity: 0.95;
+}
+
+.earth-wrapper img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 0 40px color-mix(in srgb, var(--theme-primary-50) 35%, transparent));
+}
+
+.eco-cta-bg {
+  background:
+    radial-gradient(900px 520px at 35% 25%, color-mix(in srgb, var(--theme-primary-100) 35%, transparent) 0%, color-mix(in srgb, var(--theme-primary-100) 0%, transparent) 60%),
+    radial-gradient(900px 520px at 85% 35%, color-mix(in srgb, var(--theme-primary-50) 10%, transparent) 0%, color-mix(in srgb, var(--theme-primary-50) 0%, transparent) 60%),
+    var(--theme-hero-deep);
+}

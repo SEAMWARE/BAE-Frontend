@@ -13,18 +13,18 @@
       <h1 class="text-3xl font-extrabold text-content truncate">
         {{ (isUpdate ? 'UPDATE_RES_SPEC._update_res' : 'CREATE_RES_SPEC._new') | translate }}
       </h1>
-      @if (isUpdate && !notFound) {
+      @if (isUpdate && res) {
       <bae-badge variant="status" [status]="statusBadgeVariant(res?.lifecycleStatus ?? '')"
         [label]="statusLabel(res?.lifecycleStatus ?? '') | translate"></bae-badge>
       }
     </div>
-    @if (isUpdate && !notFound) {
+    @if (isUpdate && res) {
     <div class="flex items-center gap-3 shrink-0">
       <app-button type="button" variant="danger" size="sm" [disabled]="loading" (click)="showDeleteConfirm = true">
         {{ 'UPDATE_RES_SPEC._delete' | translate }}
       </app-button>
       @if (isDraft) {
-      <app-button type="button" size="sm" [disabled]="loading" prefixIcon="rocket-launch"
+      <app-button type="button" size="sm" [disabled]="loading" prefixIcon="rocket"
         (click)="showPublishConfirm = true">
         {{ 'UPDATE_RES_SPEC._publish' | translate }}
       </app-button>
@@ -34,12 +34,14 @@
   </div>
   }
 
-  @if (notFound) {
+  @if (loadingRes) {
+  <app-loading-spinner containerClass="w-full h-40 flex justify-center items-center" />
+  } @else if (notFound) {
   <app-not-found-state message="UPDATE_RES_SPEC._not_found" (back)="goBack()" />
   } @else {
   <app-stepper [allUnlocked]="isUpdate" [canAdvance]="canAdvance"
     [submitLabel]="isUpdate ? 'UPDATE_RES_SPEC._update_res' : 'CREATE_RES_SPEC._create_res'"
-    [submitAlwaysVisible]="isUpdate" [submitDisabled]="!generalForm.valid || loading"
+    [submitAlwaysVisible]="isUpdate" [submitDisabled]="!generalValid || loading || (pluginMode && !assetDetails.valid)"
     (stepChanged)="onStepChanged($event)" (submitted)="save()">
 
     <!-- Step 1: General Info -->
@@ -54,6 +56,15 @@
         <app-dynamic-form class="block" [fields]="generalFormFields" [formGroup]="generalForm" />
       </div>
     </ng-template>
+
+    <!-- A resource of a type of asset (a plugin): its file and its fields -->
+    @if (pluginMode) {
+    <ng-template stepperStep="{{ 'CREATE_RES_SPEC._step_resource_details' | translate }}" stepId="plugin">
+      <app-asset-type-details [type]="assetDetails.type!" i18nPrefix="CREATE_RES_SPEC" [fileFields]="assetDetails.fileFields"
+        [fileForm]="assetDetails.fileForm" [metadataFields]="assetDetails.metadataFields" [metadataForm]="assetDetails.metadataForm"
+        [storedFileId]="assetDetails.storedFileId" [pickedFile]="assetDetails.pendingFile !== null" />
+    </ng-template>
+    }
 
     <!-- Step 2: Characteristics -->
     <ng-template stepperStep="{{ 'SPEC_STEPS._configuration_options' | translate }}" stepId="characteristics">
@@ -77,62 +88,11 @@
           <p class="text-sm text-content-muted mt-2">{{ i18nPrefix + '._package_deployment_subtitle' |
             translate }}</p>
         </div>
-        <app-package-deployment [initialValue]="deploymentInitialValue" (formReady)="onDeploymentFormReady($event)" />
+        <app-software-package-config [deploymentInitialValue]="deploymentInitialValue" [configForm]="templateConfigForm"
+          (formsReady)="onDeploymentFormReady($event.deployment)" />
       </div>
     </ng-template>
     }
-
-    <!-- Step 4: Configuration -->
-    <ng-template stepperStep="{{ 'SPEC_STEPS._configuration' | translate }}" stepId="configuration">
-      <div class="flex flex-col gap-5">
-        <div>
-          <h2 class="text-2xl font-bold text-content">{{ i18nPrefix + '._template_config_title' |
-            translate }}</h2>
-          <p class="text-sm text-content-muted mt-2">{{ i18nPrefix + '._template_config_subtitle' |
-            translate }}</p>
-        </div>
-        <div class="flex justify-center w-full">
-          @if (templateConfigFields.length === 0) {
-          <div
-            class="flex w-full items-center p-4 text-sm text-primary-100 rounded-lg bg-info-soft dark:text-primary-50"
-            role="alert">
-            <svg class="flex-shrink-0 inline w-4 h-4 me-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-              fill="currentColor" viewBox="0 0 20 20">
-              <path
-                d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z" />
-            </svg>
-            <span>{{ i18nPrefix + '._no_config' | translate }}</span>
-          </div>
-          } @else {
-          <div class="w-full border border-line rounded-lg bg-surface">
-            <h3>
-              <button type="button" (click)="advancedConfigOpen = !advancedConfigOpen"
-                class="flex items-center justify-between w-full p-5 font-medium rtl:text-right text-content-muted gap-3"
-                [attr.aria-expanded]="advancedConfigOpen" aria-controls="advanced-config-body">
-                <span class="text-primary-100 dark:text-primary-50">{{ i18nPrefix + '._advanced_config' | translate
-                  }}</span>
-                <svg class="w-4 h-4 text-primary-100 dark:text-primary-50 transition-transform duration-500 ease-out"
-                  [style.transform]="advancedConfigOpen ? 'rotateX(180deg)' : 'rotateX(0deg)'" aria-hidden="true"
-                  xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="m19 9-7 7-7-7" />
-                </svg>
-              </button>
-            </h3>
-            <div id="advanced-config-body" class="grid transition-[grid-template-rows] duration-300 ease-out"
-              [style.grid-template-rows]="advancedConfigOpen ? '1fr' : '0fr'">
-              <div class="overflow-hidden">
-                <div class="p-5 pt-0">
-                  <app-dynamic-form class="w-full block" [fields]="templateConfigFields"
-                    [formGroup]="templateConfigForm" [columns]="templateConfigColumnCount" />
-                </div>
-              </div>
-            </div>
-          </div>
-          }
-        </div>
-      </div>
-    </ng-template>
 
   </app-stepper>
   }

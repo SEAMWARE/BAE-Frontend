@@ -1,0 +1,58 @@
+<section class="hero-shell relative isolate w-full overflow-hidden font-[Blinker]">
+  <div class="hero-bg absolute inset-0"></div>
+
+  <div class="hero-blur hero-blur-main" aria-hidden="true"></div>
+  <div class="hero-blur hero-blur-core" aria-hidden="true"></div>
+
+  <div class="earth-wrapper" aria-hidden="true">
+    <img src="assets/images/dashboard/hero.png" alt="" />
+  </div>
+
+  <div
+    class="relative z-[5] mx-auto flex size-full max-w-[1440px] flex-col items-center px-5 pt-[96px] pb-[80px] text-center sm:px-8 lg:px-20">
+
+    <h1 class="hero-title text-on-primary">
+      <span class="block">
+        {{ 'DASHBOARD.hero._titleLine1Part1' | translate }}
+        <span class="hero-accent">{{ 'DASHBOARD.hero._titleLine1Accent' | translate }}</span>
+        {{ 'DASHBOARD.hero._titleLine1Part2' | translate }}
+      </span>
+      <span class="block">{{ 'DASHBOARD.hero._titleLine2' | translate }}</span>
+    </h1>
+
+    <p class="hero-sub mt-8">
+      {{ 'DASHBOARD.hero._subtitleLine1' | translate }}
+      <br class="hidden sm:block" />
+      {{ 'DASHBOARD.hero._subtitleLine2' | translate }}
+    </p>
+
+    <div class="hero-actions mt-8 flex w-full max-w-[548px] flex-col gap-4 sm:flex-row sm:gap-6">
+      <a routerLink="/landing-page/customers" class="hero-btn hero-btn--primary">
+        {{ 'DASHBOARD.hero._customerCta' | translate }}
+      </a>
+
+      <a routerLink="/landing-page/providers" class="hero-btn hero-btn--secondary">
+        {{ 'DASHBOARD.hero._providerCta' | translate }}
+      </a>
+    </div>
+
+    <div class="hero-marquee mt-auto pt-8" aria-label="Partner logos">
+      <div class="hero-marquee__track">
+        <ul class="hero-marquee__list" role="list">
+          @for (logo of heroLogos; track logo.name) {
+          <li class="hero-marquee__item">
+            <img [src]="'assets/hero-logos/' + logo.file" [alt]="logo.name" [style.--logo-h.px]="logo.height" />
+          </li>
+          }
+        </ul>
+        <ul class="hero-marquee__list" role="list" aria-hidden="true">
+          @for (logo of heroLogos; track logo.name) {
+          <li class="hero-marquee__item">
+            <img [src]="'assets/hero-logos/' + logo.file" [alt]="''" [style.--logo-h.px]="logo.height" />
+          </li>
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

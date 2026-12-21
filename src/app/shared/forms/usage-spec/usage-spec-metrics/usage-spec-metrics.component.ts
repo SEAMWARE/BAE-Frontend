@@ -1,106 +1,108 @@
-import { ChangeDetectorRef, Component, EventEmitter, forwardRef, Input, Output } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators } from "@angular/forms";
-import { faTrash } from '@fortawesome/pro-solid-svg-icons';
-import { TranslateModule } from "@ngx-translate/core";
+import { ChangeDetectorRef, Component, forwardRef, Input, ChangeDetectionStrategy, inject, OnInit } from '@angular/core';
+import { FormControl, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule, Validators } from "@angular/forms";
+import { TranslatePipe } from "@ngx-translate/core";
 import { FormField } from 'src/app/models/formFields/form-field.model';
 import { FormChangeState } from 'src/app/models/interfaces';
 import { TableColumn } from 'src/app/models/table-column.model';
+import { UsageSpecification } from 'src/app/services/usage-service.service';
 import { EventMessageService } from "src/app/services/event-message.service";
 import { ButtonComponent } from 'src/app/shared/button/button.component';
 import { DynamicFormComponent } from 'src/app/shared/forms/dynamic-form/dynamic-form.component';
 import { TableInputComponent } from 'src/app/shared/forms/table-input/table-input.component';
-import { noWhitespaceValidator } from 'src/app/validators/validators';
-import { v4 as uuidv4 } from 'uuid';
+import { noWhitespaceValidator, uniqueValueValidatorFactory } from 'src/app/validators/validators';
+
+/** A metric of a usage specification: the fields the form edits, and whatever else the API keeps in it (a metric is saved as it came). */
+export interface UsageMetric {
+  /** Local id of the form, never sent. */
+  id?: string;
+  name?: string;
+  description?: string | null;
+  valueType?: string;
+  [field: string]: unknown;
+}
 
 @Component({
-  selector: 'usage-spec-metrics',
-  standalone: true,
-  imports: [TranslateModule, ReactiveFormsModule, ButtonComponent, DynamicFormComponent, TableInputComponent],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => UsageSpecMetricsComponent),
-      multi: true
-    }
-  ],
-  templateUrl: './usage-spec-metrics.component.html',
-  styleUrl: './usage-spec-metrics.component.css'
+    selector: 'usage-spec-metrics',
+    imports: [TranslatePipe, ReactiveFormsModule, ButtonComponent, DynamicFormComponent, TableInputComponent],
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => UsageSpecMetricsComponent),
+            multi: true
+        }
+    ],
+    templateUrl: './usage-spec-metrics.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: './usage-spec-metrics.component.css'
 })
-export class UsageSpecMetricsComponent {
+export class UsageSpecMetricsComponent implements OnInit {
+  private eventMessage = inject(EventMessageService);
+  private cdr = inject(ChangeDetectorRef);
+
 
   @Input() formType!: string;
-  @Input() data: any;
-  @Input() partyId: any;
-  @Output() formChange = new EventEmitter<FormChangeState>();
+  @Input() data?: UsageSpecification;
 
-  metrics: any[] = [];
-  showCreateMetric: boolean = false;
+  metrics: UsageMetric[] = [];
+  showCreateMetric = false;
 
-  private originalValue: any[] = [];
-  private hasBeenModified: boolean = false;
-  private isEditMode: boolean = false;
+  private originalValue: UsageMetric[] = [];
+  private isEditMode = false;
 
-  onChange: (value: any) => void = () => { };
+  onChange: (value: UsageMetric[]) => void = () => { };
   onTouched: () => void = () => { };
 
   //CHARS INFO
   metricsForm = new FormGroup({
-    name: new FormControl('', [Validators.required, Validators.maxLength(100), noWhitespaceValidator]),
+    name: new FormControl('', [
+      Validators.required, Validators.maxLength(100), noWhitespaceValidator,
+      uniqueValueValidatorFactory(() => this.metrics.map(metric => metric.name!))
+    ]),
     description: new FormControl('')
   });
 
   metricFields: FormField[] = [
-    { type: 'string', name: 'name', label: 'USAGE_SPECS._name', required: true, maxLength: 100, placeholder: 'USAGE_SPECS._metric_name_placeholder', dataCy: 'metricName' },
+    { type: 'string', name: 'name', label: 'USAGE_SPECS._name', required: true, maxLength: 100, placeholder: 'USAGE_SPECS._metric_name_placeholder', dataCy: 'metricName',
+      errorMessages: { nonUniqueName: 'USAGE_SPECS._metric_name_unique' } },
     { type: 'textarea', name: 'description', label: 'USAGE_SPECS._description', placeholder: 'USAGE_SPECS._metric_description_placeholder', dataCy: 'metricDescription' },
   ];
 
-  metricColumns: TableColumn[] = [
+  metricColumns: TableColumn<UsageMetric>[] = [
     {
       header: 'USAGE_SPECS._name',
-      getValue: (metric: any) => metric.name,
-      cellClass: (metric: any) => this.hasLongWord(metric.name, 20) ? 'break-all' : 'break-words',
+      getValue: (metric: UsageMetric) => metric.name,
+      cellClass: (metric: UsageMetric) => this.hasLongWord(metric.name, 20) ? 'break-all' : 'break-words',
     },
     {
       header: 'USAGE_SPECS._description',
       hideOnMobile: true,
-      getValue: (metric: any) => metric.description || '-',
-      cellClass: (metric: any) => this.hasLongWord(metric.description, 20) ? 'break-all' : 'break-words',
+      getValue: (metric: UsageMetric) => metric.description || '-',
+      cellClass: (metric: UsageMetric) => this.hasLongWord(metric.description, 20) ? 'break-all' : 'break-words',
     },
     {
       type: 'actions', header: 'USAGE_SPECS._actions', width: 'w-28',
       actions: [
         {
-          icon: faTrash, onClick: (metric: any) => this.deleteMetric(metric), dataCy: 'deleteMetric',
+          icon: 'trash', onClick: (metric: UsageMetric) => this.deleteMetric(metric), dataCy: 'deleteMetric',
           tooltip: 'USAGE_SPECS._delete_metric',
-          buttonClass: 'bg-red-500 hover:bg-red-600 focus:ring-red-300 text-white',
+          variant: 'danger',
         },
       ],
     },
   ];
 
-  constructor(
-    private eventMessage: EventMessageService,
-    private fb: FormBuilder,
-    private cdr: ChangeDetectorRef) {
-
-  }
-
-  async ngOnInit() {
-    console.log('📝 Initializing form in', this.formType, 'mode');
+  ngOnInit() {
     this.isEditMode = this.formType === 'update';
-    console.log(this.metrics)
   }
 
-  deleteMetric(metric: any) {
-    const index = this.metrics.findIndex(m => m.id === metric.id);
-    if (index !== -1) {
-      this.metrics.splice(index, 1);
-    }
+  deleteMetric(metric: UsageMetric) {
+    this.metrics = this.metrics.filter(m => m.id !== metric.id);
+    this.metricsForm.controls.name.updateValueAndValidity();
     this.onChange([...this.metrics]);
     const currentValue = [...this.metrics];
     const dirtyFields = this.getDirtyFields(currentValue);
     const changeState: FormChangeState = {
-      subformType: 'category',
+      subformType: 'metrics',
       isDirty: true,
       dirtyFields,
       originalValue: this.originalValue,
@@ -111,12 +113,17 @@ export class UsageSpecMetricsComponent {
   }
 
   saveMetric() {
-    this.metrics.push({
-      id: uuidv4(),
-      name: this.metricsForm.value.name,
+    this.metricsForm.controls.name.updateValueAndValidity();
+    if (!this.metricsForm.valid) {
+      this.metricsForm.markAllAsTouched();
+      return;
+    }
+    this.metrics = [...this.metrics, {
+      id: crypto.randomUUID(),
+      name: this.metricsForm.value.name!.trim(),
       description: this.metricsForm.value.description,
       valueType: 'number'
-    })
+    }];
     this.onChange([...this.metrics]);
     this.cdr.detectChanges();
     this.showCreateMetric = false;
@@ -132,44 +139,19 @@ export class UsageSpecMetricsComponent {
     console.log('🚀 Emitting change state:', changeState);
     this.eventMessage.emitSubformChange(changeState);
     this.metricsForm.reset();
+    // detectChanges() above clears the dirty flag, so closing the form needs its own mark (the component is OnPush)
+    this.cdr.markForCheck();
   }
 
-  registerOnChange(fn: any): void {
+  registerOnChange(fn: (value: UsageMetric[]) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 
-  ngOnDestroy() {
-    console.log('🗑️ Destroying Usage Spec Metrics Component');
-
-    // Solo emitir cambios si estamos en modo edición y hay cambios reales
-    if (this.isEditMode && this.hasBeenModified) {
-      const currentValue = [...this.metrics];
-      const dirtyFields = this.getDirtyFields(currentValue);
-
-      if (dirtyFields.length > 0) {
-        const changeState: FormChangeState = {
-          subformType: 'category',
-          isDirty: true,
-          dirtyFields,
-          originalValue: this.originalValue,
-          currentValue
-        };
-
-        console.log('🚀 Emitting final change state:', changeState);
-        this.formChange.emit(changeState);
-      } else {
-        console.log('📝 No real changes detected, skipping emission');
-      }
-    } else if (!this.isEditMode) {
-      console.log('📝 Not in edit mode, skipping change detection');
-    }
-  }
-
-  private getDirtyFields(currentValue: any[]): string[] {
+  private getDirtyFields(currentValue: UsageMetric[]): string[] {
     const dirtyFields: string[] = [];
 
     // Comparar arrays de categorías
@@ -180,17 +162,17 @@ export class UsageSpecMetricsComponent {
     return dirtyFields;
   }
 
-  writeValue(metrics: any[]): void {
-    console.log('📝 Writing value to form:', metrics);
-    this.metrics = metrics || [];
+  writeValue(metrics: UsageMetric[] | null): void {
+    this.metrics = [...(metrics || [])];
+    this.metricsForm.controls.name.updateValueAndValidity();
     // Store original value only in edit mode
     if (this.isEditMode && metrics) {
       this.originalValue = JSON.parse(JSON.stringify(metrics));
-      console.log('📝 Original value stored:', this.originalValue);
     }
+    this.cdr.markForCheck();
   }
 
-  hasLongWord(str: string | undefined, threshold = 20) {
+  hasLongWord(str: string | null | undefined, threshold = 20) {
     if (str) {
       return str.split(/\s+/).some(word => word.length > threshold);
     } else {

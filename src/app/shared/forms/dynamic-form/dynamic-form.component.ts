@@ -1,9 +1,12 @@
+import { OptionCardsComponent } from '../option-cards/option-cards.component';
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, ChangeDetectorRef, DoCheck, inject } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { AttachmentFormField, BubbleSelectFormField, CodeFormField, FormField, MultiValueStringFormField, PaginatedTableFormField, RangeValueFormField, SelectableFormField, SliderFormField, StatusPickerFormField, StatusPickerOption, TableFormField, UnitValueFormField } from 'src/app/models/formFields/form-field.model';
+import { TranslatePipe } from '@ngx-translate/core';
+import { SegmentedToggleComponent, SegmentedToggleOption } from 'src/app/shared/segmented-toggle/segmented-toggle.component';
+import { FieldErrorComponent } from 'src/app/shared/field-error/field-error.component';
+import { HelpIconComponent } from 'src/app/shared/help-icon/help-icon.component';
+import { AttachmentFormField, HelpTooltip, BubbleSelectFormField, CodeFormField, FormField, MultiValueStringFormField, OdrlPolicyFormField, OptionCardsFormField, PaginatedTableFormField, RangeValueFormField, SelectableFormField, SliderFormField, StatusPickerFormField, StatusPickerOption, TableFormField, UnitValueFormField } from 'src/app/models/formFields/form-field.model';
 import { environment } from 'src/environments/environment';
 import { AttachmentUploadComponent } from '../attachment-upload/attachment-upload.component';
 import { MarkdownTextareaComponent } from '../markdown-textarea/markdown-textarea.component';
@@ -15,9 +18,11 @@ import { StatusFieldComponent } from '../../status-field/status-field.component'
 import { TableInputComponent } from '../table-input/table-input.component';
 import { PaginatedTableComponent } from '../paginated-table/paginated-table.component';
 import { CodeEditorComponent } from '../code-editor/code-editor.component';
+import { OdrlPolicyInputComponent } from '../odrl-policy-input/odrl-policy-input.component';
 import { MultipleSelectComponent } from 'src/app/shared/multiple-select/multiple-select.component';
 import { SearchSelectComponent } from 'src/app/shared/search-select/search-select.component';
 
+import { IconComponent } from 'src/app/shared/icon/icon.component';
 /** Written out in full, not built as `col-span-${n}`: Tailwind only generates classes it finds
  * literally in the source, so an interpolated one that is never spelled elsewhere (e.g. col-span-4)
  * silently has no CSS and the field collapses to one column. */
@@ -29,15 +34,73 @@ const COL_SPAN_CLASSES: Record<number, string> = {
 };
 
 @Component({
-  selector: 'app-dynamic-form',
-  templateUrl: './dynamic-form.component.html',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TranslateModule, MarkdownTextareaComponent, StatusFieldComponent, MultiValueInputComponent, UnitValueInputComponent, RangeValueInputComponent, PhoneNumberInputComponent, TableInputComponent, PaginatedTableComponent, CodeEditorComponent, MultipleSelectComponent, SearchSelectComponent, AttachmentUploadComponent, FaIconComponent],
+    selector: 'app-dynamic-form',
+    templateUrl: './dynamic-form.component.html',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [IconComponent, CommonModule, ReactiveFormsModule, TranslatePipe, MarkdownTextareaComponent, StatusFieldComponent, OptionCardsComponent, MultiValueInputComponent, UnitValueInputComponent, RangeValueInputComponent, PhoneNumberInputComponent, TableInputComponent, PaginatedTableComponent, CodeEditorComponent, MultipleSelectComponent, SearchSelectComponent, AttachmentUploadComponent, OdrlPolicyInputComponent, HelpIconComponent, FieldErrorComponent, SegmentedToggleComponent]
 })
-export class DynamicFormComponent {
+export class DynamicFormComponent implements DoCheck {
+  private cdr = inject(ChangeDetectorRef);
+  private lastSignature = '';
   @Input() fields: FormField[] = [];
   @Input() formGroup!: FormGroup;
-  @Input() columns: number = 1;
+  @Input() columns = 1;
+
+  /** The password fields shown in the clear right now (by name). It lasts as long as the form does: nothing is kept anywhere. */
+  private readonly revealed = new Set<string>();
+
+  /**
+   * The form belongs to the parent, which patches it from code (some of them without emitting events), marks controls as touched and
+   * judges errors with closures (`externalError`), none of which comes through an input. So the state the template draws is compared
+   * on every pass of the parent and a check is scheduled when it moved.
+   */
+  ngDoCheck(): void {
+    const signature = this.stateSignature();
+    if (signature !== this.lastSignature) {
+      this.lastSignature = signature;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private stateSignature(): string {
+    if (!this.formGroup) return '';
+    return this.fields.map(field => {
+      const control = this.formGroup.get(field.name);
+      if (!control) return field.name;
+      let value: string;
+      try { value = JSON.stringify(control.value); } catch { value = String(control.value); }
+      return [field.name, value, control.status, control.touched, control.dirty, field.readonly, field.externalError?.()].join('|');
+    }).join(';');
+  }
+
+  /** A password field gets the eye, unless the field says no. */
+  canReveal(field: FormField): boolean {
+    return field.type === 'string' && field.inputType === 'password' && field.revealToggle !== false;
+  }
+
+  /** The help of a field as an object, whichever way it was written; null when it has none. */
+  /** Whether the control draws the error of its field itself (the foot of its editor) instead of leaving it under the field. */
+  drawsOwnError(field: FormField): boolean {
+    return field.type === 'odrlPolicy' || field.type === 'code';
+  }
+
+  helpOf(field: FormField): HelpTooltip | null {
+    return typeof field.help === 'string' ? { text: field.help } : field.help ?? null;
+  }
+
+  isRevealed(field: FormField): boolean {
+    return this.revealed.has(field.name);
+  }
+
+  toggleReveal(field: FormField): void {
+    if (!this.revealed.delete(field.name)) this.revealed.add(field.name);
+  }
+
+  /** The type of the input of a text field: a password shown in the clear is a plain text. */
+  inputTypeOf(field: FormField): string {
+    const type = (field as { inputType?: string }).inputType ?? 'text';
+    return type === 'password' && this.isRevealed(field) ? 'text' : type;
+  }
 
   gridColsClass(): string {
     return GRID_COLS_CLASSES[Math.min(Math.max(this.columns, 1), 6)];
@@ -50,6 +113,10 @@ export class DynamicFormComponent {
 
   asSelectable(field: FormField): SelectableFormField {
     return field as SelectableFormField;
+  }
+
+  asOptionCards(field: FormField): OptionCardsFormField {
+    return field as OptionCardsFormField;
   }
 
   asBubbleSelect(field: FormField): BubbleSelectFormField {
@@ -66,6 +133,14 @@ export class DynamicFormComponent {
   statusPickerOptionActive(field: StatusPickerFormField, opt: StatusPickerOption): boolean {
     const value = this.formGroup.get(field.name)?.value;
     return (opt.matchValues ?? [opt.value]).includes(value);
+  }
+
+  /** The two segments of a yes/no switch that is drawn as the toggle of the portal (the same array every time, so that the toggle is not told it changed). */
+  readonly yesNoOptions: SegmentedToggleOption[] = [{ value: 'yes', label: '_yes' }, { value: 'no', label: '_no' }];
+
+  /** Whether a yes/no switch is drawn as the segmented toggle of the portal instead of the rounded one. */
+  isSquared(field: FormField): boolean {
+    return field.type === 'boolean' && field.squared === true;
   }
 
   asMultiValue(field: FormField): MultiValueStringFormField {
@@ -100,6 +175,10 @@ export class DynamicFormComponent {
     return field as AttachmentFormField;
   }
 
+  asOdrlPolicy(field: FormField): OdrlPolicyFormField {
+    return field as OdrlPolicyFormField;
+  }
+
   attachmentMaxFileSize(field: FormField): number {
     return this.asAttachment(field).maxFileSize ?? environment.MAX_FILE_SIZE;
   }
@@ -107,6 +186,9 @@ export class DynamicFormComponent {
   /** i18n key for the inline error shown under a touched, invalid field — undefined to show nothing. */
   fieldError(field: FormField): string | undefined {
     const control = this.formGroup.get(field.name);
+    // Like the validators' errors, a problem judged outside waits for the user to leave the control: nobody is told off while still typing
+    const external = control?.touched ? field.externalError?.() : undefined;
+    if (external) return external;
     if (control == null || control.untouched || control.valid) return undefined;
     if (control.errors?.['required']) return 'FORMS._required';
     const messages = field.errorMessages;

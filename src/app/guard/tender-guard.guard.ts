@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { CanActivate, Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 
@@ -7,12 +7,12 @@ import { environment } from '../../environments/environment';
   providedIn: 'root'
 })
 export class tenderGuardGuard implements CanActivate {
+  private router = inject(Router);
 
-  constructor(private router: Router) {}
 
   canActivate(): boolean {
     if (!environment.QUOTES_ENABLED || !environment.TENDER_ENABLED) {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/']);
       return false;
     }
     return true;

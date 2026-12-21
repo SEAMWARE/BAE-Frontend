@@ -1,5 +1,5 @@
-import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit } from '@angular/core';
-import { Validators } from '@angular/forms';
+import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { FormField } from 'src/app/models/formFields/form-field.model';
@@ -11,31 +11,43 @@ import { euCountries } from '../../models/country.const';
 import { EventMessageService } from "../../services/event-message.service";
 import { LocalStorageService } from "../../services/local-storage.service";
 import { NotificationService } from '../../services/notification.service';
+import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner.component';
+import { DynamicFormComponent } from '../forms/dynamic-form/dynamic-form.component';
+import { ButtonComponent } from '../button/button.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'app-billing-account-form',
-  templateUrl: './billing-account-form.component.html',
-  styleUrl: './billing-account-form.component.css'
+    selector: 'app-billing-account-form',
+    templateUrl: './billing-account-form.component.html',
+    styleUrl: './billing-account-form.component.css',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [LoadingSpinnerComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, ButtonComponent, TranslatePipe]
 })
 export class BillingAccountFormComponent implements OnInit, OnDestroy {
+  private localStorage = inject(LocalStorageService);
+  private cdr = inject(ChangeDetectorRef);
+  private accountService = inject(AccountServiceService);
+  private eventMessage = inject(EventMessageService);
+  private notificationService = inject(NotificationService);
+
 
   @Input() billAcc: billingAccountCart | undefined;
   @Input() preferred: boolean | undefined;
   /** Hide the built-in submit button when the caller drives create/update from its own
    * modal footer (e.g. billing-info's app-card footer) via a template reference instead. */
-  @Input() showActions: boolean = true;
+  @Input() showActions = true;
 
   readonly billingFields: FormField[] = [
     {
-      type: 'string', name: 'name', label: 'BILLING._title', required: true, colSpan: 2, dataCy: 'billingTitle',
+      type: 'string', name: 'name', label: 'BILLING._title', required: true, colSpan: 2, dataCy: 'billingTitle', placeholder: 'BILLING._title_placeholder',
       validators: [Validators.maxLength(250)], errorMessages: { maxlength: 'BILLING._too_long' },
     },
     {
-      type: 'string', name: 'city', label: 'BILLING._city', required: true, dataCy: 'billingCity', colSpan: 1,
+      type: 'string', name: 'city', label: 'BILLING._city', required: true, dataCy: 'billingCity', colSpan: 1, placeholder: 'BILLING._city_placeholder',
       validators: [Validators.maxLength(250)], errorMessages: { maxlength: 'BILLING._too_long' },
     },
     {
-      type: 'string', name: 'stateOrProvince', label: 'BILLING._state', required: true, dataCy: 'billingState', colSpan: 1,
+      type: 'string', name: 'stateOrProvince', label: 'BILLING._state', required: true, dataCy: 'billingState', colSpan: 1, placeholder: 'BILLING._state_placeholder',
       validators: [Validators.maxLength(250)], errorMessages: { maxlength: 'BILLING._too_long' },
     },
     {
@@ -43,15 +55,15 @@ export class BillingAccountFormComponent implements OnInit, OnDestroy {
       options: euCountries.map(country => ({ value: country.code, label: country.name })),
     },
     {
-      type: 'string', name: 'postCode', label: 'BILLING._post_code', required: true, dataCy: 'billingZip', colSpan: 1,
+      type: 'string', name: 'postCode', label: 'BILLING._post_code', required: true, dataCy: 'billingZip', colSpan: 1, placeholder: 'BILLING._post_code_placeholder',
       validators: [Validators.maxLength(250)], errorMessages: { maxlength: 'BILLING._too_long' },
     },
     {
-      type: 'textarea', name: 'street', label: 'BILLING._street', required: true, colSpan: 2, rows: 4, dataCy: 'billingAddress',
+      type: 'textarea', name: 'street', label: 'BILLING._street', required: true, colSpan: 2, rows: 4, dataCy: 'billingAddress', placeholder: 'BILLING._street_placeholder',
       validators: [Validators.maxLength(1000)], errorMessages: { maxlength: 'BILLING._too_long_larger' },
     },
     {
-      type: 'string', name: 'email', label: 'BILLING._email', required: true, colSpan: 2, dataCy: 'billingEmail',
+      type: 'string', name: 'email', label: 'BILLING._email', required: true, colSpan: 2, dataCy: 'billingEmail', placeholder: 'BILLING._email_placeholder',
       validators: [Validators.email, Validators.pattern('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$'), Validators.maxLength(320)],
       errorMessages: { email: 'BILLING._email_format', pattern: 'BILLING._email_format', maxlength: 'BILLING._too_long_email' },
     },
@@ -64,30 +76,24 @@ export class BillingAccountFormComponent implements OnInit, OnDestroy {
       colSpan: 1
     },
     {
-      type: 'phoneNumber', name: 'telephoneNumber', label: 'BILLING._phone', required: true, dataCy: 'billingPhone', colSpan: 1,
+      type: 'phoneNumber', name: 'telephoneNumber', label: 'BILLING._phone', required: true, dataCy: 'billingPhone', colSpan: 1, placeholder: 'BILLING._phone_placeholder',
       errorMessages: { invalidPhoneNumber: 'BILLING._invalid_phone' },
     },
   ];
   billingForm = buildFormGroup(this.billingFields);
 
-  partyId: any;
-  partyInfo: any = {
+  partyId: string | undefined;
+  partyInfo: { id: string; name?: string; href: string; role?: string } = {
     id: '',
     name: '',
     href: ''
   }
-  loading: boolean = false;
-  is_create: boolean = false;
+  loading = false;
+  is_create = false;
 
   private destroy$ = new Subject<void>();
 
-  constructor(
-    private localStorage: LocalStorageService,
-    private cdr: ChangeDetectorRef,
-    private accountService: AccountServiceService,
-    private eventMessage: EventMessageService,
-    private notificationService: NotificationService
-  ) {
+  constructor() {
     this.eventMessage.messages$
       .pipe(takeUntil(this.destroy$))
       .subscribe(ev => {
@@ -116,18 +122,18 @@ export class BillingAccountFormComponent implements OnInit, OnDestroy {
       if (aux.logged_as == aux.id) {
         this.partyId = aux.partyId;
         this.partyInfo = {
-          id: this.partyId,
+          id: aux.partyId,
           name: aux.user,
-          href: this.partyId,
+          href: aux.partyId,
           role: environment.SELLER_ROLE
         }
       } else {
-        let loggedOrg = aux.organizations.find((element: { id: any; }) => element.id == aux.logged_as)
+        const loggedOrg = aux.organizations.find((element) => element.id == aux.logged_as)!
         this.partyId = loggedOrg.partyId;
         this.partyInfo = {
-          id: this.partyId,
+          id: loggedOrg.partyId,
           name: loggedOrg.name,
-          href: this.partyId,
+          href: loggedOrg.partyId,
           role: environment.SELLER_ROLE
         }
       }
@@ -161,12 +167,14 @@ export class BillingAccountFormComponent implements OnInit, OnDestroy {
       control.markAsUntouched();
       control.updateValueAndValidity({ onlySelf: true, emitEvent: false });
     });
+    // Called from the HTTP callbacks, outside any event of this view
+    this.cdr.markForCheck();
   }
 
   createBilling() {
     if (this.billingForm.invalid) return;
     this.loading = true;
-    let billacc = {
+    const billacc = {
       name: this.billingForm.value.name,
       contact: [{
         contactMedium: [
@@ -204,14 +212,16 @@ export class BillingAccountFormComponent implements OnInit, OnDestroy {
       state: "Defined"
     }
     this.accountService.postBillingAccount(billacc).subscribe({
-      next: data => {
+      next: () => {
         this.eventMessage.emitBillAccChange(true);
         this.resetBillingForm();
         this.loading = false;
         this.notificationService.showSuccess('BILLING._save_success');
+        this.cdr.markForCheck();
       },
       error: error => {
         this.loading = false;
+        this.cdr.markForCheck();
         console.error('There was an error while creating!', error);
         this.notificationService.showError('BILLING._save_error', { details: error?.error?.error || error?.error?.message || error?.message });
       }
@@ -220,7 +230,7 @@ export class BillingAccountFormComponent implements OnInit, OnDestroy {
 
   updateBilling() {
     if (this.billingForm.invalid || this.billAcc == undefined) return;
-    let bill_body = {
+    const bill_body = {
       name: this.billingForm.value.name,
       contact: [{
         contactMedium: [
@@ -258,7 +268,7 @@ export class BillingAccountFormComponent implements OnInit, OnDestroy {
       state: "Defined"
     }
     this.accountService.updateBillingAccount(this.billAcc.id, bill_body).subscribe({
-      next: data => {
+      next: () => {
         this.eventMessage.emitBillAccChange(false);
         this.resetBillingForm();
         this.notificationService.showSuccess('BILLING._save_success');

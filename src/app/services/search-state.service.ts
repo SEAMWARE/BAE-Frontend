@@ -7,8 +7,9 @@ export class SearchStateService {
   selectedCatalogId: string | null = null;
   activeCategoryName: string | null = null;
   offerTab: 'public' | 'private' = 'public';
-  publicPage: number = 1;
-  privatePage: number = 1;
+  sort: 'recent' | 'name_asc' | 'name_desc' = 'recent';
+  publicPage = 1;
+  privatePage = 1;
 
   private hasStandardState = false;
 
@@ -34,6 +35,7 @@ export class SearchStateService {
     this.selectedCatalogId = null;
     this.activeCategoryName = null;
     this.offerTab = 'public';
+    this.sort = 'recent';
     this.publicPage = 1;
     this.privatePage = 1;
     this.hasStandardState = false;

@@ -5,7 +5,7 @@
     <nav class="flex items-center gap-2 pt-4 pb-4 text-[16px] text-content-muted">
       <a [routerLink]="marketplaceHomeUrl"
         class="hover:text-link transition-colors">{{ 'HEADER._marketplaceH' | translate }}</a>
-      <fa-icon [icon]="faChevronRight" class="text-xs" aria-hidden="true"></fa-icon>
+      <app-icon name="chevron-right" class="text-xs" />
       <span class="font-medium text-link">{{ activeCategoryName || ('DASHBOARD._categories' | translate)
         }}</span>
     </nav>
@@ -13,24 +13,24 @@
     <div class="flex flex-wrap items-center justify-end gap-4 pb-4">
       <app-search-input [control]="searchField" 
         [placeholder]="'DASHBOARD._search_ph' | translate"
-        (search)="onUnifiedSearch()"></app-search-input>
+        (searched)="onUnifiedSearch()"></app-search-input>
     </div>
 
   </div>
 
   <ng-template #sidebarFilters>
     <div>
-      <label class="block text-[14px] font-medium text-content mb-1.5">{{ 'DASHBOARD._category_label' |
-        translate }}</label>
-      <app-search-select data-cy="searchCategoryFilter" [options]="categoryOptions" [multiple]="false"
+      <span id="search-category-label" class="block text-[14px] font-medium text-content mb-1.5">{{ 'DASHBOARD._category_label' |
+        translate }}</span>
+      <app-search-select role="group" aria-labelledby="search-category-label" data-cy="searchCategoryFilter" [options]="categoryOptions" [multiple]="false"
         [placeholder]="'DASHBOARD._categories' | translate" [selected]="selectedCategoryId"
         (selectionChange)="onCategoryChange($event)" />
     </div>
     @if (catalogFilterEnabled) {
     <div class="mt-4">
-      <label class="block text-[14px] font-medium text-content mb-1.5">{{ 'DASHBOARD._catalog_label' |
-        translate }}</label>
-      <app-search-select data-cy="searchCatalogFilter" [options]="catalogOptions" [multiple]="false"
+      <span id="search-catalog-label" class="block text-[14px] font-medium text-content mb-1.5">{{ 'DASHBOARD._catalog_label' |
+        translate }}</span>
+      <app-search-select role="group" aria-labelledby="search-catalog-label" data-cy="searchCatalogFilter" [options]="catalogOptions" [multiple]="false"
         [placeholder]="'DASHBOARD._all_catalogs' | translate" [selected]="selectedCatalogId"
         (selectionChange)="onCatalogChange($event)" />
     </div>
@@ -42,8 +42,8 @@
 
       @if (showDrawer) {
       <div (click)="$event.stopPropagation();"
-        class="fixed h-screen w-3/4 top-0 left-0 z-50 p-4 overflow-y-auto bg-surface" tabindex="-1">
-        <app-button type="button" (click)="showDrawer=!showDrawer" variant="ghost" size="sm" prefixIcon="xmark"
+        class="fixed h-screen w-3/4 top-0 left-0 z-50 p-4 overflow-y-auto bg-surface" tabindex="-1" role="presentation">
+        <app-button type="button" (click)="showDrawer=!showDrawer" variant="ghost" size="sm" prefixIcon="x"
           class="absolute top-2.5 end-2.5">
           <span class="sr-only">{{ 'DASHBOARD._close_menu' | translate }}</span>
         </app-button>
@@ -78,8 +78,8 @@
         <ng-template #noResults>
           <div class="col-span-full flex flex-col items-center justify-center text-center py-16 px-4">
             <div
-              class="flex h-16 w-16 items-center justify-center rounded-full bg-surface-inset mb-4">
-              <fa-icon [icon]="faMagnifyingGlassPlus" class="text-2xl text-link" aria-hidden="true"></fa-icon>
+              class="flex size-16 items-center justify-center rounded-full bg-surface-inset mb-4">
+              <app-icon name="zoom-in" class="text-2xl text-link" />
             </div>
             <p class="text-base font-semibold text-content mb-1">{{ 'DASHBOARD._not_found' |
               translate }}</p>
@@ -89,28 +89,17 @@
         </ng-template>
 
         <app-button (click)="showDrawer=!showDrawer; $event.stopPropagation();" type="button" variant="secondary"
-          prefixIcon="bars" class="mb-4 md:hidden">
+          prefixIcon="menu-2" class="mb-4 md:hidden">
           {{ 'DASHBOARD._filters' | translate }}
         </app-button>
 
         <app-card class="block rounded-xl overflow-hidden">
           <div appCardHeader>
             @if (showOfferTabs) {
-            <div role="tablist" class="-mb-4 flex border-b border-line">
-              @for (tab of offerTabs; track tab.value) {
-              <button type="button" role="tab" [attr.aria-selected]="offerTab === tab.value"
-                [attr.data-cy]="tab.value === 'private' ? 'privateOffersTab' : 'publicOffersTab'"
-                (click)="selectOfferTab(tab.value)"
-                [ngClass]="offerTab === tab.value
-                  ? 'border-link text-link'
-                  : 'border-transparent text-content-muted hover:text-content'"
-                class="-mb-px flex flex-1 items-center justify-center gap-[10px] border-b-2 pb-[16px] text-[16px] font-semibold leading-[24px] transition-colors">
-                {{ tab.label | translate }}
-                <span class="inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-surface-inset px-1.5 text-[12px] font-semibold">{{
-                  tab.value === 'public' ? publicTotal : privateTotal }}</span>
-              </button>
-              }
-            </div>
+            <app-tabs [activeTab]="offerTab" (activeTabChange)="selectOfferTab($any($event))" [fullWidth]="true">
+              <ng-template appTab="DASHBOARD._public_catalog" tabId="public" dataCy="publicOffersTab" [tabCount]="publicTotal"></ng-template>
+              <ng-template appTab="ORGANIZATION._private_offers" tabId="private" dataCy="privateOffersTab" [tabCount]="privateTotal"></ng-template>
+            </app-tabs>
             } @else {
             <h2 class="text-[18px] font-semibold text-content">{{ 'DASHBOARD._public_catalog' |
               translate }}</h2>
@@ -120,9 +109,12 @@
             @if (offerTab === 'private') {
             <p class="mb-2 text-[14px] text-content-muted">{{ 'DASHBOARD._private_offers_desc' | translate }}</p>
             @if (!privateLoading) {
-            <span class="mb-4 block text-[14px] text-content-muted">
-              {{ 'DASHBOARD._results_of_total' | translate: { count: privateItems.length, total: privateTotal } }}
-            </span>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <span class="text-[14px] text-content-muted">
+                {{ 'DASHBOARD._results_of_total' | translate: { count: privateItems.length, total: privateTotal } }}
+              </span>
+              <app-sort-dropdown [options]="sortOptions" [value]="sort" (valueChange)="selectSort($any($event))" />
+            </div>
             }
             @if (privateLoading) {
             <app-loading-spinner />
@@ -131,7 +123,7 @@
               [ngClass]="viewMode === 'list' ? 'flex flex-col gap-4' : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4'">
               @for (prod of privateItems; track prod.id; let index = $index) {
               <bae-off-card data-cy="basePrivateCard" [productOff]="prod" [cardId]="index" [viewMode]="viewMode"
-                class="w-full h-full"></bae-off-card>
+                class="size-full"></bae-off-card>
               } @empty {
               <div class="col-span-full">
                 <ng-container *ngTemplateOutlet="noResults"></ng-container>
@@ -151,10 +143,11 @@
             }
             } @else {
             @if (!publicLoading) {
-            <div class="mb-4 flex items-center justify-between">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
               <span class="text-[14px] text-content-muted">
                 {{ 'DASHBOARD._results_of_total' | translate: { count: publicItems.length, total: publicTotal } }}
               </span>
+              <app-sort-dropdown [options]="sortOptions" [value]="sort" (valueChange)="selectSort($any($event))" />
             </div>
             }
 
@@ -165,7 +158,7 @@
               [ngClass]="viewMode === 'list' ? 'flex flex-col gap-4' : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4'">
               @for (prod of publicItems; track prod.id; let index = $index) {
               <bae-off-card data-cy="baeCard" [productOff]="prod" [cardId]="index" [viewMode]="viewMode"
-                class="w-full h-full"></bae-off-card>
+                class="size-full"></bae-off-card>
               } @empty {
               <div data-cy="searchNoOffersFound" class="col-span-full">
                 <ng-container *ngTemplateOutlet="noResults"></ng-container>

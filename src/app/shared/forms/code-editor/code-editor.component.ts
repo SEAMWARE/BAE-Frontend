@@ -1,48 +1,55 @@
-import { AfterViewInit, Component, ElementRef, forwardRef, Input, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, forwardRef, inject, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CompletionSource } from '@codemirror/autocomplete';
 import { javascript } from '@codemirror/lang-javascript';
 import { json, jsonParseLinter } from '@codemirror/lang-json';
 import { yaml } from '@codemirror/lang-yaml';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonComponent } from 'src/app/shared/button/button.component';
 import { Diagnostic, lintGutter, linter } from '@codemirror/lint';
-import { Compartment, EditorState, Text } from '@codemirror/state';
+import { Compartment, EditorState, Extension, Text } from '@codemirror/state';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { placeholder as placeholderExtension } from '@codemirror/view';
 import { basicSetup, EditorView } from 'codemirror';
-import * as yamlParser from 'js-yaml';
+import { loadYaml } from 'src/app/shared/yaml-utils';
 import { CodeLanguage, CodeTheme } from 'src/app/models/formFields/form-field.model';
+
+/** The JSON linter, except that an empty document is not an error: an empty field is the form's to ask for (`required`), not a broken JSON. */
+export function jsonLinter() {
+  const parse = jsonParseLinter();
+  return (view: EditorView): Diagnostic[] => (view.state.doc.toString().trim() ? parse(view) : []);
+}
 
 function yamlParseLinter() {
   return (view: EditorView): Diagnostic[] => {
     const doc = view.state.doc.toString();
     if (!doc.trim()) return [];
     try {
-      yamlParser.load(doc);
+      loadYaml(doc);
       return [];
-    } catch (error: any) {
-      const mark = error?.mark;
+    } catch (error: unknown) {
+      const err = error as { mark?: { position?: number }; reason?: string; message?: string } | null;
+      const mark = err?.mark;
       const pos = mark?.position != null ? Math.min(mark.position, doc.length) : 0;
       return [{
         from: pos,
         to: pos,
         severity: 'error',
-        message: error?.reason ?? error?.message ?? 'Invalid YAML',
+        message: err?.reason ?? err?.message ?? 'Invalid YAML',
       }];
     }
   };
 }
 
-const LANG_EXTENSIONS: Record<CodeLanguage, () => any> = {
+const LANG_EXTENSIONS: Record<CodeLanguage, () => Extension> = {
   json: () => json(),
   yaml: () => yaml(),
   typescript: () => javascript({ typescript: true }),
   javascript: () => javascript(),
 };
 
-const LANG_LINTERS: Partial<Record<CodeLanguage, () => any>> = {
-  json: () => [linter(jsonParseLinter()), lintGutter()],
+const LANG_LINTERS: Partial<Record<CodeLanguage, () => Extension>> = {
+  json: () => [linter(jsonLinter()), lintGutter()],
   yaml: () => [linter(yamlParseLinter()), lintGutter()],
 };
 
@@ -78,17 +85,17 @@ const INPUT_THEME = EditorView.theme({
 });
 
 @Component({
-  selector: 'app-code-editor',
-  standalone: true,
-  imports: [ButtonComponent, TranslateModule],
-  templateUrl: './code-editor.component.html',
-  styleUrl: './code-editor.component.scss',
-  host: { class: 'block min-w-0 max-w-full' },
-  providers: [
-    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => CodeEditorComponent), multi: true },
-  ],
+    selector: 'app-code-editor',
+    imports: [ButtonComponent, TranslatePipe],
+    templateUrl: './code-editor.component.html',
+    styleUrl: './code-editor.component.css',
+    host: { class: 'block min-w-0 max-w-full' },
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    providers: [
+        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => CodeEditorComponent), multi: true },
+    ]
 })
-export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlValueAccessor {
+export class CodeEditorComponent implements AfterViewInit, OnChanges, OnDestroy, ControlValueAccessor {
   @Input() language: CodeLanguage = 'json';
   @Input() minHeight = '120px';
   /** Past this height the editor scrolls inside its box instead of growing with the content. */
@@ -106,6 +113,7 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlVal
   @Input() completions?: CompletionSource;
 
   @ViewChild('container') private container!: ElementRef<HTMLElement>;
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   isDisabled = false;
 
@@ -113,6 +121,7 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlVal
   private themeCompartment = new Compartment();
   private readonlyCompartment = new Compartment();
   private lineNumbersCompartment = new Compartment();
+  private placeholderCompartment = new Compartment();
   private pendingValue = '';
   private skipNextEmit = false;
   private observer?: MutationObserver;
@@ -121,6 +130,18 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlVal
 
   private onChange: (v: string) => void = () => { };
   private onTouched: () => void = () => { };
+
+  /** The placeholder can arrive after the editor is made (a translation that is still loading), so it is applied again when it changes. */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['readonly'] && this.view) this.applyLock();
+    if (changes['placeholder'] && this.view) {
+      this.view.dispatch({ effects: this.placeholderCompartment.reconfigure(this.placeholderExtensions()) });
+    }
+  }
+
+  private placeholderExtensions(): Extension {
+    return this.placeholder ? placeholderExtension(this.placeholder) : [];
+  }
 
   ngAfterViewInit(): void {
     this.view = new EditorView({
@@ -131,13 +152,15 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlVal
           LANG_EXTENSIONS[this.language]?.() ?? [],
           LANG_LINTERS[this.language]?.() ?? [],
           this.themeCompartment.of(this.resolveTheme()),
-          this.readonlyCompartment.of(EditorState.readOnly.of(this.readonly || this.isDisabled)),
+          this.readonlyCompartment.of(this.lockExtensions()),
           this.lineNumbersCompartment.of(this.lineNumbers ? [] : HIDE_LINE_NUMBERS),
           INPUT_THEME,
           EditorView.domEventHandlers({ paste: (event, view) => this.onPaste(event, view) }),
-          this.placeholder ? placeholderExtension(this.placeholder) : [],
+          this.placeholderCompartment.of(this.placeholderExtensions()),
           this.completions ? EditorState.languageData.of(() => [{ autocomplete: this.completions }]) : [],
           EditorView.updateListener.of(update => {
+            // CodeMirror edits the document on its own events: the Format button follows what is typed
+            if (update.docChanged) this.changeDetector.markForCheck();
             if (!update.docChanged || this.skipNextEmit) {
               this.skipNextEmit = false;
               return;
@@ -156,6 +179,9 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlVal
       });
       this.observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
+    // The Format button depends on the editor that has just been made (and on what it holds): without this, an editor that is created
+    // with valid JSON in it changes what its own template showed a moment ago, which Angular reports (NG0100) in development
+    this.changeDetector.detectChanges();
   }
 
   /** Derived from the editor state and cached per document, so it stays in sync with writeValue
@@ -196,7 +222,7 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlVal
     return true;
   }
 
-  private resolveTheme(): any {
+  private resolveTheme(): Extension {
     if (this.theme === 'oneDark') return oneDark;
     if (this.theme === 'auto') return document.documentElement.classList.contains('dark') ? oneDark : [];
     return [];
@@ -220,8 +246,20 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy, ControlVal
 
   setDisabledState(disabled: boolean): void {
     this.isDisabled = disabled;
-    this.view?.dispatch({
-      effects: this.readonlyCompartment.reconfigure(EditorState.readOnly.of(disabled || this.readonly)),
-    });
+    this.applyLock();
+    this.changeDetector.markForCheck();
+  }
+
+  /**
+   * What makes the editor impossible to change: not only refusing the edits (`readOnly`), which leaves a caret in the text and a focus ring
+   * and so looks as if it could be typed in, but also not being editable at all (no caret, nothing to focus). The text can still be selected and copied.
+   */
+  private lockExtensions(): Extension {
+    const locked = this.readonly || this.isDisabled;
+    return [EditorState.readOnly.of(locked), EditorView.editable.of(!locked)];
+  }
+
+  private applyLock(): void {
+    this.view?.dispatch({ effects: this.readonlyCompartment.reconfigure(this.lockExtensions()) });
   }
 }

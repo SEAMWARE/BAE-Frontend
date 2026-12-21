@@ -1,22 +1,11 @@
 import { Component } from '@angular/core';
-import { SideNavSection } from 'src/app/shared/side-nav/side-nav.model';
-import { ProductInventoryPaths } from './product-inventory.paths';
+import { RouterOutlet } from '@angular/router';
 
+/** Inventory page: the routed list of each kind (products, services, resources), which carries the tabs in its card. */
 @Component({
-  selector: 'app-product-inventory',
-  templateUrl: './product-inventory.component.html',
-  styleUrl: './product-inventory.component.css'
+    selector: 'app-product-inventory',
+    templateUrl: './product-inventory.component.html',
+    styleUrl: './product-inventory.component.css',
+    imports: [RouterOutlet]
 })
-export class ProductInventoryComponent {
-  readonly paths = ProductInventoryPaths;
-
-  readonly sections: SideNavSection[] = [
-    {
-      items: [
-        { label: 'PRODUCT_INVENTORY._products', routerLink: this.paths.products(), dataCy: 'inventoryProducts' },
-        { label: 'PRODUCT_INVENTORY._services', routerLink: this.paths.services() },
-        { label: 'PRODUCT_INVENTORY._resources', routerLink: this.paths.resources() },
-      ],
-    },
-  ];
-}
+export class ProductInventoryComponent {}

@@ -24,7 +24,7 @@
         {{ 'UPDATE_SERV_SPEC._delete' | translate }}
       </app-button>
       @if (isDraft) {
-      <app-button type="button" size="sm" [disabled]="loading" prefixIcon="rocket-launch"
+      <app-button type="button" size="sm" [disabled]="loading" prefixIcon="rocket"
         (click)="showPublishConfirm = true">
         {{ 'UPDATE_SERV_SPEC._publish' | translate }}
       </app-button>
@@ -39,7 +39,7 @@
   } @else {
   <app-stepper [allUnlocked]="isUpdate" [canAdvance]="canAdvance"
     [submitLabel]="isUpdate ? 'UPDATE_SERV_SPEC._update_serv' : 'CREATE_SERV_SPEC._create_serv'"
-    [submitDisabled]="!generalForm.valid || loading" [submitAlwaysVisible]="isUpdate"
+    [submitDisabled]="!submittable || loading || upload.uploading" [submitAlwaysVisible]="isUpdate"
     (stepChanged)="onStepChanged($event)" (submitted)="save()">
 
     <!-- Step 1: General Info -->
@@ -51,10 +51,70 @@
           <p class="text-sm text-content-muted mt-2">{{ i18nPrefix + '._general_info_desc' | translate }}
           </p>
         </div>
-        <app-dynamic-form class="block" [fields]="generalFormFields" [formGroup]="generalForm" />
+        <app-dynamic-form class="block" [fields]="generalFieldsBeforeDescription" [formGroup]="generalForm" />
+        @if (apiMode) {
+        <app-dynamic-form class="block" [fields]="apiSource.generalFields" [formGroup]="apiSource.form" [columns]="2" />
+        }
+        <app-dynamic-form class="block" [fields]="descriptionFields" [formGroup]="generalForm" />
       </div>
     </ng-template>
 
+    <!-- A service of a type of asset (a plugin): its file and its fields -->
+    @if (pluginMode) {
+    <ng-template stepperStep="{{ 'CREATE_SERV_SPEC._step_service_details' | translate }}" stepId="plugin">
+      <app-asset-type-details [type]="assetDetails.type!" i18nPrefix="CREATE_SERV_SPEC" [fileFields]="assetDetails.fileFields"
+        [fileForm]="assetDetails.fileForm" [metadataFields]="assetDetails.metadataFields" [metadataForm]="assetDetails.metadataForm"
+        [storedFileId]="assetDetails.storedFileId" [pickedFile]="assetDetails.pendingFile !== null" />
+    </ng-template>
+    }
+
+    <!-- Dataset: where the data is (a file or an address) and who can read it (create), or its file or address to replace (update) -->
+    @if (datasetMode) {
+    <ng-template stepperStep="{{ 'SPEC_STEPS._datasets' | translate }}" stepId="dataset">
+      <div class="flex flex-col gap-5">
+        <div>
+          <h2 class="text-2xl font-bold text-content">{{ 'CREATE_PROD_SPEC._datasets_step' | translate }}</h2>
+          <p class="text-sm text-content-muted mt-2">{{ 'CREATE_SERV_SPEC._dataset_desc' | translate }}</p>
+        </div>
+        @if (!isUpdate) {
+        @if (filesEnabled) {
+        <app-dynamic-form class="block" [fields]="datasetSourceFields" [formGroup]="datasetSourceForm" />
+        }
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          @if (urlSource) {
+          <app-dynamic-form class="block" [fields]="urlVisibilityFields" [formGroup]="datasetForm" />
+          <app-dynamic-form class="block" [fields]="datasetUrlFormatFields" [formGroup]="datasetUrlForm" />
+          } @else {
+          <app-dynamic-form class="block" [fields]="fileVisibilityFields" [formGroup]="datasetForm" />
+          <app-dataset-file-format class="block" [form]="datasetFileForm" />
+          }
+        </div>
+        @if (urlSource) {
+        <app-dynamic-form class="block" [fields]="datasetUrlFields" [formGroup]="datasetUrlForm" />
+        } @else {
+        <app-dynamic-form class="block" [fields]="datasetFileFields" [formGroup]="datasetFileForm" />
+        }
+        <p data-cy="datasetVisibilityHint" class="text-sm text-content-muted">{{ datasetVisibilityHint | translate }}</p>
+        } @else if (dataset) {
+        <app-dataset-file-panel [dataset]="dataset" [form]="replaceForm" />
+        }
+        @if (upload.uploading) {
+        <app-dataset-upload-progress [progress]="upload.progress" />
+        }
+      </div>
+    </ng-template>
+    } @else if (apiMode) {
+    <!-- API: where it is served from and its operations -->
+    <ng-template stepperStep="{{ 'SPEC_STEPS._apis' | translate }}" stepId="api">
+      <div class="flex flex-col gap-5">
+        <div>
+          <h2 class="text-2xl font-bold text-content">{{ 'API_ACCESS._step' | translate }}</h2>
+          <p class="text-sm text-content-muted mt-2">{{ 'API_ACCESS._step_desc' | translate }}</p>
+        </div>
+        <app-api-source [model]="apiSource" [choice]="false" [credentials]="credentialsEnabled" />
+      </div>
+    </ng-template>
+    } @else {
     <!-- Step 2: Characteristics -->
     <ng-template stepperStep="{{ 'SPEC_STEPS._configuration_options' | translate }}" stepId="characteristics">
       <div class="flex flex-col gap-5">
@@ -66,6 +126,8 @@
           (characteristicsChange)="onCharacteristicsChange($event)" />
       </div>
     </ng-template>
+    }
+
 
   </app-stepper>
   }

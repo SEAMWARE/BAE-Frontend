@@ -8,9 +8,17 @@ export type FeatureFlagKey =
   | 'dspEnabled'
   | 'catalogManagementEnabled'
   | 'launchValidationEnabled'
-  | 'tenderDevButtonsOpenCloseEnabled';
+  | 'tenderDevButtonsOpenCloseEnabled'
+  | 'datasetsEnabled'
+  | 'apiAccessEnabled'
+  | 'credentialTemplatesEnabled'
+  | 'policyTemplatesEnabled'
+  | 'blueprintsEnabled'
+  | 'softwareEnabled';
 
-export type RuntimeFeatureFlagKey = FeatureFlagKey | 'searchEnabled';
+// Runtime-only flags come from the deployment, not from the admin toggles in FEATURE_FLAG_DEFINITIONS.
+// Whether datasets can be made from a file depends on a file service being deployed, which an admin toggle cannot guarantee.
+export type RuntimeFeatureFlagKey = FeatureFlagKey | 'searchEnabled' | 'datasetFilesEnabled';
 
 export type FeaturesConfig = Partial<Record<RuntimeFeatureFlagKey, boolean>> & Record<string, boolean | undefined>;
 
@@ -60,24 +68,61 @@ export const FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
     key: 'tenderDevButtonsOpenCloseEnabled',
     labelKey: 'ADMIN.FEATURES._tender_dev_actions_label',
     descriptionKey: 'ADMIN.FEATURES._tender_dev_actions_description'
+  },
+  {
+    key: 'datasetsEnabled',
+    labelKey: 'ADMIN.FEATURES._datasets_label',
+    descriptionKey: 'ADMIN.FEATURES._datasets_description'
+  },
+  {
+    key: 'apiAccessEnabled',
+    labelKey: 'ADMIN.FEATURES._api_access_label',
+    descriptionKey: 'ADMIN.FEATURES._api_access_description'
+  },
+  {
+    key: 'credentialTemplatesEnabled',
+    labelKey: 'ADMIN.FEATURES._credential_templates_label',
+    descriptionKey: 'ADMIN.FEATURES._credential_templates_description'
+  },
+  {
+    key: 'policyTemplatesEnabled',
+    labelKey: 'ADMIN.FEATURES._policy_templates_label',
+    descriptionKey: 'ADMIN.FEATURES._policy_templates_description'
+  },
+  {
+    key: 'blueprintsEnabled',
+    labelKey: 'ADMIN.FEATURES._blueprints_label',
+    descriptionKey: 'ADMIN.FEATURES._blueprints_description'
+  },
+  {
+    key: 'softwareEnabled',
+    labelKey: 'ADMIN.FEATURES._software_label',
+    descriptionKey: 'ADMIN.FEATURES._software_description'
   }
 ];
 
-function isRecord(value: any): value is Record<string, any> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function readBoolean(source: Record<string, any>, key: RuntimeFeatureFlagKey): boolean | undefined {
+function readBoolean(source: Record<string, unknown>, key: RuntimeFeatureFlagKey): boolean | undefined {
   const value = source[key];
   return typeof value === 'boolean' ? value : undefined;
 }
 
-export function readFeaturesConfig(config: any): FeaturesConfig {
+export function readFeaturesConfig(config: unknown): FeaturesConfig {
   const source = isRecord(config) ? config : {};
 
   const result: FeaturesConfig = {};
 
   result.searchEnabled = readBoolean(source, 'searchEnabled');
+  result.datasetsEnabled = readBoolean(source, 'datasetsEnabled');
+  result.datasetFilesEnabled = readBoolean(source, 'datasetFilesEnabled');
+  result.apiAccessEnabled = readBoolean(source, 'apiAccessEnabled');
+  result.credentialTemplatesEnabled = readBoolean(source, 'credentialTemplatesEnabled');
+  result.policyTemplatesEnabled = readBoolean(source, 'policyTemplatesEnabled');
+  result.blueprintsEnabled = readBoolean(source, 'blueprintsEnabled');
+  result.softwareEnabled = readBoolean(source, 'softwareEnabled');
   result.purchaseEnabled = readBoolean(source, 'purchaseEnabled');
   result.quotesEnabled = readBoolean(source, 'quotesEnabled');
   result.tenderingEnabled = readBoolean(source, 'tenderingEnabled');
@@ -90,10 +135,27 @@ export function readFeaturesConfig(config: any): FeaturesConfig {
   return result;
 }
 
-export function applyRuntimeFeaturesConfig(config: any): void {
+export function applyRuntimeFeaturesConfig(config: unknown): void {
   const features = readFeaturesConfig(config);
 
+  const maxSize = isRecord(config) ? config['datasetMaxSizeBytes'] : undefined;
+  if (typeof maxSize === 'number' && maxSize > 0) {
+    environment.DATASET_MAX_SIZE_BYTES = maxSize;
+  }
+
+  const accept = isRecord(config) ? config['datasetAcceptedTypes'] : undefined;
+  if (typeof accept === 'string' && accept.trim()) {
+    environment.DATASET_ACCEPT = accept.trim();
+  }
+
   environment.SEARCH_ENABLED = features.searchEnabled ?? environment.SEARCH_ENABLED;
+  environment.DATASETS_ENABLED = features.datasetsEnabled ?? environment.DATASETS_ENABLED;
+  environment.DATASET_FILES_ENABLED = features.datasetFilesEnabled ?? environment.DATASET_FILES_ENABLED;
+  environment.API_ACCESS_ENABLED = features.apiAccessEnabled ?? environment.API_ACCESS_ENABLED;
+  environment.CREDENTIAL_TEMPLATES_ENABLED = features.credentialTemplatesEnabled ?? environment.CREDENTIAL_TEMPLATES_ENABLED;
+  environment.POLICY_TEMPLATES_ENABLED = features.policyTemplatesEnabled ?? environment.POLICY_TEMPLATES_ENABLED;
+  environment.BLUEPRINTS_ENABLED = features.blueprintsEnabled ?? environment.BLUEPRINTS_ENABLED;
+  environment.SOFTWARE_ENABLED = features.softwareEnabled ?? environment.SOFTWARE_ENABLED;
   environment.PURCHASE_ENABLED = features.purchaseEnabled ?? true;
   environment.QUOTES_ENABLED = features.quotesEnabled ?? false;
   environment.TENDER_ENABLED = features.tenderingEnabled ?? false;

@@ -9,7 +9,7 @@ as a one-shot sweep — same approach used for [app-button](../button/README.md)
 
 Like [app-button](../button/README.md), colors are CSS custom properties defined
 globally in [src/styles.css](../../../styles.css) (`--card-bg`, `--card-border`,
-on `body` / `.dark body`) — `content-card.component.scss` only *consumes* them.
+on `body` / `.dark body`) — `content-card.component.css` only *consumes* them.
 To re-theme every card app-wide, edit `styles.css`; to override a single instance,
 set the variable via inline `style` on `<app-card>` (custom properties inherit
 through the host/inner-box boundary even though `class` doesn't — see the button
@@ -62,7 +62,7 @@ README/memory for the story). An empty header or footer slot collapses via CSS
   <!-- default slot: everything not marked appCardHeader/appCardFooter -->
   <p>Body content goes here, unmarked.</p>
 
-  <div appCardFooter>
+  <div appCardFooter class="flex justify-end gap-3">
     <app-button variant="ghost" (click)="cancel()">{{ 'NS._cancel' | translate }}</app-button>
     <app-button (click)="save()">{{ 'NS._save' | translate }}</app-button>
   </div>

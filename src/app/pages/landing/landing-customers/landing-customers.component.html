@@ -1,0 +1,73 @@
+<section class="dc-wrap font-[Blinker]">
+  <div class="dc-bg" aria-hidden="true">
+    <span class="dc-ellipse dc-e1"></span>
+    <span class="dc-ellipse dc-e2"></span>
+    <span class="dc-ellipse dc-e3"></span>
+    <span class="dc-ellipse dc-e4"></span>
+    <span class="dc-blur"></span>
+  </div>
+
+  <div class="dc-content mx-auto w-full max-w-[1180px] px-5 sm:px-8 lg:px-6 py-[44px] sm:py-[56px] lg:py-[64px]">
+    <h2 class="text-[clamp(34px,4.4vw,54px)] leading-[1.05] tracking-[-0.02em] font-extrabold text-content">
+      {{ 'DASHBOARD.customers._sectitle' | translate }}
+    </h2>
+
+    <div class="mt-8 sm:mt-10 grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+      <div class="h-full">
+        @if (featureCards.length) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 h-full auto-rows-fr">
+          @for (card of featureCards; track $index) {
+          <div class="dc-feature-card cursor-pointer">
+            <app-icon [name]="card.icon" class="dc-feature-card__icon" />
+
+            <div class="dc-feature-card__base">
+              <div class="dc-feature-card__content">
+                <div class="dc-feature-card__title" [innerHTML]="card.html | translate">
+                </div>
+              </div>
+            </div>
+
+            <div class="dc-feature-card__hover">
+              <div class="dc-feature-card__hover-text">
+                {{ card.hoverText | translate }}
+              </div>
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+
+      <div class="dc-howcard h-full">
+        <div class="dc-howcard__inner">
+          <h3 class="dc-howcard__title">
+            {{ 'DASHBOARD.customers._howItWorksTitle' | translate }}
+          </h3>
+
+          @if (steps.length) {
+          <div class="dc-steps">
+            @for (step of steps; track $index) {
+            <div class="dc-step">
+              <div class="dc-step__num">{{ step.num }}</div>
+
+              <div class="dc-step__text">
+                <div class="dc-step__title">
+                  {{ step.title | translate }}
+                </div>
+                <div class="dc-step__desc">
+                  {{ step.desc | translate }}
+                </div>
+              </div>
+            </div>
+            }
+          </div>
+          }
+
+          <a [href]="customerLink()" target="_blank" class="dc-howcard__cta">
+            {{ 'DASHBOARD.customers._cta' | translate }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

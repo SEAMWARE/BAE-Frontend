@@ -2,21 +2,40 @@
 <div [formGroup]="formGroup" class="grid gap-4" [ngClass]="gridColsClass()">
   @for (field of fields; track field.name) {
   <div [ngClass]="colSpanClass(field)" class="min-w-0">
+    <!-- odrlPolicy draws its own label row: its open-editor button has to sit on the title's line. -->
+    @if (field.type !== 'odrlPolicy') {
     <label [for]="field.name" class="font-bold text-sm text-content flex items-center gap-2 pb-2">
-      @if (field.icon) { <fa-icon [icon]="field.icon" class="text-primary-100"></fa-icon> }
+      @if (field.icon) { <app-icon [name]="field.icon" class="text-primary-100" /> }
       <span>
         {{ field.label | translate }}
         @if (field.required) { <span class="text-danger">*</span> }
       </span>
+      @if (helpOf(field); as help) {
+      <app-help-icon [heading]="(help.title ?? field.label) | translate" [text]="help.text | translate: help.params"
+        [dataCy]="(field.dataCy ?? field.name) + 'Help'" />
+      }
     </label>
+    }
 
     @if (field.type === 'string') {
-    <input [id]="field.name" [formControlName]="field.name" [type]="$any(field).inputType ?? 'text'"
-      [placeholder]="($any(field).placeholder ?? '') | translate" [maxLength]="$any(field).maxLength ?? 524288"
-      [attr.readonly]="field.readonly || null" [class.pointer-events-none]="field.readonly"
-      [class.opacity-60]="field.readonly" [class.cursor-not-allowed]="field.readonly"
-      [attr.data-cy]="field.dataCy ?? field.name"
-      class="bg-surface-input border border-line-input text-content text-sm rounded-lg focus:ring-primary-100 focus:border-primary-100 block w-full p-2.5" />
+    <div class="relative">
+      <input [id]="field.name" [formControlName]="field.name" [type]="inputTypeOf(field)"
+        [attr.autocomplete]="$any(field).autocomplete ?? null" [placeholder]="($any(field).placeholder ?? '') | translate" [maxLength]="$any(field).maxLength ?? 524288"
+        [attr.readonly]="field.readonly || null" [class.pointer-events-none]="field.readonly"
+        [class.opacity-60]="field.readonly" [class.cursor-not-allowed]="field.readonly"
+        [class.pr-11]="canReveal(field)"
+        [attr.data-cy]="field.dataCy ?? field.name"
+        class="bg-surface-input border border-line-input text-content text-sm rounded-lg focus:ring-primary-100 focus:border-primary-100 block w-full p-2.5" />
+      @if (canReveal(field)) {
+      <button type="button" (click)="toggleReveal(field)" [attr.aria-pressed]="isRevealed(field)"
+        [attr.aria-label]="(isRevealed(field) ? 'FORMS._hide_value' : 'FORMS._show_value') | translate"
+        [attr.title]="(isRevealed(field) ? 'FORMS._hide_value' : 'FORMS._show_value') | translate"
+        [attr.data-cy]="(field.dataCy ?? field.name) + 'Reveal'"
+        class="absolute inset-y-0 right-0 flex items-center rounded-r-lg px-3 text-content-muted hover:text-content focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary-100">
+        <app-icon [name]="isRevealed(field) ? 'eye-off' : 'eye'" />
+      </button>
+      }
+    </div>
     }
 
     @if (field.type === 'number') {
@@ -38,10 +57,17 @@
 
     @if (field.type === 'phoneNumber') {
     <app-phone-number-input [formControlName]="field.name" [isReadonly]="field.readonly ?? false"
+      [placeholder]="($any(field).placeholder ?? '') | translate"
       [attr.data-cy]="field.dataCy ?? field.name" />
     }
 
-    @if (field.type === 'boolean') {
+    @if (field.type === 'boolean' && isSquared(field)) {
+    <!-- The same yes/no, as the segments of the toggle that the rest of the portal uses for a choice between two views -->
+    <app-segmented-toggle [id]="field.name" [options]="yesNoOptions" [value]="formGroup.get(field.name)?.value ? 'yes' : 'no'"
+      [label]="field.label" [dataCy]="field.dataCy ?? field.name" [fullWidth]="true"
+      [class.pointer-events-none]="field.readonly" [class.opacity-60]="field.readonly"
+      (valueChange)="formGroup.get(field.name)?.setValue($event === 'yes')" />
+    } @else if (field.type === 'boolean') {
     <div [id]="field.name"
       class="relative inline-flex w-full rounded-full border border-line-input bg-surface-input"
       [class.pointer-events-none]="field.readonly" [class.opacity-60]="field.readonly">
@@ -62,6 +88,12 @@
         </button>
       </div>
     </div>
+    }
+
+    @if (field.type === 'optionCards') {
+    <app-option-cards [formControlName]="field.name" [options]="asOptionCards(field).options"
+      [columns]="asOptionCards(field).columns ?? 2" [label]="field.label | translate" [dataCy]="field.dataCy ?? field.name"
+      [isReadonly]="field.readonly ?? false" />
     }
 
     @if (field.type === 'bubbleSelect') {
@@ -85,7 +117,7 @@
     <app-search-select [id]="field.name" [formControlName]="field.name" [options]="asSelectable(field).options"
       [multiple]="asSelectable(field).multiple ?? false" [readonly]="field.readonly ?? false"
       [placeholder]="asSelectable(field).placeholder ?? ''" [dataCy]="field.dataCy ?? field.name"
-      [allowCreate]="asSelectable(field).allowCreate ?? false" [createHandler]="asSelectable(field).onCreate" />
+      [typeable]="asSelectable(field).showSearch ?? true" [allowCreate]="asSelectable(field).allowCreate ?? false" [createHandler]="asSelectable(field).onCreate" />
     } @else if (asSelectable(field).multiple) {
     <multiple-select [id]="field.name" [formControlName]="field.name" [options]="asSelectable(field).options"
       [readonly]="field.readonly ?? false" [dataCy]="field.dataCy ?? field.name"
@@ -96,7 +128,8 @@
       [attr.data-cy]="field.dataCy ?? field.name"
       class="bg-surface-input border border-line-input text-content text-sm rounded-lg focus:ring-primary-100 focus:border-primary-100 block w-full p-2.5">
       @for (opt of asSelectable(field).options; track opt.value) {
-      <option [value]="opt.value">{{ opt.label | translate }}</option>
+      <!-- On a required field the empty option is only the starting placeholder: shown while nothing is picked, left out of the list, and never selectable again. -->
+      <option [value]="opt.value" [disabled]="field.required && opt.value === ''" [hidden]="field.required && opt.value === ''">{{ opt.label | translate }}</option>
       }
     </select>
     }
@@ -149,7 +182,7 @@
 
     @if (field.type === 'multiValueString') {
     <app-multi-value-input [formControlName]="field.name" [placeholder]="$any(field).placeholder ?? ''"
-      [addLabel]="asMultiValue(field).addLabel ?? '_add'" [maxLength]="$any(field).maxLength ?? 524288"
+[addLabel]="asMultiValue(field).addLabel ?? '_add'" [inputType]="asMultiValue(field).inputType ?? 'text'" [maxLength]="$any(field).maxLength ?? 524288"
       [isReadonly]="field.readonly ?? false" />
     }
 
@@ -182,26 +215,37 @@
     <app-code-editor [formControlName]="field.name" [language]="asCode(field).language"
       [minHeight]="asCode(field).minHeight ?? '120px'" [readonly]="field.readonly ?? false"
       [lineNumbers]="asCode(field).lineNumbers ?? true" [theme]="asCode(field).theme ?? 'auto'"
-      [placeholder]="asCode(field).placeholder ?? ''" [completions]="asCode(field).completions"
-      [formatOnPaste]="asCode(field).formatOnPaste ?? false" [formatButton]="asCode(field).formatButton ?? false" />
+      [placeholder]="(asCode(field).placeholder ?? '') | translate" [completions]="asCode(field).completions"
+      [formatOnPaste]="asCode(field).formatOnPaste ?? false" [formatButton]="asCode(field).formatButton ?? false">
+      <app-field-error [message]="fieldError(field)" />
+    </app-code-editor>
     }
 
     @if (field.type === 'attachment') {
     <app-attachment-upload [accept]="asAttachment(field).accept ?? '*/*'"
       [multiple]="asAttachment(field).multiple ?? false" [readonly]="field.readonly ?? false"
       [maxFileSize]="attachmentMaxFileSize(field)" [deferUpload]="asAttachment(field).deferUpload ?? false"
+      [previewable]="asAttachment(field).previewable ?? false"
       [dropLabel]="asAttachment(field).dropLabel ?? 'FORMS.ATTACHMENT._drop_label'"
       [selectLabel]="asAttachment(field).selectLabel ?? 'FORMS.ATTACHMENT._select_label'"
       [dataCy]="field.dataCy ?? field.name" [files]="formGroup.get(field.name)?.value"
       (filesChange)="formGroup.get(field.name)?.setValue($event); formGroup.get(field.name)?.markAsDirty()" />
     }
 
-    @if (field.hint) {
-    <p class="mt-1 text-xs text-content-muted">{{ field.hint | translate }}</p>
+    @if (field.type === 'odrlPolicy') {
+    <app-odrl-policy-input [formControlName]="field.name" [label]="field.label" [required]="field.required ?? false"
+      [icon]="field.icon" [help]="helpOf(field)" [error]="fieldError(field)" [inputId]="field.name" [rows]="asOdrlPolicy(field).rows ?? 8" [maxHeight]="asOdrlPolicy(field).maxHeight ?? '24rem'" [predefined]="asOdrlPolicy(field).predefined"
+      [placeholder]="asOdrlPolicy(field).placeholder ?? 'FORMS.ODRL_POLICY._placeholder'" [readonly]="field.readonly ?? false"
+      [dataCy]="field.dataCy ?? field.name" />
     }
 
-    @if (fieldError(field); as errorKey) {
-    <p class="text-sm text-danger mt-1"><span class="font-medium">{{ errorKey | translate }}</span></p>
+    @if (field.hint) {
+    <p class="mt-1 text-xs text-content-muted">{{ field.hint | translate: field.hintParams }}</p>
+    }
+
+    <!-- These draw their error themselves, in the foot of their editor -->
+    @if (!drawsOwnError(field)) {
+    <app-field-error [message]="fieldError(field)" />
     }
   </div>
   }

@@ -14,7 +14,7 @@ export interface PageResult<T> {
  * Maps `orderBy`/`orderDirection` onto `queryParams[key]` using the API's `-field` for
  * descending convention. No-op when `orderBy` isn't set.
  */
-export function applySort(params: PageRequest, queryParams: Record<string, any>, key: string = 'sort'): void {
+export function applySort(params: PageRequest, queryParams: Record<string, unknown>, key = 'sort'): void {
   if (params.orderBy) {
     const desc = params.orderDirection === 'desc';
     queryParams[key] = `${desc ? '-' : ''}${params.orderBy}`;
@@ -35,6 +35,11 @@ export function nameContainsPattern(text: string): string {
   return `(?i)${escaped}`;
 }
 
+/** Same as nameContainsPattern, but the whole name has to match (ignoring case): for asking whether a name is taken. */
+export function nameEqualsPattern(text: string): string {
+  return `(?i)^${nameContainsPattern(text).slice('(?i)'.length)}$`;
+}
+
 /**
  * Fetches every item across all pages of a `fetchPage`-shaped call (the same shape every
  * `*Paged` service method already returns), paging with a large limit to keep the number of
@@ -43,7 +48,7 @@ export function nameContainsPattern(text: string): string {
  */
 export async function fetchAllPages<T>(
   fetchPage: (params: PageRequest) => Promise<PageResult<T>>,
-  pageSize: number = 200
+  pageSize = 200
 ): Promise<T[]> {
   const items: T[] = [];
   let offset = 0;

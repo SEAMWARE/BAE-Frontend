@@ -4,14 +4,14 @@
   <div class="flex items-center gap-3 mb-8 mt-4 lg:hidden">
     <button type="button" (click)="openMobileMenu()"
       [attr.aria-label]="mobileLabel ? (mobileLabel | translate) : 'Menu'"
-      class="shrink-0 text-content shadow bg-surface hover:bg-surface-muted focus:ring-4 focus:outline-none focus:ring-primary-100 font-medium rounded-lg text-sm p-2.5 inline-flex items-center justify-center shadow-lg">
-      <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
+      class="shrink-0 text-content shadow-sm bg-surface hover:bg-surface-muted focus:ring-4 focus:outline-hidden focus:ring-primary-100 font-medium rounded-lg text-sm p-2.5 inline-flex items-center justify-center shadow-lg">
+      <svg class="size-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
         <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h15M1 7h15M1 13h15" />
       </svg>
     </button>
     @if (title) {
     <h1 class="text-4xl font-extrabold leading-none tracking-tight text-content">
-      <span class="underline underline-offset-3 decoration-8 decoration-primary-100 dark:decoration-primary-100">{{ title | translate }}</span>
+      <span class="underline decoration-8 decoration-primary-100 dark:decoration-primary-100">{{ title | translate }}</span>
     </h1>
     }
   </div>
@@ -20,7 +20,7 @@
   <div class="fixed inset-0 z-[60] bg-overlay transition-opacity duration-300 lg:hidden"
     [ngClass]="mobileMenuOpen ? 'opacity-100' : 'opacity-0 invisible'"
     [attr.inert]="mobileMenuOpen ? null : ''"
-    (click)="closeMobileMenu()"></div>
+    appActivate (activated)="closeMobileMenu()"></div>
 
   <!-- Off-canvas drawer: slides in from the left, same nav content as the desktop sidebar -->
   <div data-cy="sideNavMobileDrawer"
@@ -32,8 +32,8 @@
       <h2 class="text-xl font-extrabold text-content">{{ title | translate }}</h2>
       }
       <button type="button" (click)="closeMobileMenu()" [attr.aria-label]="'COMMON._close_menu' | translate"
-        class="ml-auto shrink-0 text-content hover:bg-surface-muted focus:ring-4 focus:outline-none focus:ring-primary-100 font-medium rounded-lg text-sm p-2.5 inline-flex items-center justify-center">
-        <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+        class="ml-auto shrink-0 text-content hover:bg-surface-muted focus:ring-4 focus:outline-hidden focus:ring-primary-100 font-medium rounded-lg text-sm p-2.5 inline-flex items-center justify-center">
+        <svg class="size-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
           <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1l12 12M13 1L1 13" />
         </svg>
       </button>
@@ -45,12 +45,15 @@
 
   <!-- Desktop sidebar -->
   @if (showDesktopSidebar) {
-  <div data-cy="sideNavDesktop" class="hidden lg:flex lg:flex-col lg:w-[300px] lg:shrink-0 lg:basis-[300px]">
+  <div data-cy="sideNavDesktop" class="hidden lg:flex lg:flex-col lg:w-[300px] lg:shrink-0 lg:basis-[300px] lg:sticky lg:top-[88px] lg:self-start lg:max-h-[calc(100vh-88px-3rem)]">
     @if (title) {
-    <h2 class="text-3xl font-extrabold text-content mb-6 mt-4 px-2">{{ title | translate }}</h2>
+    <h2 class="text-3xl font-extrabold text-content mb-6 mt-4 px-2 shrink-0">{{ title | translate }}</h2>
     }
 
-    <ng-container *ngTemplateOutlet="navSections; context: { closeOnClick: false }"></ng-container>
+    <!-- Only the list scrolls; the title above and the footer below stay in place -->
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <ng-container *ngTemplateOutlet="navSections; context: { closeOnClick: false }"></ng-container>
+    </div>
 
     <ng-content select="[sideNavFooter]"></ng-content>
   </div>
@@ -64,26 +67,38 @@
 <!-- Shared section/item list, rendered into both the mobile drawer and the desktop sidebar -->
 <ng-template #navSections let-closeOnClick="closeOnClick">
   @for (section of sections; track $index) {
-  @if (section.label) {
+  @if (section.label && section.collapsible) {
+  <button type="button" (click)="toggleSection(section)" [attr.aria-expanded]="!isCollapsed(section)"
+    class="flex items-center justify-between w-full text-xs uppercase font-semibold text-content-muted tracking-wider mb-3 px-4 cursor-pointer transition-colors hover:text-content hover:font-bold focus:outline-hidden">
+    {{ section.label | translate }}
+    <app-icon name="chevron-down" class="size-3 transition-transform" [class.-rotate-90]="isCollapsed(section)" />
+  </button>
+  } @else if (section.label) {
   <p class="text-xs uppercase font-semibold text-content-muted tracking-wider mb-3 px-4">{{ section.label | translate }}</p>
   }
-  <div class="flex flex-col gap-2 mb-3">
+  <!-- Always rendered so the height can animate (0fr <-> 1fr); a collapsed one is inert and invisible once closed -->
+  <div class="grid mb-6 transition-[grid-template-rows,visibility] duration-200 ease-in-out motion-reduce:transition-none"
+    [ngClass]="isCollapsed(section) ? 'grid-rows-[0fr] invisible' : 'grid-rows-[1fr]'"
+    [attr.inert]="isCollapsed(section) ? '' : null">
+  <!-- px-1.5: room inside the clip for the hover scale of the items. The items of a section with a title hang from a guide line on its left, and light it at their height -->
+  <div class="flex flex-col gap-2 min-h-0 overflow-hidden pb-1 px-1.5" [ngClass]="section.label ? guideClass : ''">
     @for (item of section.items; track $index) {
     @if (item.routerLink) {
     <a [attr.data-cy]="item.dataCy" [routerLink]="item.routerLink" routerLinkActive
       [routerLinkActiveOptions]="{exact: !!item.exact}" #rla="routerLinkActive"
       (click)="closeOnClick && closeMobileMenu()"
-      [ngClass]="rla.isActive ? 'bg-secondary-50 dark:bg-secondary-300' : 'hover:bg-secondary-50/50 dark:hover:bg-secondary-300'"
-      class="flex items-center justify-between w-full p-4 rounded-2xl text-base font-medium text-content transition-colors focus:outline-none cursor-pointer">
+      [ngClass]="[rla.isActive ? 'bg-secondary-50 dark:bg-secondary-300' : 'hover:bg-secondary-50/50 dark:hover:bg-secondary-300', section.label ? markClass : '', section.label && rla.isActive ? markActiveClass : '']"
+      class="flex items-center justify-between w-full p-4 rounded-xl text-base font-medium text-content transition-[background-color,transform] duration-150 hover:scale-[1.035] motion-reduce:transition-none motion-reduce:hover:scale-100 focus:outline-hidden cursor-pointer">
       <ng-container *ngTemplateOutlet="itemContent; context: { item: item, active: rla.isActive }"></ng-container>
     </a>
     } @else {
     <button type="button" [attr.data-cy]="item.dataCy" (click)="item.onClick?.(); closeOnClick && closeMobileMenu()"
-      class="flex items-center justify-between w-full p-4 rounded-2xl text-base font-medium text-content transition-colors hover:bg-secondary-50/50 dark:hover:bg-secondary-300 focus:outline-none cursor-pointer">
+      class="flex items-center justify-between w-full p-4 rounded-xl text-base font-medium text-content transition-[background-color,transform] duration-150 hover:scale-[1.035] motion-reduce:transition-none motion-reduce:hover:scale-100 hover:bg-secondary-50/50 dark:hover:bg-secondary-300 focus:outline-hidden cursor-pointer">
       <ng-container *ngTemplateOutlet="itemContent; context: { item: item, active: false }"></ng-container>
     </button>
     }
     }
+  </div>
   </div>
   }
 </ng-template>
@@ -92,11 +107,11 @@
 <ng-template #itemContent let-item="item" let-active="active">
   <span class="flex items-center gap-3">
     @if (resolvedIcon(item.icon)) {
-    <fa-icon [icon]="resolvedIcon(item.icon)!" class="w-5 h-5"></fa-icon>
+    <app-icon [name]="resolvedIcon(item.icon)!" class="size-5" />
     }
     {{ item.label | translate }}
   </span>
   @if (item.onClick) {
-  <fa-icon [icon]="externalLinkIcon" class="w-3.5 h-3.5 opacity-60 shrink-0"></fa-icon>
+  <app-icon name="external-link" class="size-3.5 opacity-60 shrink-0" />
   }
 </ng-template>

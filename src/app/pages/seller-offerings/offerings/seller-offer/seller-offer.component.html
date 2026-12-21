@@ -5,12 +5,42 @@
       <p class="text-sm text-content-muted mt-1">{{ 'OFFERINGS._manage_offers_subtitle' | translate }}</p>
     </div>
 
+    @if (hasCreateActions) {
+    <app-split-button dataCy="newOffering" prefixIcon="plus" [actions]="createActions" (mainClick)="goToCreate()"
+      (actionSelected)="onCreateAction($event)">
+      {{ 'OFFERINGS._add_new_offer' | translate }}
+    </app-split-button>
+    } @else {
     <app-button dataCy="newOffering" (click)="goToCreate()" prefixIcon="plus">
       {{ 'OFFERINGS._add_new_offer' | translate }}
     </app-button>
+    }
   </div>
-  <app-filtered-paginated-table data-cy="offers" [columns]="offerColumns" [fetchPage]="fetchOffers"
-    [filters]="offerFilters" [filterColumns]="1" [clickable]="true" (rowClick)="goToUpdate($event.id)"
-    [defaultSort]="defaultSort">
-  </app-filtered-paginated-table>
+  <app-lifecycle-tabs dataCyPrefix="offer" [activeTab]="tabState.active" (activeTabChange)="onTabChange($event)">
+    <app-filtered-paginated-table data-cy="offers" [columns]="offerColumns" [fetchPage]="fetchOffers"
+      [clickable]="true" (rowClick)="dock.toggle($event)" [activeItem]="dock.selected"
+      [defaultSort]="defaultSort">
+    </app-filtered-paginated-table>
+  </app-lifecycle-tabs>
 </app-card>
+
+<!-- The categories of the offer a seller picks: the first one in a label and how many more there are, the whole list on hover -->
+<ng-template #categories let-offer>
+  @if (categoryNames(offer).length > 0) {
+  <div class="flex min-w-0 items-center gap-1" [attr.title]="categoryNames(offer).join(', ')">
+    <bae-badge variant="plain" [label]="shortName(categoryNames(offer)[0])"></bae-badge>
+    @if (categoryNames(offer).length > 1) {
+    <bae-badge class="shrink-0" variant="plain" [label]="'+' + (categoryNames(offer).length - 1)"></bae-badge>
+    }
+  </div>
+  } @else {
+  -
+  }
+</ng-template>
+
+<!-- The cell of the column of actions of each row: the menu with what the dock offers, which does not open the dock -->
+<ng-template #rowMenu let-offer>
+  <app-offer-actions [offer]="offer" [compact]="true" (changed)="onOfferChanged()"></app-offer-actions>
+</ng-template>
+
+<app-offer-dock [offer]="dock.selected" [partyId]="partyId" (closed)="dock.close()" (changed)="onOfferChanged()"></app-offer-dock>

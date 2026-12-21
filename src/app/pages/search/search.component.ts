@@ -1,9 +1,7 @@
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormControl } from '@angular/forms';
 
-import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
-import { faChevronRight, faMagnifyingGlassPlus } from '@fortawesome/pro-solid-svg-icons';
-import moment from 'moment';
+import { ActivatedRoute, NavigationStart, Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { FeedbackInfo } from 'src/app/models/interfaces';
@@ -11,39 +9,62 @@ import { LoginServiceService } from "src/app/services/login-service.service";
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { environment } from 'src/environments/environment';
 import { Category } from "../../models/interfaces";
-import { components } from "../../models/product-catalog";
+import type { ProductOffering } from 'src/app/models/tmf/product-catalog';
 import { EventMessageService } from "../../services/event-message.service";
 import { LocalStorageService } from "../../services/local-storage.service";
 import { SearchStateService } from "../../services/search-state.service";
-type ProductOffering = components["schemas"]["ProductOffering"];
 
 import { fetchAllPages } from 'src/app/models/pagination.model';
 import { SelectOption } from 'src/app/models/formFields/form-field.model';
 import { searchCategoriesConfig } from 'src/app/data/availableFilters';
 import { ThemeService } from 'src/app/services/theme.service';
+import { SearchInputComponent } from '../../shared/search-input/search-input.component';
+import { SearchSelectComponent } from '../../shared/search-select/search-select.component';
+import { ButtonComponent } from '../../shared/button/button.component';
+import { NgTemplateOutlet, NgClass } from '@angular/common';
+import { ViewToggleComponent } from '../../shared/view-toggle/view-toggle.component';
+import { ContentCardComponent } from '../../shared/content-card/content-card.component';
+import { TabsComponent } from '../../shared/tabs/tabs.component';
+import { TabDirective } from '../../shared/tabs/tab.directive';
+import { SortDropdownComponent } from '../../shared/sort-dropdown/sort-dropdown.component';
+import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { CardComponent } from '../../shared/card/card.component';
+import { FeedbackModalComponent } from '../../shared/feedback-modal/feedback-modal.component';
+import { TranslatePipe } from '@ngx-translate/core';
+import { addDuration, nowEpochSeconds } from 'src/app/shared/date-utils';
 
+import { IconComponent } from 'src/app/shared/icon/icon.component';
 @Component({
-  selector: 'bae-search',
-  templateUrl: './search.component.html',
-  styleUrl: './search.component.css'
+    selector: 'bae-search',
+    templateUrl: './search.component.html',
+    styleUrl: './search.component.css',
+    imports: [IconComponent, RouterLink, SearchInputComponent, SearchSelectComponent, ButtonComponent, NgTemplateOutlet, ViewToggleComponent, ContentCardComponent, TabsComponent, TabDirective, SortDropdownComponent, LoadingSpinnerComponent, NgClass, CardComponent, FeedbackModalComponent, TranslatePipe]
 })
 export class SearchComponent implements OnInit, OnDestroy {
+  private api = inject(ApiServiceService);
+  private cdr = inject(ChangeDetectorRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private localStorage = inject(LocalStorageService);
+  private eventMessage = inject(EventMessageService);
+  private loginService = inject(LoginServiceService);
+  private state = inject(SearchStateService);
+  private themeService = inject(ThemeService);
 
-  loading: boolean = false;
+
+  loading = false;
   PRODUCT_LIMIT: number = environment.PRODUCT_LIMIT;
-  DFT_CATALOG: String = environment.DFT_CATALOG_ID;
-  showDrawer: boolean = false;
-  keywords: any = undefined;
+  DFT_CATALOG: string = environment.DFT_CATALOG_ID;
+  showDrawer = false;
+  keywords: string | undefined = undefined;
   searchField = new FormControl();
-  feedback: boolean = false;
+  feedback = false;
   providerThemeName = environment.providerThemeName;
   private navigatingToDetail = false;
   private destroy$ = new Subject<void>();
 
   viewMode: 'grid' | 'list' = 'grid';
 
-  protected readonly faChevronRight = faChevronRight;
-  protected readonly faMagnifyingGlassPlus = faMagnifyingGlassPlus;
   marketplaceHomeUrl = '/search';
 
   // Sidebar filters
@@ -89,31 +110,19 @@ export class SearchComponent implements OnInit, OnDestroy {
 
   /** Public catalogue / private offers tabs, same as the catalogue details page. */
   offerTab: 'public' | 'private' = 'public';
-  readonly offerTabs: { value: 'public' | 'private'; label: string }[] = [
-    { value: 'public', label: 'DASHBOARD._public_catalog' },
-    { value: 'private', label: 'ORGANIZATION._private_offers' },
-  ];
   /** Stays visible while the private tab is open even if a filter empties it, so the
    * user isn't stranded on a tab bar that just disappeared. */
   get showOfferTabs(): boolean {
     return this.hasPrivateOfferings || this.offerTab === 'private';
   }
 
-  constructor(
-    private api: ApiServiceService,
-    private cdr: ChangeDetectorRef,
-    private route: ActivatedRoute,
-    private router: Router,
-    private localStorage: LocalStorageService,
-    private eventMessage: EventMessageService,
-    private loginService: LoginServiceService,
-    private state: SearchStateService,
-    private themeService: ThemeService) {
+  constructor() {
     this.eventMessage.messages$
       .pipe(takeUntil(this.destroy$))
       .subscribe(ev => {
         if (ev.type === 'CloseFeedback') {
           this.feedback = false;
+          this.cdr.markForCheck();
         }
       })
   }
@@ -123,6 +132,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(theme => {
         this.marketplaceHomeUrl = theme?.links?.marketplaceHomeUrl || '/search';
+        this.cdr.markForCheck();
       });
 
     this.router.events
@@ -154,6 +164,8 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.activeCategoryName = this.categoryOptions.find(o => o.value === this.selectedCategoryId)?.label ?? null;
     this.selectedCatalogId = this.catalogFilterEnabled ? query.get('catalog') : null;
     this.offerTab = query.get('tab') === 'private' ? 'private' : 'public';
+    const sort = query.get('sort');
+    this.sort = this.sortOptions.find(option => option.value === sort)?.value ?? 'recent';
 
     // The saved state only adds how many "load more" pages were open, and only applies when
     // it was saved for this very search (e.g. back from an offer's details).
@@ -166,6 +178,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       await this.refreshOfferings();
     }
     this.syncUrl();
+    this.cdr.markForCheck();
 
     // Emptying the field (typing it away or the clear button) drops the active search. Only
     // when one is active, so programmatic resets don't loop back here.
@@ -176,6 +189,7 @@ export class SearchComponent implements OnInit, OnDestroy {
           this.keywords = undefined;
           this.syncUrl();
           await this.refreshOfferings();
+          this.cdr.markForCheck();
         }
       });
     setTimeout(() => {
@@ -184,19 +198,19 @@ export class SearchComponent implements OnInit, OnDestroy {
       // The user is logged in
       if (userInfo) {
         if (environment.feedbackCampaign) {
-          let feedbackInfo = this.localStorage.getObject('feedback') as FeedbackInfo;
+          const feedbackInfo = this.localStorage.getObject('feedback') as FeedbackInfo;
 
           if (JSON.stringify(feedbackInfo) === '{}') {
-            let wantsFeedback = {
-              "expire": environment?.feedbackCampaignExpiration ?? moment().add(1, 'week').unix(),
+            const wantsFeedback = {
+              "expire": environment?.feedbackCampaignExpiration ?? Math.floor(addDuration(1, 'weeks').getTime() / 1000),
             }
             this.localStorage.setObject('feedback', wantsFeedback);
             this.feedback = true;
           } else {
             if ("expire" in feedbackInfo) {
-              let expiration = feedbackInfo?.expire ?? 0
-              if (((expiration - moment().unix()) - 4) < 0 && ((environment.feedbackCampaignExpiration - moment().unix()) - 4) > 0) {
-                let wantsFeedback: FeedbackInfo = {
+              const expiration = feedbackInfo?.expire ?? 0
+              if (((expiration - nowEpochSeconds()) - 4) < 0 && ((environment.feedbackCampaignExpiration - nowEpochSeconds()) - 4) > 0) {
+                const wantsFeedback: FeedbackInfo = {
                   "expire": environment?.feedbackCampaignExpiration,
                 }
                 if ("approval" in feedbackInfo) {
@@ -205,7 +219,7 @@ export class SearchComponent implements OnInit, OnDestroy {
                 this.localStorage.setObject('feedback', wantsFeedback)
               }
             } else {
-              let wantsFeedback: FeedbackInfo = {
+              const wantsFeedback: FeedbackInfo = {
                 "expire": environment?.feedbackCampaignExpiration,
               }
               if ("approval" in feedbackInfo) {
@@ -224,6 +238,7 @@ export class SearchComponent implements OnInit, OnDestroy {
 
         }
       }
+      this.cdr.markForCheck();
     });
   }
 
@@ -255,7 +270,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       if (this.primaryCategoriesMode === 'catalogFirstLevel') {
         this.rootCategories = list;
       } else {
-        const primaryRoot = list.find((c: any) => c?.name === this.primaryRootName);
+        const primaryRoot = list.find(c => c?.name === this.primaryRootName);
         const children = primaryRoot?.id
           ? await this.api.getCategoriesByParentId(primaryRoot.id).catch(() => [])
           : [];
@@ -269,28 +284,30 @@ export class SearchComponent implements OnInit, OnDestroy {
       this.rootCategories = [];
       this.categoryOptions = [];
     }
+    this.cdr.markForCheck();
   }
 
   private async loadCatalogOptions(): Promise<void> {
     try {
       const catalogs = await fetchAllPages(params => this.api.getCatalogsPaged(params));
       this.catalogOptions = catalogs
-        .filter((c: any) => !!c?.id)
-        .map((c: any) => ({ value: c.id, label: c.name ?? '' }));
+        .filter(c => !!c?.id)
+        .map(c => ({ value: c.id, label: c.name ?? '' }));
     } catch {
       this.catalogOptions = [];
     }
+    this.cdr.markForCheck();
   }
 
-  async onCategoryChange(value: any): Promise<void> {
-    this.selectedCategoryId = value ?? null;
+  async onCategoryChange(value: unknown): Promise<void> {
+    this.selectedCategoryId = (value as string | null | undefined) ?? null;
     this.activeCategoryName = this.categoryOptions.find(o => o.value === value)?.label ?? null;
     this.syncUrl();
     await this.refreshOfferings();
   }
 
-  async onCatalogChange(value: any): Promise<void> {
-    this.selectedCatalogId = value ?? null;
+  async onCatalogChange(value: unknown): Promise<void> {
+    this.selectedCatalogId = (value as string | null | undefined) ?? null;
     this.syncUrl();
     await this.refreshOfferings();
   }
@@ -316,12 +333,38 @@ export class SearchComponent implements OnInit, OnDestroy {
       ]);
     } finally {
       this.loading = false;
+      this.cdr.markForCheck();
     }
   }
 
   /** `append: true` (a "load more" click) fetches just the next chunk and appends it;
    * otherwise (initial load, filter change, or restoring saved state) it fetches every
    * item from the start up to `page` in one request and replaces the list. */
+  /** What the user chose to sort by. "Recently added" is the default: asked for no order, the server answers with the
+   * oldest first, which leaves what was just published at the very end. */
+  sort: 'recent' | 'name_asc' | 'name_desc' = 'recent';
+  readonly sortOptions: { value: 'recent' | 'name_asc' | 'name_desc'; label: string }[] = [
+    { value: 'recent', label: 'CATALOGS._sort_recent' },
+    { value: 'name_asc', label: 'CATALOGS._sort_name_asc' },
+    { value: 'name_desc', label: 'CATALOGS._sort_name_desc' },
+  ];
+
+  /** What the sort asks the server for. A search with an engine behind it is ordered by relevance, which "recent"
+   * (the default, not a choice) would undo; choosing a name does ask for that order. */
+  private get offerOrder(): { orderBy?: string; orderDirection?: 'asc' | 'desc' } {
+    switch (this.sort) {
+      case 'name_asc': return { orderBy: 'name', orderDirection: 'asc' };
+      case 'name_desc': return { orderBy: 'name', orderDirection: 'desc' };
+      default: return this.keywords && environment.SEARCH_ENABLED ? {} : { orderBy: 'lastUpdate', orderDirection: 'desc' };
+    }
+  }
+
+  selectSort(sort: 'recent' | 'name_asc' | 'name_desc'): void {
+    this.sort = sort;
+    this.syncUrl();
+    void this.refreshOfferings();
+  }
+
   async loadPublicOfferings(page: number, options?: { append?: boolean }): Promise<void> {
     const append = options?.append ?? false;
     if (append) {
@@ -337,6 +380,7 @@ export class SearchComponent implements OnInit, OnDestroy {
         catalogId: this.selectedCatalogId ?? undefined,
         keywords: this.keywords,
         visibility: 'public',
+        ...this.offerOrder,
       });
       const enriched = await this.api.getProductsDetails(result.items);
       this.publicItems = append ? [...this.publicItems, ...enriched] : enriched;
@@ -349,6 +393,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       } else {
         this.publicLoading = false;
       }
+      this.cdr.markForCheck();
     }
   }
 
@@ -361,6 +406,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       this.privateTotal = 0;
       this.privatePage = 1;
       this.offerTab = 'public';
+      this.cdr.markForCheck();
       return;
     }
     if (append) {
@@ -376,6 +422,7 @@ export class SearchComponent implements OnInit, OnDestroy {
         catalogId: this.selectedCatalogId ?? undefined,
         keywords: this.keywords,
         visibility: 'private',
+        ...this.offerOrder,
       });
       const enriched = await this.api.getProductsDetails(result.items);
       this.privateItems = append ? [...this.privateItems, ...enriched] : enriched;
@@ -388,6 +435,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       } else {
         this.privateLoading = false;
       }
+      this.cdr.markForCheck();
     }
   }
 
@@ -410,6 +458,7 @@ export class SearchComponent implements OnInit, OnDestroy {
       selectedCatalogId: this.selectedCatalogId,
       activeCategoryName: this.activeCategoryName,
       offerTab: this.offerTab,
+      sort: this.sort,
       publicPage: this.publicPage,
       privatePage: this.privatePage,
     });
@@ -429,6 +478,7 @@ export class SearchComponent implements OnInit, OnDestroy {
         category: this.selectedCategoryId || null,
         catalog: this.selectedCatalogId || null,
         tab: this.offerTab === 'private' ? 'private' : null,
+        sort: this.sort === 'recent' ? null : this.sort,
       },
       replaceUrl: true,
     });
@@ -437,7 +487,8 @@ export class SearchComponent implements OnInit, OnDestroy {
   private stateMatchesFilters(): boolean {
     return (this.state.keywords ?? undefined) === this.keywords
       && this.state.selectedCategoryId === this.selectedCategoryId
-      && this.state.selectedCatalogId === this.selectedCatalogId;
+      && this.state.selectedCatalogId === this.selectedCatalogId
+      && this.state.sort === this.sort;
   }
 
   async onUnifiedSearch(): Promise<void> {

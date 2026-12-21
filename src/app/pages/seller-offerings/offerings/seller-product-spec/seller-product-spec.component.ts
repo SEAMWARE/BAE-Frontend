@@ -1,90 +1,116 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { Router } from '@angular/router';
-import { faSwatchbook } from "@fortawesome/pro-solid-svg-icons";
-import { initFlowbite } from 'flowbite';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { FormField } from 'src/app/models/formFields/form-field.model';
 import { LoginInfo } from 'src/app/models/interfaces';
+import { OfferKind } from 'src/app/models/offer-kind.model';
 import { PageRequest, PageResult } from 'src/app/models/pagination.model';
 import { TableColumn, TableSort } from 'src/app/models/table-column.model';
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { ProductSpecServiceService } from 'src/app/services/product-spec-service.service';
-import { expandLifecycleStatusFilter, lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
 import { FilteredPaginatedTableComponent } from 'src/app/shared/forms/filtered-paginated-table/filtered-paginated-table.component';
-import { SellerOfferingsPaths } from '../../seller-offerings.paths';
+import { LifecycleTabState } from 'src/app/shared/lifecycle-tabs/lifecycle-tab-state';
+import { SplitButtonAction } from 'src/app/shared/split-button/split-button.component';
+import { environment } from 'src/environments/environment';
+import { productSpecPathsOf } from '../../seller-offerings.paths';
+import { DockSelectionState } from 'src/app/shared/dock/dock-selection-state';
+import type { ProductSpecification } from 'src/app/models/tmf/product-catalog';
+import { productSpecKindFilter, productSpecTypeLabel } from './product-spec-type';
+import { ContentCardComponent } from '../../../../shared/content-card/content-card.component';
+import { SplitButtonComponent } from '../../../../shared/split-button/split-button.component';
+import { ButtonComponent } from '../../../../shared/button/button.component';
+import { LifecycleTabsComponent } from '../../../../shared/lifecycle-tabs/lifecycle-tabs.component';
+import { FilteredPaginatedTableComponent as FilteredPaginatedTableComponent_1 } from '../../../../shared/forms/filtered-paginated-table/filtered-paginated-table.component';
+import { ProductSpecActionsComponent } from './spec-dock/product-spec-actions.component';
+import { ProductSpecDockComponent } from './spec-dock/product-spec-dock.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  selector: 'seller-product-spec',
-  templateUrl: './seller-product-spec.component.html',
-  styleUrl: './seller-product-spec.component.css'
+    selector: 'seller-product-spec',
+    templateUrl: './seller-product-spec.component.html',
+    styleUrl: './seller-product-spec.component.css',
+    imports: [ContentCardComponent, SplitButtonComponent, ButtonComponent, LifecycleTabsComponent, FilteredPaginatedTableComponent_1, ProductSpecActionsComponent, ProductSpecDockComponent, TranslatePipe]
 })
 export class SellerProductSpecComponent implements OnInit, OnDestroy {
+  private prodSpecService = inject(ProductSpecServiceService);
+  private localStorage = inject(LocalStorageService);
+  private eventMessage = inject(EventMessageService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
 
-  @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<any>;
+
+  @ViewChild('rowMenu', { static: true }) private rowMenu?: TemplateRef<{ $implicit: ProductSpecification }>;
+
+  /** The kind of product specification of the section (dataset, API, blueprint), or none for all of them. */
+  readonly kind: OfferKind | null;
+  /** What the header says and what the button adds in the section. */
+  readonly titleKey: string;
+  readonly addKey: string;
+  readonly addShortKey: string;
+
+  @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<ProductSpecification>;
 
   searchField = new FormControl();
   filter: Record<string, string> | undefined = undefined;
-  isBundle: any = undefined;
-  partyId: any;
+  isBundle: boolean | undefined = undefined;
+  partyId = "";
   private destroy$ = new Subject<void>();
 
-  prodSpecColumns: TableColumn<any>[];
+  prodSpecColumns: TableColumn<ProductSpecification>[];
   defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
 
-  prodSpecFilters: FormField[] = [
-    {
-      name: 'status',
-      label: 'OFFERINGS._filter_state',
-      type: 'select',
-      icon: faSwatchbook,
-      multiple: true,
-      defaultValue: ['Active', 'Launched'],
-      options: [
-        { value: 'Active', label: 'OFFERINGS._active' },
-        { value: 'Launched', label: 'OFFERINGS._launched' },
-        { value: 'Retired', label: 'OFFERINGS._retired' },
-      ],
-    },
-  ];
+  /** The Published / Draft / Deleted tab, kept in the URL. */
+  readonly tabState: LifecycleTabState;
+  /** The specification open in the bottom dock. */
+  readonly dock = new DockSelectionState<ProductSpecification>();
 
-  constructor(
-    private prodSpecService: ProductSpecServiceService,
-    private localStorage: LocalStorageService,
-    private eventMessage: EventMessageService,
-    private router: Router,
-  ) {
+  constructor() {
+    this.tabState = new LifecycleTabState(this.router, this.route);
+    this.kind = this.route.snapshot.data['kind'] ?? null;
+    this.titleKey = this.kind ? `WORKSPACE._${this.kind}_specs_title` : 'OFFERINGS._prod_spec';
+    this.addKey = this.kind ? `WORKSPACE._add_${this.kind}_spec` : 'OFFERINGS._add_new_prod';
+    this.addShortKey = this.kind ? `WORKSPACE._add_${this.kind}_spec_short` : 'OFFERINGS._add_new_prod_short';
+
+    this.createActions = this.kind ? [] : [
+      ...(environment.DATASETS_ENABLED ? [{ id: 'dataset', label: 'WORKSPACE._add_dataset_spec', icon: 'database' as const, dataCy: 'newDatasetSpec' }] : []),
+      ...(environment.API_ACCESS_ENABLED ? [{ id: 'api', label: 'WORKSPACE._add_api_spec', icon: 'code' as const, dataCy: 'newApiSpec' }] : []),
+      ...(environment.BLUEPRINTS_ENABLED ? [{ id: 'blueprint', label: 'WORKSPACE._add_blueprint_spec', icon: 'server' as const, dataCy: 'newBlueprintSpec' }] : []),
+    ];
+    this.hasCreateActions = this.createActions.length > 0;
+
     this.prodSpecColumns = [
       {
         header: 'OFFERINGS._name',
-        getValue: (item: any) => item.name ?? '-',
+        type: 'router-link',
+        getValue: (item: ProductSpecification) => item.name ?? '-',
+        getRouterLink: (item: ProductSpecification) => productSpecPathsOf(this.kind).edit(item.id!),
         sortKey: 'name',
-        cellClass: (item: any) => this.hasLongWord(item.name, 20) ? 'break-all' : 'break-words',
+        cellClass: (item: ProductSpecification) => this.hasLongWord(item.name, 20) ? 'break-all' : 'break-words',
       },
-      {
+      // In a section of a kind they are all of it
+      ...(this.kind ? [] : [{
         header: 'OFFERINGS._type',
-        getValue: (item: any) => item['@type'] ?? 'ProductSpecification',
-        type: 'badge',
+        getValue: (item: ProductSpecification) => productSpecTypeLabel(item),
+        type: 'badge' as const,
         hideOnMobile: true,
         width: 'w-[230px]'
-      },
-      {
-        header: 'OFFERINGS._status',
-        getValue: (item: any) => lifecycleStatusLabel(item.lifecycleStatus ?? ''),
-        type: 'status-badge',
-        width: 'w-[140px]',
-        sortKey: 'lifecycleStatus',
-        getStatus: (item: any) => lifecycleStatusBadgeVariant(item.lifecycleStatus ?? ''),
-      },
+      }]),
       {
         header: 'OFFERINGS._last_update',
         type: 'date',
         hideOnMobile: true,
         sortKey: 'lastUpdate',
-        getValue: (item: any) => item.lastUpdate,
+        getValue: (item: ProductSpecification) => item.lastUpdate,
         width: 'w-[200px]',
+      },
+      {
+        header: 'OFFERINGS._more_actions',
+        type: 'template',
+        width: 'w-[56px]',
+        getTemplate: () => this.rowMenu,
       },
     ];
 
@@ -92,7 +118,9 @@ export class SellerProductSpecComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(ev => {
         if (ev.type === 'ChangedSession') {
+          this.dock.close();
           this.initProdSpecs();
+          this.cdr.markForCheck();
         }
       })
   }
@@ -106,27 +134,49 @@ export class SellerProductSpecComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  editPath = (id: string) => productSpecPathsOf(this.kind).edit(id);
+
+  onTabChange(tabId: string) {
+    this.dock.close();
+    this.tabState.select(tabId);
+    this.paginatedTable?.refresh(true);
+  }
+
+  /** The open specification was published or deleted from the dock: it leaves this tab, so close it and reload. */
+  onSpecChanged() {
+    this.dock.close();
+    this.paginatedTable?.refresh();
+  }
+
   goToCreate() {
-    this.router.navigate([SellerOfferingsPaths.productSpecs.new()])
+    this.router.navigate([productSpecPathsOf(this.kind).new()])
   }
 
   goToUpdate(prodId: string) {
-    this.router.navigate([SellerOfferingsPaths.productSpecs.edit(prodId)])
+    this.router.navigate([productSpecPathsOf(this.kind).edit(prodId)])
+  }
+
+  /** In the list of all of them, the kinds a spec can be made as: the main button makes a plain one. */
+  readonly createActions: SplitButtonAction[];
+  readonly hasCreateActions: boolean;
+
+  onCreateAction(kind: string) {
+    this.router.navigate([productSpecPathsOf(kind).new()]);
   }
 
   initProdSpecs() {
-    let aux = this.localStorage.getObject('login_items') as LoginInfo;
+    const aux = this.localStorage.getObject('login_items') as LoginInfo;
     if (aux.logged_as == aux.id) {
       this.partyId = aux.partyId;
     } else {
-      let loggedOrg = aux.organizations.find((element: { id: any; }) => element.id == aux.logged_as)
+      const loggedOrg = aux.organizations.find((element: { id: string }) => element.id == aux.logged_as)!
       this.partyId = loggedOrg.partyId
     }
 
     this.paginatedTable?.refresh(true);
-    let input = document.querySelector('[type=search]')
+    const input = document.querySelector('[type=search]')
     if (input != undefined) {
-      input.addEventListener('input', e => {
+      input.addEventListener('input', () => {
         // Easy way to get the value of the element who trigger the current `e` event
         console.log(`Input updated`)
         if (this.searchField.value == '') {
@@ -135,22 +185,21 @@ export class SellerProductSpecComponent implements OnInit, OnDestroy {
         }
       });
     }
-    initFlowbite();
   }
 
-  ngAfterViewInit() {
-    initFlowbite();
+  fetchProdSpecs = (params: PageRequest): Promise<PageResult<ProductSpecification>> => {
+    // Another page, order or filter: the row that was open may no longer be in sight
+    this.dock.close();
+    this.cdr.markForCheck();
+    const status = this.tabState.statuses;
+    const filter = this.kind ? { ...this.filter, ...productSpecKindFilter(this.kind) } : this.filter;
+    return this.prodSpecService.getProdSpecByUserPaged(params, filter, status, this.partyId, this.isBundle);
   }
 
-  fetchProdSpecs = (params: PageRequest, filters: Record<string, any>): Promise<PageResult<any>> => {
-    const status = expandLifecycleStatusFilter((filters['status'] ?? []) as string[]);
-    return this.prodSpecService.getProdSpecByUserPaged(params, this.filter, status, this.partyId, this.isBundle);
-  }
-
-  onTypeChange(event: any) {
-    if (event.target.value == 'simple') {
+  onTypeChange(event: Event) {
+    if ((event.target as HTMLSelectElement).value == 'simple') {
       this.isBundle = false;
-    } else if (event.target.value == 'bundle') {
+    } else if ((event.target as HTMLSelectElement).value == 'bundle') {
       this.isBundle = true;
     } else {
       this.isBundle = undefined;

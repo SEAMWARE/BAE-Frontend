@@ -1,0 +1,75 @@
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2">
+  <label [for]="inputId ?? ''" class="font-bold text-sm text-content flex items-center gap-2">
+    @if (icon) { <app-icon [name]="icon" class="text-primary-100" /> }
+    <span>
+      {{ label | translate }}
+      @if (required) { <span class="text-danger">*</span> }
+    </span>
+    @if (help; as h) {
+    <app-help-icon [heading]="(h.title ?? label) | translate" [text]="h.text | translate: h.params"
+      [dataCy]="(dataCy ?? inputId ?? 'odrlPolicy') + 'Help'" />
+    }
+  </label>
+  <!-- On the title's line: the predefined policies (a narrow list, so that the button keeps its place) and the visual editor -->
+  <div class="flex items-center gap-2">
+    @if (pickerVisible) {
+    <app-predefined-policy-picker class="w-96 max-w-full" [use]="predefined" [hasContent]="value.trim() !== ''" [currentText]="value"
+      (picked)="onPredefinedPicked($event)" />
+    }
+    @if (!locked) {
+    <app-button variant="neutral" size="sm" [disabled]="!canOpenEditor"
+      [dataCy]="dataCy ? dataCy + '-open-editor' : undefined" (click)="openEditor()">
+      {{ (loadingEditor ? 'FORMS.ODRL_POLICY._loading_editor' : 'FORMS.ODRL_POLICY._open_editor') | translate }}
+    </app-button>
+    }
+  </div>
+</div>
+
+<!-- The policy as JSON in a code editor (the text is what the form holds); the visual editor in the modal edits the same text. -->
+<div [id]="inputId ?? ''" role="group" [attr.aria-label]="label | translate" (focusout)="onBlur()"
+  [attr.data-cy]="dataCy ? dataCy + '-raw' : null">
+  <app-code-editor language="json" [ngModel]="value" (ngModelChange)="onInput($event)" [ngModelOptions]="{ standalone: true }"
+    [readonly]="locked" [minHeight]="minHeight" [maxHeight]="maxHeight" [placeholder]="placeholder | translate"
+    [formatOnPaste]="true" [formatButton]="!locked">
+    <app-field-error [message]="error" [dataCy]="dataCy ? dataCy + '-error' : undefined" />
+  </app-code-editor>
+</div>
+@if (!validJson) {
+<p class="mt-1 text-sm text-danger">{{ 'FORMS.ODRL_POLICY._invalid_json' | translate }}</p>
+}
+@if (editorLoadFailed) {
+<p class="mt-1 text-sm text-danger">{{ 'FORMS.ODRL_POLICY._editor_load_failed' | translate }}</p>
+}
+
+@if (editorOpen) {
+<div #portal>
+  <app-modal [visible]="true" width="max-w-6xl" (closed)="cancelEditor()">
+    <div appCardHeader class="flex justify-between items-start gap-4">
+      <h2 class="text-2xl font-bold text-content">{{ 'FORMS.ODRL_POLICY._editor_title' | translate }}</h2>
+      <app-button type="button" variant="ghost" size="sm" prefixIcon="x"
+        [dataCy]="dataCy ? dataCy + '-close-editor' : undefined" (click)="cancelEditor()" />
+    </div>
+
+    <!-- The editor is tall: it scrolls in its own area. The area has a fixed height (what is left of the
+         viewport once the modal's header, footer and padding are taken off, up to 44rem), so the modal
+         keeps its size whichever tab is open. app-card's own cap does not apply here. Cancel
+         lives in the modal footer, the summary is a tab because the side column follows the
+         viewport width, not this modal's, and the editor is plain because the modal is already a card. -->
+    <div class="h-[min(44rem,calc(100vh-16rem))] overflow-y-auto">
+      <odrl-policy-editor load="none" save="none" validate="none" templates="none" mappings="none"
+        hide-template-create-tab hide-cancel-button summary="tab" variant="plain" [attr.theme]="editorTheme" [attr.locale]="editorLocale"
+        [policy]="editorPolicy" (policy-changed)="onPolicyChanged($event)"></odrl-policy-editor>
+    </div>
+
+    <div appCardFooter class="flex justify-end gap-3">
+      <app-button type="button" variant="ghost" [dataCy]="dataCy ? dataCy + '-cancel-editor' : undefined"
+        (click)="cancelEditor()">
+        {{ 'FORMS.ODRL_POLICY._cancel' | translate }}
+      </app-button>
+      <app-button type="button" [dataCy]="dataCy ? dataCy + '-apply-editor' : undefined" (click)="applyEditor()">
+        {{ 'FORMS.ODRL_POLICY._apply' | translate }}
+      </app-button>
+    </div>
+  </app-modal>
+</div>
+}

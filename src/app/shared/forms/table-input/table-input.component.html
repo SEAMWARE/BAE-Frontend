@@ -1,4 +1,6 @@
-<div class="overflow-x-auto overflow-y-hidden rounded-lg border table-input-container" [class.opacity-80]="isReadonly"
+<div #container class="overflow-x-auto rounded-lg border table-input-container" [class.overflow-y-hidden]="!effectiveMaxHeight"
+  [class.overflow-y-auto]="!!effectiveMaxHeight" [class.table-input-scrollable]="!!effectiveMaxHeight" [style.max-height]="effectiveMaxHeight"
+  [class.opacity-80]="isReadonly"
   [class.cursor-not-allowed]="isReadonly">
   <table class="w-full table-fixed text-sm text-left table-input-text">
     <thead class="text-xs font-semibold uppercase tracking-wider table-input-header">
@@ -15,15 +17,15 @@
         </th>
         }
         @for (col of columns; track $index) {
-        <th scope="col" class="px-6 py-3"
-          [ngClass]="[col.width ?? '', col.hideOnMobile ? 'hidden sm:table-cell' : '', col.type === 'actions' ? 'text-center' : '']">
-          @if (col.sortKey) {
-          <button type="button" class="table-input-sort-btn group inline-flex items-center gap-1.5 px-2 py-1 rounded"
+        <th scope="col"
+          [ngClass]="[headerPaddingY, isActionsTemplate(col) ? 'px-2' : cellPaddingX, col.width ?? '', col.hideOnMobile ? 'hidden sm:table-cell' : '', col.type === 'actions' ? 'text-center' : '']">
+          @if (isActionsTemplate(col)) {
+          <span class="sr-only">{{ col.header | translate }}</span>
+          } @else if (col.sortKey) {
+          <button type="button" class="table-input-sort-btn group inline-flex items-center gap-1.5 px-2 py-1 rounded-sm"
             [class.font-bold]="col.sortKey === sort?.key" (click)="onSortClick(col)">
             {{ col.header | translate }}
-            <fa-icon [icon]="faChevronDown" class="transition-all" [class.rotate-180]="isSortAscending(col)"
-              [class.opacity-0]="col.sortKey !== sort?.key"
-              [class.group-hover:opacity-100]="col.sortKey !== sort?.key"></fa-icon>
+            <app-icon name="chevron-down" class="transition-all" [class.rotate-180]="isSortAscending(col)" [class.opacity-0]="col.sortKey !== sort?.key" [class.group-hover:opacity-100]="col.sortKey !== sort?.key" />
           </button>
           } @else {
           {{ col.header | translate }}
@@ -38,26 +40,26 @@
         [class.cursor-pointer]="!isReadonly && isRowSelectable(item) && (selectable || clickable)"
         [class.opacity-50]="!isRowSelectable(item)" [class.cursor-not-allowed]="!isRowSelectable(item)" [ngClass]="{
           'table-input-row-hoverable': !isReadonly && isRowSelectable(item) && (selectable || clickable),
-          'table-input-row-selected': isSelected(item)
+          'table-input-row-selected': isSelected(item) || isActive(item)
         }" (click)="onRowClick(item, $event)">
         @if (selectable) {
         <td class="px-4 py-3 w-[20px]">
           @if (multiple) {
-          <input type="checkbox" class="w-4 h-4 rounded-md transition-colors focus:ring-4 table-input-selection-control"
+          <input type="checkbox" class="size-4 rounded-md transition-colors focus:ring-4 table-input-selection-control"
             [class.cursor-not-allowed]="isReadonly || !isRowSelectable(item)" [checked]="isSelected(item)"
             [disabled]="isReadonly || !isRowSelectable(item)" (click)="$event.stopPropagation(); toggle(item)">
           } @else {
-          <input type="radio" class="w-4 h-4 rounded-md transition-colors focus:ring-4 table-input-selection-control"
+          <input type="radio" class="size-4 rounded-md transition-colors focus:ring-4 table-input-selection-control"
             [class.cursor-not-allowed]="isReadonly || !isRowSelectable(item)" [checked]="isSelected(item)"
             [disabled]="isReadonly || !isRowSelectable(item)" (click)="$event.stopPropagation(); toggle(item)">
           }
         </td>
         }
         @for (col of columns; track $index) {
-        <td class="px-6 py-4"
-          [ngClass]="[col.type !== 'badge' && col.type !== 'status-badge' && col.type !== 'icon-button' && col.type !== 'actions' && col.type !== 'image' ? getCellClass(col, item) : '', col.hideOnMobile ? 'hidden sm:table-cell' : '']">
+        <td
+          [ngClass]="[cellPaddingY, isActionsTemplate(col) ? 'px-2' : cellPaddingX, col.type !== 'badge' && col.type !== 'status-badge' && col.type !== 'icon-button' && col.type !== 'actions' && col.type !== 'image' ? getCellClass(col, item) : '', col.hideOnMobile ? 'hidden sm:table-cell' : '']">
           @if (col.type === 'badge') {
-          <bae-badge variant="plain" [label]="getCellValue(col, item) | translate"></bae-badge>
+          <bae-badge variant="plain" [truncate]="!!col.truncate" [label]="getCellValue(col, item) | translate"></bae-badge>
           } @else if (col.type === 'status-badge') {
           <bae-badge variant="status" [status]="getStatusValue(col, item)"
             [label]="getCellValue(col, item) | translate"></bae-badge>
@@ -65,11 +67,11 @@
           @if (!col.showIf || col.showIf(item)) {
           <button type="button" [attr.data-cy]="col.dataCy"
             [attr.aria-label]="col.tooltip ? (col.tooltip | translate) : null"
-            [ngClass]="col.buttonClass ?? 'table-input-action-bg'"
-            class="w-9 h-9 flex items-center justify-center focus:ring-4 focus:outline-none font-medium rounded-full me-2 table-input-action-text"
+            [ngClass]="actionClass(col)"
+            class="size-9 flex items-center justify-center focus:ring-4 focus:ring-focus focus:outline-hidden font-medium rounded-full me-2 table-input-action-text"
             (mouseenter)="showTooltip($event, col.tooltip)" (mouseleave)="hideTooltip()"
             (click)="onColumnAction(col, item, $event)">
-            <fa-icon [icon]="col.icon"></fa-icon>
+            <app-icon [name]="col.icon" />
           </button>
           }
           } @else if (col.type === 'actions') {
@@ -77,11 +79,11 @@
             @for (action of visibleActions(col, item); track $index) {
             <button type="button" [attr.data-cy]="action.dataCy"
               [attr.aria-label]="action.tooltip ? (action.tooltip | translate) : null"
-              [ngClass]="action.buttonClass ?? 'table-input-action-bg'"
-              class="w-9 h-9 flex items-center justify-center focus:ring-4 focus:outline-none font-medium rounded-full me-2 table-input-action-text"
+              [ngClass]="actionClass(action)"
+              class="size-9 flex items-center justify-center focus:ring-4 focus:ring-focus focus:outline-hidden font-medium rounded-full me-2 table-input-action-text"
               (mouseenter)="showTooltip($event, action.tooltip)" (mouseleave)="hideTooltip()"
               (click)="onActionClick(action, item, $event)">
-              <fa-icon [icon]="action.icon"></fa-icon>
+              <app-icon [name]="action.icon" />
             </button>
             } @empty {
             @if (getActionsEmptyLabel(col, item)) {
@@ -90,15 +92,31 @@
             }
             }
           </div>
+          } @else if (col.type === 'template') {
+          <!-- In a column of actions, whatever is clicked is for the cell, not for the row -->
+          @if (isActionsTemplate(col)) {
+          <div data-row-ignore class="table-input-cell-template -my-2 flex items-center justify-center">
+            <ng-container *ngTemplateOutlet="templateOf(col); context: { $implicit: item }"></ng-container>
+          </div>
+          } @else {
+          <ng-container *ngTemplateOutlet="templateOf(col); context: { $implicit: item }"></ng-container>
+          }
           } @else if (col.type === 'date') {
           {{ getDateValue(col, item) }}
           } @else if (col.type === 'icon') {
           @if (getIconValue(col, item); as icon) {
-          <fa-icon [icon]="icon" class="table-input-icon"></fa-icon>
+          <app-icon [name]="icon" class="table-input-icon" />
           }
           } @else if (col.type === 'link') {
           @if (getLinkHref(col, item); as href) {
           <a [href]="href" target="_blank" rel="noopener noreferrer" class="table-input-link font-medium hover:underline"
+            (click)="$event.stopPropagation()">{{ getCellValue(col, item) | translate }}</a>
+          } @else {
+          {{ getCellValue(col, item) | translate }}
+          }
+          } @else if (col.type === 'router-link') {
+          @if (col.getRouterLink(item); as path) {
+          <a [routerLink]="path" class="table-input-link font-medium hover:underline"
             (click)="$event.stopPropagation()">{{ getCellValue(col, item) | translate }}</a>
           } @else {
           {{ getCellValue(col, item) | translate }}
@@ -126,7 +144,7 @@
 </div>
 @if (tooltipText) {
 <span
-  class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-primary-100 px-3 py-2 text-sm font-medium text-on-primary shadow-sm"
+  class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-primary-100 px-3 py-2 text-sm font-medium text-on-primary shadow-xs"
   [style.top.px]="tooltipPosition.top" [style.left.px]="tooltipPosition.left">
   {{ tooltipText | translate }}
 </span>

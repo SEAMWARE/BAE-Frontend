@@ -10,12 +10,15 @@ const root = `/${rootSegment}`;
 
 const segments = {
   analytics: 'analytics',
+  plugins: 'plugins',
   categories: 'categories',
   verification: 'verification',
   email: 'email',
   searchFilters: 'search-filters',
   search: 'search',
   defaultCatalog: 'default-catalog',
+  policyTemplates: 'policy-templates',
+  credentialConfigs: 'credential-configs',
   new: 'new',
   id: ':id',
   features: 'features'
@@ -36,11 +39,14 @@ export const AdminPaths = {
   root: () => root,
   segments,
   categories: group(segments.categories),
+  policyTemplates: group(segments.policyTemplates),
+  credentialConfigs: group(segments.credentialConfigs),
   verification: () => `${root}/${segments.verification}`,
   email: () => `${root}/${segments.email}`,
   searchFilters: () => `${root}/${segments.searchFilters}`,
   search: () => `${root}/${segments.search}`,
   analytics: () => `${root}/${segments.analytics}`,
+  plugins: () => `${root}/${segments.plugins}`,
   features: () => `${root}/${segments.features}`,
   defaultCatalog: () => `${root}/${segments.defaultCatalog}`,
 } as const;

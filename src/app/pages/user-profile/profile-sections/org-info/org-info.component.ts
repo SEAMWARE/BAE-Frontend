@@ -1,44 +1,61 @@
-import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { AbstractControl, FormControl, ValidatorFn, Validators } from '@angular/forms';
-import { faEdit, faTrash } from '@fortawesome/pro-solid-svg-icons';
-import { initFlowbite } from 'flowbite';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { AbstractControl, FormControl, ValidatorFn, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { parsePhoneNumber } from 'libphonenumber-js/max';
-import { FileSystemDirectoryEntry, FileSystemFileEntry, NgxFileDropEntry } from 'ngx-file-drop';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { countries } from 'src/app/models/country.const';
 import { FormField, SelectOption } from 'src/app/models/formFields/form-field.model';
 import { TableColumn } from 'src/app/models/table-column.model';
+import type { ContactMediumRow, Organization } from 'src/app/models/tmf/party-catalog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AccountServiceService } from 'src/app/services/account-service.service';
 import { AttachmentServiceService } from "src/app/services/attachment-service.service";
+import { UploadedAttachment } from "src/app/shared/forms/attachment-upload/attachment-upload.component";
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { NotificationService } from 'src/app/services/notification.service';
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { buildFormGroup } from 'src/app/shared/forms/dynamic-form/build-form-group.util';
 import { environment } from 'src/environments/environment';
-import { v4 as uuidv4 } from 'uuid';
-import { components } from "../../../../models/party-catalog";
+import { LoadingSpinnerComponent } from '../../../../shared/loading-spinner/loading-spinner.component';
+import { ContentCardComponent } from '../../../../shared/content-card/content-card.component';
+import { DynamicFormComponent } from '../../../../shared/forms/dynamic-form/dynamic-form.component';
+import { HelpIconComponent } from '../../../../shared/help-icon/help-icon.component';
+import { AttachmentUploadComponent } from '../../../../shared/forms/attachment-upload/attachment-upload.component';
+import { NgClass } from '@angular/common';
+import { ButtonComponent } from '../../../../shared/button/button.component';
+import { TableInputComponent } from '../../../../shared/forms/table-input/table-input.component';
+import { ModalComponent } from '../../../../shared/modal/modal.component';
+import { TranslatePipe } from '@ngx-translate/core';
 
-type OrganizationUpdate = components["schemas"]["Organization_Update"];
 
 @Component({
-  selector: 'org-info',
-  templateUrl: './org-info.component.html',
-  styleUrl: './org-info.component.css'
+    selector: 'org-info',
+    templateUrl: './org-info.component.html',
+    styleUrl: './org-info.component.css',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [LoadingSpinnerComponent, ContentCardComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, HelpIconComponent, AttachmentUploadComponent, NgClass, ButtonComponent, TableInputComponent, ModalComponent, TranslatePipe]
 })
 export class OrgInfoComponent implements OnInit, OnDestroy {
+  private localStorage = inject(LocalStorageService);
+  private api = inject(ApiServiceService);
+  private cdr = inject(ChangeDetectorRef);
+  private accountService = inject(AccountServiceService);
+  private eventMessage = inject(EventMessageService);
+  private attachmentService = inject(AttachmentServiceService);
+  private notificationService = inject(NotificationService);
+
 
   readonly isDataspaceEnabled: boolean = environment.DATA_SPACE_ENABLED;
 
-  loading: boolean = false;
-  orders: any[] = [];
-  profile: any;
-  partyId: any = '';
-  token: string = '';
-  email: string = '';
-  selectedDate: any;
-  isReadOnly: boolean = false;
+  loading = false;
+  orders: unknown[] = [];
+  profile: Organization | undefined;
+  partyId = '';
+  token = '';
+  email = '';
+  selectedDate: string | undefined;
+  isReadOnly = false;
 
   orgFields: FormField[] = this.buildOrgFields();
   profileForm = buildFormGroup(this.orgFields);
@@ -61,43 +78,33 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     { type: 'phoneNumber', name: 'telephoneNumber', label: 'PROFILE._phone', colSpan: 2 },
   ]);
 
-  contactmediums: any[] = [];
-  contactMediumColumns: TableColumn[] = this.buildContactMediumColumns();
-  countries: any[] = countries;
-  showMediumModal: boolean = false;
-  selectedMedium: any;
-  toastVisibility: boolean = false;
+  contactmediums: ContactMediumRow[] = [];
+  contactMediumColumns: TableColumn<ContactMediumRow>[] = this.buildContactMediumColumns();
+  countries = countries;
+  showMediumModal = false;
+  selectedMedium: ContactMediumRow | null = null;
+  toastVisibility = false;
 
-  errorMessage: any = '';
-  showError: boolean = false;
-  showImgPreview: boolean = false;
-  imgPreview: any = '';
+  /** The logo of the organization: the one it has, or the one the seller picked, which is uploaded when the profile is saved. */
+  logo: UploadedAttachment | null = null;
   attFileName = new FormControl('', [Validators.required, Validators.pattern('[a-zA-Z0-9 _.-]*')]);
-  attImageName = new FormControl('', [Validators.required, Validators.pattern('^https?:\\/\\/.*\\.(?:png|jpg|jpeg|gif|bmp|webp)$')])
-  filenameRegex = /^[A-Za-z0-9_.-]+$/;
+  attImageName = new FormControl('', [Validators.required, Validators.pattern('^https?:\\/\\/.*\\.(?:png|jpg|jpeg|gif|bmp|webp|svg)$')])
   MAX_FILE_SIZE: number = environment.MAX_FILE_SIZE;
 
-  selectedCountry: string = ''; // Stores the selected country code
+  selectedCountry = ''; // Stores the selected country code
 
   @ViewChild('imgURL') imgURL!: ElementRef;
 
-  public files: NgxFileDropEntry[] = [];
   private destroy$ = new Subject<void>();
 
-  constructor(
-    private localStorage: LocalStorageService,
-    private api: ApiServiceService,
-    private cdr: ChangeDetectorRef,
-    private accountService: AccountServiceService,
-    private eventMessage: EventMessageService,
-    private attachmentService: AttachmentServiceService,
-    private notificationService: NotificationService,
-  ) {
+  constructor() {
     this.eventMessage.messages$
       .pipe(takeUntil(this.destroy$))
       .subscribe(ev => {
         if (ev.type === 'ChangedSession') {
           this.initPartyInfo();
+        } else if (ev.type === 'OrganizationProfileUpdated' && (ev.value as { partyId: string })?.partyId === this.partyId) {
+          this.getProfile();
         }
       })
 
@@ -112,12 +119,11 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     this.applyMediumTypeValidators(this.mediumForm.value.type);
 
     this.loading = true;
-    let today = new Date();
+    const today = new Date();
     today.setMonth(today.getMonth() - 1);
     this.selectedDate = today.toISOString();
     this.initPartyInfo();
     setTimeout(() => {
-      initFlowbite();
     }, 500);
   }
 
@@ -130,13 +136,13 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     const aux = this.localStorage.getValidLoginInfo();
     if (aux) {
       if (aux.logged_as !== aux.id) {
-        let loggedOrg = aux.organizations.find((element: { id: any; }) => element.id == aux.logged_as)
+        const loggedOrg = aux.organizations.find(element => element.id == aux.logged_as)!
         this.partyId = loggedOrg.partyId;
 
         // Check if user has orgAdmin role for edit permission
         if (loggedOrg && loggedOrg.roles) {
-          const orgRoles = loggedOrg.roles.map((role: any) => role.name);
-          const hasOrgAdminRole = orgRoles.some((role: any) => role === environment.ORG_ADMIN_ROLE);
+          const orgRoles = loggedOrg.roles.map(role => role.name);
+          const hasOrgAdminRole = orgRoles.some(role => role === environment.ORG_ADMIN_ROLE);
           this.isReadOnly = !hasOrgAdminRole;
         }
       } else {
@@ -151,7 +157,6 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
       this.profileForm.reset();
       this.getProfile();
     }
-    initFlowbite();
   }
 
   private buildOrgFields(): FormField[] {
@@ -175,7 +180,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     ];
   }
 
-  private buildContactMediumColumns(): TableColumn[] {
+  private buildContactMediumColumns(): TableColumn<ContactMediumRow>[] {
     return [
       { header: 'PROFILE._medium_type', getValue: medium => medium.mediumType },
       { header: 'PROFILE._contact_title', getValue: medium => this.getMediumContactType(medium) },
@@ -183,23 +188,23 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
       ...(!this.isReadOnly ? [{
         type: 'actions', header: 'PROFILE._actions', width: 'w-32',
         actions: [
-          { icon: faEdit, onClick: (medium: any) => this.showEdit(medium), dataCy: 'editContact' },
+          { icon: 'edit', onClick: medium => this.showEdit(medium), dataCy: 'editContact' },
           {
-            icon: faTrash, onClick: (medium: any) => this.removeMedium(medium), dataCy: 'deleteContact',
-            buttonClass: 'bg-red-500 hover:bg-red-600 focus:ring-red-300 text-white',
+            icon: 'trash', onClick: medium => this.removeMedium(medium), dataCy: 'deleteContact',
+            variant: 'danger',
           },
         ],
-      } as TableColumn] : []),
+      } as TableColumn<ContactMediumRow>] : []),
     ];
   }
 
-  getMediumInfo(medium: any): string {
-    if (medium.mediumType === 'Email') return medium.characteristic.emailAddress;
+  getMediumInfo(medium: ContactMediumRow): string {
+    if (medium.mediumType === 'Email') return medium.characteristic.emailAddress!;
     if (medium.mediumType === 'PostalAddress') {
       const c = medium.characteristic;
       return `${c.street1}, ${c.postCode} (${c.city}) ${c.stateOrProvince}, ${c.country}`;
     }
-    return medium.characteristic.phoneNumber;
+    return medium.characteristic.phoneNumber!;
   }
 
   getProfile() {
@@ -211,16 +216,24 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
     })
     this.cdr.detectChanges();
-    initFlowbite();
   }
 
-  updateProfile() {
-    let mediums = [];
-    let chars = [];
-    if (this.imgPreview != '') {
+  async updateProfile() {
+    try {
+      this.logo = await this.attachmentService.uploadPending(this.logo);
+    } catch (err: unknown) {
+      const error = err as HttpErrorResponse;
+      console.error('There was an error while uploading!', error);
+      this.notificationService.showError(error?.status === 413 ? 'FORMS.ATTACHMENT._too_large' : 'FORMS.ATTACHMENT._upload_error',
+        { details: error?.error?.error || error?.error?.message || error?.message });
+      return;
+    }
+    const mediums = [];
+    const chars = [];
+    if (this.logo?.url) {
       chars.push({
         name: 'logo',
-        value: this.imgPreview
+        value: this.logo.url
       })
     }
     if (this.profileForm.value.description != '') {
@@ -255,48 +268,48 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
         }
       })
     }
-    for (let i = 0; i < this.contactmediums.length; i++) {
-      if (this.contactmediums[i].mediumType == 'Email') {
+    for (const item of this.contactmediums) {
+      if (item.mediumType == 'Email') {
         mediums.push({
           mediumType: 'Email',
-          preferred: this.contactmediums[i].preferred,
+          preferred: item.preferred,
           characteristic: {
-            contactType: this.getMediumContactType(this.contactmediums[i], 'Email'),
-            emailAddress: this.contactmediums[i].characteristic.emailAddress
+            contactType: this.getMediumContactType(item, 'Email'),
+            emailAddress: item.characteristic.emailAddress
           }
         })
-      } else if (this.contactmediums[i].mediumType == 'PostalAddress') {
+      } else if (item.mediumType == 'PostalAddress') {
         mediums.push({
-          mediumType: this.contactmediums[i].mediumType,
-          preferred: this.contactmediums[i].preferred,
+          mediumType: item.mediumType,
+          preferred: item.preferred,
           characteristic: {
-            contactType: this.getMediumContactType(this.contactmediums[i], 'PostalAddress'),
-            city: this.contactmediums[i].characteristic.city,
-            country: this.contactmediums[i].characteristic.country,
-            postCode: this.contactmediums[i].characteristic.postCode,
-            stateOrProvince: this.contactmediums[i].characteristic.stateOrProvince,
-            street1: this.contactmediums[i].characteristic.street1
+            contactType: this.getMediumContactType(item, 'PostalAddress'),
+            city: item.characteristic.city,
+            country: item.characteristic.country,
+            postCode: item.characteristic.postCode,
+            stateOrProvince: item.characteristic.stateOrProvince,
+            street1: item.characteristic.street1
           }
         })
       } else {
         mediums.push({
-          mediumType: this.contactmediums[i].mediumType,
-          preferred: this.contactmediums[i].preferred,
+          mediumType: item.mediumType,
+          preferred: item.preferred,
           characteristic: {
-            contactType: this.getMediumContactType(this.contactmediums[i], 'Phone'),
-            phoneNumber: this.contactmediums[i].characteristic.phoneNumber
+            contactType: this.getMediumContactType(item, 'Phone'),
+            phoneNumber: item.characteristic.phoneNumber
           }
         })
       }
     }
 
-    let profile = {
+    const profile = {
       "tradingName": this.profileForm.value.name,
       "contactMedium": mediums,
       "partyCharacteristic": chars
     }
     this.accountService.updateOrgInfo(this.partyId, profile).subscribe({
-      next: data => {
+      next: () => {
         this.profileForm.reset();
         this.getProfile();
         this.mediumForm.reset();
@@ -309,60 +322,60 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadProfileData(profile: any) {
+  loadProfileData(profile: Organization) {
+    this.logo = null;
     this.profileForm.controls['name'].setValue(profile.tradingName);
     if (profile.contactMedium) {
-      for (let i = 0; i < this.profile.contactMedium.length; i++) {
-        if (profile.contactMedium[i].mediumType == 'Email') {
+      for (const medium of profile.contactMedium) {
+        if (medium.mediumType == 'Email') {
           this.contactmediums.push({
-            id: uuidv4(),
+            id: crypto.randomUUID(),
             mediumType: 'Email',
-            preferred: profile.contactMedium[i].preferred,
+            preferred: medium.preferred,
             characteristic: {
-              contactType: profile.contactMedium[i].characteristic?.contactType,
-              emailAddress: profile.contactMedium[i].characteristic.emailAddress
+              contactType: medium.characteristic?.contactType,
+              emailAddress: medium.characteristic!.emailAddress
             }
           })
-        } else if (profile.contactMedium[i].mediumType == 'PostalAddress') {
+        } else if (medium.mediumType == 'PostalAddress') {
           this.contactmediums.push({
-            id: uuidv4(),
-            mediumType: profile.contactMedium[i].mediumType,
-            preferred: profile.contactMedium[i].preferred,
+            id: crypto.randomUUID(),
+            mediumType: medium.mediumType,
+            preferred: medium.preferred,
             characteristic: {
-              contactType: profile.contactMedium[i].characteristic?.contactType,
-              city: profile.contactMedium[i].characteristic.city,
-              country: profile.contactMedium[i].characteristic.country,
-              postCode: profile.contactMedium[i].characteristic.postCode,
-              stateOrProvince: profile.contactMedium[i].characteristic.stateOrProvince,
-              street1: profile.contactMedium[i].characteristic.street1
+              contactType: medium.characteristic?.contactType,
+              city: medium.characteristic!.city,
+              country: medium.characteristic!.country,
+              postCode: medium.characteristic!.postCode,
+              stateOrProvince: medium.characteristic!.stateOrProvince,
+              street1: medium.characteristic!.street1
             }
           })
         } else {
           this.contactmediums.push({
-            id: uuidv4(),
-            mediumType: profile.contactMedium[i].mediumType,
-            preferred: profile.contactMedium[i].preferred,
+            id: crypto.randomUUID(),
+            mediumType: medium.mediumType,
+            preferred: medium.preferred,
             characteristic: {
-              contactType: profile.contactMedium[i].characteristic.contactType,
-              phoneNumber: profile.contactMedium[i].characteristic.phoneNumber
+              contactType: medium.characteristic!.contactType,
+              phoneNumber: medium.characteristic!.phoneNumber
             }
           })
         }
       }
     }
     if (profile.partyCharacteristic) {
-      for (let i = 0; i < profile.partyCharacteristic.length; i++) {
-        if (profile.partyCharacteristic[i].name == 'logo') {
-          this.imgPreview = profile.partyCharacteristic[i].value
-          this.showImgPreview = true;
-        } else if (profile.partyCharacteristic[i].name == 'description') {
-          this.profileForm.controls['description'].setValue(profile.partyCharacteristic[i].value);
-        } else if (profile.partyCharacteristic[i].name == 'website') {
-          this.profileForm.controls['website'].setValue(profile.partyCharacteristic[i].value);
-        } else if (profile.partyCharacteristic[i].name == 'country') {
-          this.profileForm.controls['country'].setValue(profile.partyCharacteristic[i].value);
-        } else if (profile.partyCharacteristic[i].name == 'contractManagement') {
-          const contractManagement = profile.partyCharacteristic[i].value ?? {};
+      for (const item of profile.partyCharacteristic) {
+        if (item.name == 'logo') {
+          this.logo = this.logoFromUrl(item.value as string);
+        } else if (item.name == 'description') {
+          this.profileForm.controls['description'].setValue(item.value);
+        } else if (item.name == 'website') {
+          this.profileForm.controls['website'].setValue(item.value);
+        } else if (item.name == 'country') {
+          this.profileForm.controls['country'].setValue(item.value);
+        } else if (item.name == 'contractManagement') {
+          const contractManagement = (item.value ?? {}) as { address?: string; clientId?: string; scope?: unknown };
           this.profileForm.controls['contractManagementAddress'].setValue(contractManagement.address ?? '');
           this.profileForm.controls['contractManagementClientId'].setValue(contractManagement.clientId ?? '');
           this.profileForm.controls['contractManagementScopes'].setValue(this.formatContractManagementScopes(contractManagement.scope));
@@ -396,7 +409,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     return '';
   }
 
-  getMediumContactType(medium: any, fallback: string = ''): string {
+  getMediumContactType(medium: ContactMediumRow, fallback = ''): string {
     const contactType = medium?.characteristic?.contactType;
 
     if (typeof contactType === 'string' && contactType.trim() !== '') {
@@ -425,7 +438,8 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
             this.mediumForm.controls['telephoneNumber'].setErrors({ 'invalidPhoneNumber': true });
             this.toastVisibility = true;
             setTimeout(() => {
-              this.toastVisibility = false
+              this.toastVisibility = false;
+              this.cdr.markForCheck()
             }, 2000);
             return false;
           } else {
@@ -433,11 +447,12 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
             this.toastVisibility = false;
           }
         }
-      } catch (e: any) {
+      } catch {
         this.mediumForm.controls['telephoneNumber'].setErrors({ 'invalidPhoneNumber': true });
         this.toastVisibility = true;
         setTimeout(() => {
-          this.toastVisibility = false
+          this.toastVisibility = false;
+          this.cdr.markForCheck()
         }, 2000);
         return false;
       }
@@ -446,13 +461,14 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     if (this.mediumForm.invalid) {
       this.toastVisibility = true;
       setTimeout(() => {
-        this.toastVisibility = false
+        this.toastVisibility = false;
+        this.cdr.markForCheck()
       }, 2000);
       return false;
     } else {
       if (this.emailSelected) {
         this.contactmediums.push({
-          id: uuidv4(),
+          id: crypto.randomUUID(),
           mediumType: 'Email',
           preferred: false,
           characteristic: {
@@ -462,7 +478,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
         })
       } else if (this.addressSelected) {
         this.contactmediums.push({
-          id: uuidv4(),
+          id: crypto.randomUUID(),
           mediumType: 'PostalAddress',
           preferred: false,
           characteristic: {
@@ -476,7 +492,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
         })
       } else {
         this.contactmediums.push({
-          id: uuidv4(),
+          id: crypto.randomUUID(),
           mediumType: 'TelephoneNumber',
           preferred: false,
           characteristic: {
@@ -490,7 +506,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  removeMedium(medium: any) {
+  removeMedium(medium: ContactMediumRow) {
     const index = this.contactmediums.findIndex(item => item.id === medium.id);
     if (index !== -1) {
       this.contactmediums.splice(index, 1);
@@ -499,20 +515,22 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
 
   editMedium() {
 
-    const index = this.contactmediums.findIndex(item => item.id === this.selectedMedium.id);
+    const index = this.contactmediums.findIndex(item => item.id === this.selectedMedium!.id);
     if (index !== -1) {
       if (this.mediumForm.get('contactTitle')?.invalid) {
         this.toastVisibility = true;
         setTimeout(() => {
-          this.toastVisibility = false
+          this.toastVisibility = false;
+          this.cdr.markForCheck()
         }, 2000);
         return;
       }
-      if (this.selectedMedium.mediumType == 'Email') {
+      if (this.selectedMedium!.mediumType == 'Email') {
         if (this.mediumForm.get('email')?.invalid) {
           this.toastVisibility = true;
           setTimeout(() => {
-            this.toastVisibility = false
+            this.toastVisibility = false;
+            this.cdr.markForCheck()
           }, 2000);
           return;
         }
@@ -525,15 +543,16 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
             emailAddress: this.mediumForm.value.email
           }
         }
-      } else if (this.selectedMedium.mediumType == 'PostalAddress') {
-        let fieldsToCheck = ['country', 'city', 'stateOrProvince', 'street'];
+      } else if (this.selectedMedium!.mediumType == 'PostalAddress') {
+        const fieldsToCheck = ['country', 'city', 'stateOrProvince', 'street'];
 
         fieldsToCheck.forEach(fieldName => {
           const control = this.mediumForm.get(fieldName);
           if (control?.invalid) {
             this.toastVisibility = true;
             setTimeout(() => {
-              this.toastVisibility = false
+              this.toastVisibility = false;
+              this.cdr.markForCheck()
             }, 2000);
             return;
           }
@@ -559,7 +578,8 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
               this.mediumForm.controls['telephoneNumber'].setErrors({ 'invalidPhoneNumber': true });
               this.toastVisibility = true;
               setTimeout(() => {
-                this.toastVisibility = false
+                this.toastVisibility = false;
+                this.cdr.markForCheck()
               }, 2000);
               return;
             } else {
@@ -568,11 +588,12 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
             }
           }
         }
-        catch (error) {
+        catch {
           this.mediumForm.controls['telephoneNumber'].setErrors({ 'invalidPhoneNumber': true });
           this.toastVisibility = true;
           setTimeout(() => {
-            this.toastVisibility = false
+            this.toastVisibility = false;
+            this.cdr.markForCheck()
           }, 2000);
           return;
         }
@@ -592,7 +613,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
     }
   }
 
-  showEdit(medium: any) {
+  showEdit(medium: ContactMediumRow) {
     this.selectedMedium = medium;
     this.mediumForm.controls['contactTitle'].setValue(this.getMediumContactType(this.selectedMedium));
     if (this.selectedMedium.mediumType == 'Email') {
@@ -721,110 +742,14 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
 
 
 
-  public dropped(files: NgxFileDropEntry[], sel: any) {
-    this.files = files;
-    for (const droppedFile of files) {
-
-      // Is it a file?
-      if (droppedFile.fileEntry.isFile) {
-        const fileEntry = droppedFile.fileEntry as FileSystemFileEntry;
-        fileEntry.file((file: File) => {
-
-          if (file) {
-            const reader = new FileReader();
-            reader.onload = (e: any) => {
-              const base64String: string = e.target.result.split(',')[1];
-              let fileBody = {
-                content: {
-                  name: 'orglogo' + file.name,
-                  data: base64String
-                },
-                contentType: file.type,
-                isPublic: true
-              }
-              if (!this.isValidFilename(fileBody.content.name)) {
-                this.errorMessage = 'File names can only include alphabetical characters (A-Z, a-z) and a limited set of symbols, such as underscores (_), hyphens (-), and periods (.)';
-                console.error('There was an error while uploading file!');
-                this.showError = true;
-                setTimeout(() => {
-                  this.showError = false;
-                }, 3000);
-                return;
-              }
-              //IF FILES ARE HIGHER THAN 3MB THROW AN ERROR
-              if (file.size > this.MAX_FILE_SIZE) {
-                this.errorMessage = 'File size must be under 3MB.';
-                console.error('There was an error while uploading file!');
-                this.showError = true;
-                setTimeout(() => {
-                  this.showError = false;
-                }, 3000);
-                return;
-              }
-              this.attachmentService.uploadFile(fileBody).subscribe({
-                next: data => {
-                  if (sel == 'img') {
-                    if (file.type.startsWith("image")) {
-                      this.showImgPreview = true;
-                      this.imgPreview = data.content;
-                    } else {
-                      this.errorMessage = 'File must have a valid image format!';
-                      this.showError = true;
-                      setTimeout(() => {
-                        this.showError = false;
-                      }, 3000);
-                    }
-                  }
-                  this.cdr.detectChanges();
-                },
-                error: error => {
-                  console.error('There was an error while uploading!', error);
-                  if (error.error.error) {
-                    this.errorMessage = 'Error: ' + error.error.error;
-                  } else {
-                    this.errorMessage = 'There was an error while uploading the file!';
-                  }
-                  if (error.status === 413) {
-                    this.errorMessage = 'File size too large! Must be under 3MB.';
-                  }
-                  this.showError = true;
-                  setTimeout(() => {
-                    this.showError = false;
-                  }, 3000);
-                }
-              });
-            };
-            reader.readAsDataURL(file);
-          }
-
-        });
-      } else {
-        // It was a directory (empty directories are added, otherwise only files)
-        const fileEntry = droppedFile.fileEntry as FileSystemDirectoryEntry;
-      }
-    }
-  }
-
-  isValidFilename(filename: string): boolean {
-    return this.filenameRegex.test(filename);
-  }
-
-  public fileOver(event: any) {
-  }
-
-  public fileLeave(event: any) {
+  /** The logo the organization already has, or the one given by its address, as the file field shows it. */
+  private logoFromUrl(url: string): UploadedAttachment {
+    return { name: decodeURIComponent(url.split('/').pop()?.split('?')[0] ?? url), url, attachmentType: 'image/*' };
   }
 
   saveImgFromURL() {
-    this.showImgPreview = true;
-    this.imgPreview = this.imgURL.nativeElement.value;
+    this.logo = this.logoFromUrl(this.imgURL.nativeElement.value);
     this.attImageName.reset();
-    this.cdr.detectChanges();
-  }
-
-  removeImg() {
-    this.showImgPreview = false;
-    this.imgPreview = '';
     this.cdr.detectChanges();
   }
 

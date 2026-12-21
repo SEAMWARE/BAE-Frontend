@@ -1,4 +1,3 @@
-import moment = require("moment")
 
 export const init_config = {
     'siop': {
@@ -21,11 +20,11 @@ export const init_config = {
     'searchEnabled': true,
     'analyticsEnabled': true,
     'analytics': 'https://analytics.dome-marketplace-sbx.org',
-    'analyticsDashboards': {
-        'businessInsightsNonLear': 'business-insights-non-lear',
-        'businessInsightsLear': 'business-insights-lear',
-        'usageMonitor': 'usage-monitor'
-    },
+    'analyticsDashboards': [
+        { 'label': 'Traffic Analysis', 'dashboardId': 'business-insights-non-lear', 'roles': ['seller'] },
+        { 'label': 'Financial Analysis', 'dashboardId': 'business-insights-lear', 'roles': ['orgAdmin'] },
+        { 'label': 'Usage Monitor', 'dashboardId': 'usage-monitor', 'roles': ['admin'] }
+    ],
     'analyticsSuperset': {
         'guestTokenPath': '/api/v1/dome/guest_token/'
     },
@@ -124,7 +123,7 @@ export const login_token = () => {
             "extra": ""
         },
         "username": "admin",
-        "expire": moment().unix() + 100,
+        "expire": Math.floor(Date.now() / 1000) + 100,
         "partyId": "urn:ngsi-ld:individual:b73dd8ce-b63f-4c5b-be07-ca7ea10ad78e",
         "accessToken": "f10d5c048d9eaf400f3a5d0702e19ebe11172338",
         "refreshToken": "a957fb1afc717c1f44fc6d4523482643019ce58b",
@@ -243,7 +242,11 @@ export const checkHeaderPreLogin = () => {
     })
     //cy.intercept('GET', '**/catalog/category/urn:ngsi-ld:category:*', category_dft).as('category');
     cy.intercept({method: 'GET', url: '**/catalog/catalog*'}, default_catalog).as('catalog')
+    // The default catalog is read by its id (/catalog/catalog/<id>): a `*` does not cross a slash, so it needs its own pattern
+    cy.intercept({method: 'GET', url: '**/catalog/catalog/**'}, default_catalog).as('catalogById')
     cy.intercept( {method: 'GET', url: '**/catalog/category*'}, category_dft).as('category')
+    // A category read by its id (/catalog/category/<id>) has one more segment, which `*` does not cross
+    cy.intercept( {method: 'GET', url: '**/catalog/category/*'}, category_dft).as('categoryById')
     // Verify mocks are called 1 time
     cy.visit('/', {onBeforeLoad(win) {
         win.localStorage.setItem('color-theme', 'dark');
@@ -320,7 +323,7 @@ export const loginAcc = () => {
         }
         ).as('login_token');
 
-    cy.visit('/dashboard?token=test', {onBeforeLoad(win) {
+    cy.visit('/?token=test', {onBeforeLoad(win) {
         win.localStorage.setItem('login_items', '{}');
         win.document.documentElement.classList.add('dark');
         }})
@@ -334,7 +337,7 @@ export const loginAcc = () => {
       expect(interception.response?.statusCode).to.eq(200)
       expect(interception.response?.body).to.have.property('accessToken')
     })
-    cy.location('pathname').should('eq', '/dashboard')
+    cy.location('pathname').should('eq', '/')
     cy.location('search').should('eq', '')
     cy.window().should((win) => {
       const session = JSON.parse(win.localStorage.getItem('login_items') || '{}')

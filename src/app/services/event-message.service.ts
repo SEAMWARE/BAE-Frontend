@@ -6,7 +6,7 @@ import { cartProduct, Category, FormChangeState, PricePlanChangeState } from "..
 export interface EventMessage {
   type: 'AddedFilter' | 'RemovedFilter' | 'AddedCartItem' | 'RemovedCartItem' | 'ToggleCartDrawer' | 'LoginProcess' | 'BillAccChanged' |
   'SellerProductSpec' |
-  'CategoryAdded' | 'ChangedSession' | 'CloseCartCard' |
+  'CategoryAdded' | 'ChangedSession' | 'OrganizationProfileUpdated' | 'CloseCartCard' |
   'SavePricePlan' | 'UpdatePricePlan' |
   'SubformChange' | 'CloseFeedback' | 'UpdateOffer' | 'CloseQuoteRequest' | 'FiltersCommitted';
   text?: string,
@@ -62,19 +62,24 @@ export class EventMessageService {
     this.eventMessageSubject.next({ type: 'CategoryAdded', value: cat });
   }
 
-  emitChangedSession(session: any) {
+  emitChangedSession(session: LoginInfo) {
     this.eventMessageSubject.next({ type: 'ChangedSession', value: session });
+  }
+
+  /** An organization's profile was changed outside the profile page (e.g. by the incomplete-profile notice). */
+  emitOrganizationProfileUpdated(partyId: string): void {
+    this.eventMessageSubject.next({ type: 'OrganizationProfileUpdated', value: { partyId } });
   }
 
   emitCloseCartCard(val: cartProduct | undefined) {
     this.eventMessageSubject.next({ type: 'CloseCartCard', value: val })
   }
 
-  emitSavePricePlan(pricePlan: any) {
+  emitSavePricePlan(pricePlan: object) {
     this.eventMessageSubject.next({ type: 'SavePricePlan', value: pricePlan })
   }
 
-  emitUpdatePricePlan(pricePlan: any) {
+  emitUpdatePricePlan(pricePlan: object) {
     this.eventMessageSubject.next({ type: 'UpdatePricePlan', value: pricePlan })
   }
 
