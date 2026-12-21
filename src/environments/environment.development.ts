@@ -113,6 +113,8 @@ export const environment = {
   CERTIFIER_ROLE: 'certifier',
   LEAR_URL: '',
   LAUNCH_VALIDATION_ENABLED: false,
+  SOVEREIGNTY_ASSESSMENT_ENABLED: false,
+  SOVEREIGNTY_FRAMEWORK_URL: 'https://commission.europa.eu/document/09579818-64a6-4dd5-9577-446ab6219113_en',
   TENDER_DEV_BUTTONS_OPEN_CLOSE_ENABLED: true,
   DSP_ENABLED: true,
   DATASETS_ENABLED: false,

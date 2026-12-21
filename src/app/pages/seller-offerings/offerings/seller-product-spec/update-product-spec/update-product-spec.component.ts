@@ -112,7 +112,7 @@ import { IconComponent } from 'src/app/shared/icon/icon.component';
     templateUrl: './update-product-spec.component.html',
     styleUrl: './update-product-spec.component.css',
     providers: [DatePipe],
-    imports: [IconComponent, ButtonComponent, BadgeComponent, NotFoundStateComponent, StepperComponent, StepperStepDirective, DynamicFormComponent, FormsModule, ReactiveFormsModule, AttachmentUploadComponent, MarkdownTextareaComponent, TableInputComponent, DatasetFilePanelComponent, CredentialsConfigSectionComponent, DatasetUploadProgressComponent, ApiSourceComponent, PaginatedTableComponent_1, CharacteristicsStepComponent, ServiceSpecsPickerComponent, AlertComponent, LoadingSpinnerComponent, BlueprintProductFormComponent, NgClass, ModalComponent, ResourceSpecFormComponent, UnsavedChangesModalComponent_1, ConfirmModalComponent, RequestValidationModalComponent, TranslatePipe, RevealComponent]
+    imports: [IconComponent, ButtonComponent, BadgeComponent, NotFoundStateComponent, StepperComponent, StepperStepDirective, DynamicFormComponent, FormsModule, ReactiveFormsModule, AttachmentUploadComponent, MarkdownTextareaComponent, TableInputComponent, DatasetFilePanelComponent, CredentialsConfigSectionComponent, DatasetUploadProgressComponent, ApiSourceComponent, PaginatedTableComponent_1, CharacteristicsStepComponent, ServiceSpecsPickerComponent, AlertComponent, LoadingSpinnerComponent, BlueprintProductFormComponent, NgClass, ModalComponent, ResourceSpecFormComponent, UnsavedChangesModalComponent_1, ConfirmModalComponent, RequestValidationModalComponent, TranslatePipe, RevealComponent, DatePipe]
 })
 export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, LeaveConfirmable {
   private api = inject(ApiServiceService);
@@ -572,6 +572,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     const id = this.route.snapshot.paramMap.get('id')!;
     try {
       this.prod = await this.prodSpecService.getResSpecById(id);
+      void this.loadValidationStatus();
       this.populateProductInfo();
       if (this.apiMode) await this.loadApi();
       if (this.datasetMode) {
@@ -1110,6 +1111,30 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   private applyComplianceDataFromVcToken(vcToken: unknown) {
     this.complianceLevel = extractComplianceLevelFromVcToken(vcToken);
+  }
+
+  /** A compliance validation of this product is in progress: its request can not be repeated until it ends. */
+  validationInProgress = false;
+  validationRequestedAt: string | null = null;
+
+  private async loadValidationStatus(): Promise<void> {
+    const id = this.prod?.id;
+    if (!id) return;
+    try {
+      const status = await lastValueFrom(this.prodSpecService.getComplianceValidationStatus(id));
+      if (this.prod?.id !== id) return;
+      this.validationInProgress = !!status?.inProgress;
+      this.validationRequestedAt = status?.requestedAt ?? null;
+    } catch {
+      // The status is only informative: the proxy refuses a repeated request anyway
+    }
+    this.cdr.markForCheck();
+  }
+
+  onValidationRequested(requestedAt: string | null) {
+    this.validationInProgress = true;
+    this.validationRequestedAt = requestedAt;
+    this.cdr.markForCheck();
   }
 
   openRequestValidationModal() {

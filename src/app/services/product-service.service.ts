@@ -1,3 +1,4 @@
+import type { OfferingLaunchValidation } from '../models/offering-launch-validation';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, lastValueFrom, Observable, of } from 'rxjs';
@@ -404,9 +405,9 @@ export class ApiServiceService {
     });
   }
 
-  checkOfferingLaunch(id: string): Promise<{ canBeLaunched: boolean }> {
+  checkOfferingLaunch(id: string): Promise<OfferingLaunchValidation> {
     const url = `${ApiServiceService.BASE_URL}/offering/${id}/launch`;
-    return lastValueFrom(this.http.get<{ canBeLaunched: boolean }>(url));
+    return lastValueFrom(this.http.get<OfferingLaunchValidation>(url));
   }
 
   getProductPrice(id: string) {

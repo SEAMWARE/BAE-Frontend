@@ -35,6 +35,7 @@ export interface RuntimeConfig {
   googleTagManagerId?: string;
   theme?: string;
   learUrl?: string;
+  sovereigntyFrameworkUrl?: string;
   dspContractDefinitionSchema?: string;
   dspSchema?: string;
   blueprintSchema?: string;
@@ -84,6 +85,7 @@ export class AppInitService {
           environment.googleTagManagerId = config.googleTagManagerId ?? '';
           environment.providerThemeName = config.theme ?? 'default';
           environment.LEAR_URL = config.learUrl ?? '';
+          environment.SOVEREIGNTY_FRAMEWORK_URL = config.sovereigntyFrameworkUrl || environment.SOVEREIGNTY_FRAMEWORK_URL;
           environment.DSP_CONTRACT_DEFINITION_SCHEMA = config.dspContractDefinitionSchema || environment.DSP_CONTRACT_DEFINITION_SCHEMA
           environment.DSP_SCHEMA = config.dspSchema || environment.DSP_SCHEMA
           environment.BLUEPRINT_SCHEMA = config.blueprintSchema ?? environment.BLUEPRINT_SCHEMA

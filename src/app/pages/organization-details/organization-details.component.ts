@@ -97,6 +97,9 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
   phone = '';
   address = '';
   servicesCount = 0;
+  /** The sovereignty assessment the organization chose to show (only with the feature on). */
+  sovereigntyScore = '';
+  sovereigntySeal = '';
   protected readonly iconForCategory = iconForCategory;
 
   serviceSearch = new FormControl();
@@ -218,6 +221,8 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
     this.phone = '';
     this.address = '';
     this.servicesCount = 0;
+    this.sovereigntyScore = '';
+    this.sovereigntySeal = '';
     this.services = [];
     this.serviceTotal = 0;
     this.offerTab = 'public';
@@ -308,6 +313,11 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
         }
         if (item.name == 'description') {
           this.description = item.value as string
+        }
+        const assessment = item.value as { score?: string; seal?: string; public?: boolean } | undefined;
+        if (environment.SOVEREIGNTY_ASSESSMENT_ENABLED === true && item.name == 'sovereigntyAssessment' && assessment?.score && assessment.public !== false) {
+          this.sovereigntyScore = assessment.score;
+          this.sovereigntySeal = assessment.seal ?? '';
         }
       }
       if (!this.logo) {

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { BillingInfoComponent } from './profile-sections/billing-info/billing-info.component';
 import { ProfileGeneralComponent } from './profile-sections/profile-general/profile-general.component';
 import { ProviderRevenueSharingComponent } from './profile-sections/provider-revenue-sharing/provider-revenue-sharing.component';
+import { SovereigntyInfoComponent } from './profile-sections/sovereignty-info/sovereignty-info.component';
 import { UserProfilePaths } from './user-profile.paths';
 
 const { segments } = UserProfilePaths;
@@ -11,4 +12,5 @@ export const userProfileRoutes: Routes = [
   { path: segments.general, component: ProfileGeneralComponent },
   { path: segments.billing, component: BillingInfoComponent },
   { path: segments.revenue, component: ProviderRevenueSharingComponent },
+  { path: segments.sovereignty, component: SovereigntyInfoComponent },
 ];

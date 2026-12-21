@@ -54,14 +54,17 @@
       <h3 class="text-xl font-bold text-content">{{ 'PROFILE._contact_info'
         |
         translate }}</h3>
-      @if (!isReadOnly && contactmediums.length > 0) {
+      @if (!isReadOnly && shownContactMediums.length > 0) {
       <app-button type="button" (click)="openAddMedium()" suffixIcon="plus">
         {{ 'PROFILE._add_new_contact' | translate }}
       </app-button>
       }
     </div>
+    @if (!isReadOnly && emailContactMissing) {
+    <app-alert variant="warning" size="sm" data-cy="orgEmailRequired">{{ 'PROFILE._email_contact_required' | translate }}</app-alert>
+    }
     <div>
-      @if (contactmediums.length === 0) {
+      @if (shownContactMediums.length === 0) {
       <div
         class="rounded-2xl border border-dashed border-line-input flex flex-col items-center justify-center px-6 py-12 text-center">
         <div
@@ -83,14 +86,14 @@
         }
       </div>
       } @else {
-      <app-table-input [columns]="contactMediumColumns" [items]="contactmediums" [selectable]="false" />
+      <app-table-input [columns]="contactMediumColumns" [items]="shownContactMediums" [selectable]="false" />
       }
     </div>
   </app-card>
 
   @if(!isReadOnly){
   <div class="flex justify-end">
-    <app-button data-cy="orgUpdate" type="button" [disabled]="!profileForm.valid" (click)="updateProfile()">
+    <app-button data-cy="orgUpdate" type="button" [disabled]="!canUpdateProfile" (click)="updateProfile()">
       {{ 'PROFILE._update' | translate }}
     </app-button>
   </div>

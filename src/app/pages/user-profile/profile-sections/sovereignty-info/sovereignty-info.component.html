@@ -1,0 +1,106 @@
+<div class="flex flex-col gap-6" data-cy="sovereigntyAssessment">
+  <div>
+    <h2 class="text-2xl font-bold text-content">{{ 'PROFILE._sovereignty_assessment' | translate }}</h2>
+    <p class="mt-1 text-sm text-content-muted">{{ 'PROFILE._sovereignty_desc' | translate }}</p>
+  </div>
+
+  <app-card>
+    <div appCardHeader class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <h3 class="text-xl font-bold text-content">{{ 'PROFILE._assessment_score' | translate }}</h3>
+      <label class="flex items-center gap-2 text-sm" [class.text-content]="hasAssessment && !isReadOnly" [class.text-content-muted]="!hasAssessment || isReadOnly">
+        <input type="checkbox" role="switch" data-cy="sovereigntyPublicToggle" class="size-4 accent-primary-100"
+          [checked]="stored?.public !== false && hasAssessment" [disabled]="!hasAssessment || isReadOnly || saving" (change)="togglePublic()" />
+        {{ 'PROFILE._show_assessment_public' | translate }}
+      </label>
+    </div>
+
+    <div class="flex flex-col overflow-hidden rounded-xl border border-line xl:flex-row" data-cy="sovereigntyScoreCard">
+      <div class="flex flex-1 flex-col justify-center gap-3 p-6">
+        <h4 class="text-base font-semibold text-content">{{ 'PROFILE._breakdown_by_objective' | translate }}</h4>
+        <dl class="flex flex-col gap-1">
+          @for (objective of objectives; track objective.code) {
+          <div class="flex items-center gap-4 text-sm text-content" data-cy="sovereigntyObjective">
+            <dt class="min-w-0 flex-1">{{ objective.code }} {{ objective.label | translate }}</dt>
+            <dd class="w-16 shrink-0 font-semibold">{{ objective.score ?? '-' }}</dd>
+          </div>
+          }
+        </dl>
+      </div>
+      <div class="flex flex-col items-center justify-center gap-6 bg-surface-muted px-6 py-8 xl:w-96">
+        <app-icon name="shield-check" class="size-10 text-content-muted" />
+        <div class="text-center text-content">
+          <p class="text-xl font-bold">{{ 'PROFILE._sovereignty_score' | translate }}</p>
+          <p data-cy="sovereigntyScore" class="text-3xl font-bold" [class.text-success]="hasAssessment">{{ stored?.score ?? '-' }}</p>
+        </div>
+        <div class="text-center text-content">
+          <p class="text-xl font-bold">{{ 'PROFILE._overall_seal' | translate }}</p>
+          <p data-cy="sovereigntySeal" class="text-3xl font-bold" [class.text-success]="hasAssessment">{{ stored?.seal ?? '-' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h4 class="text-base font-bold text-content">{{ 'PROFILE._upload_assessment_title' | translate }}</h4>
+        <p class="text-sm text-content-muted">{{ 'PROFILE._upload_assessment_desc' | translate }}</p>
+      </div>
+      <app-button dataCy="sovereigntyUpload" type="button" prefixIcon="upload" [disabled]="isReadOnly" (click)="openImport()">
+        {{ 'PROFILE._upload_assessment' | translate }}
+      </app-button>
+    </div>
+
+    <section class="mt-6 flex flex-col gap-4 rounded-xl bg-surface-muted px-6 py-4 md:flex-row md:items-center md:gap-8" data-cy="sovereigntyRetake">
+      <div class="flex min-w-0 flex-1 flex-col gap-2 text-content">
+        <h4 class="text-lg font-bold">{{ 'PROFILE._retake_assessment_title' | translate }}</h4>
+        <p class="text-sm">{{ 'PROFILE._retake_assessment_desc_1' | translate }} <strong>{{ 'PROFILE._upload_assessment' | translate }}</strong> {{ 'PROFILE._retake_assessment_desc_2' | translate }}</p>
+        <p class="text-sm">{{ 'PROFILE._retake_assessment_note' | translate }}</p>
+      </div>
+      <a [attr.href]="frameworkUrl || null" target="_blank" rel="noopener noreferrer" data-cy="sovereigntyFrameworkLink"
+        [attr.aria-disabled]="!frameworkUrl" [class.pointer-events-none]="!frameworkUrl" [class.opacity-50]="!frameworkUrl"
+        class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg px-4 py-2 text-sm font-semibold text-primary-100 hover:underline md:self-auto">
+        {{ 'PROFILE._go_to_eu_framework' | translate }}
+        <app-icon name="external-link" class="size-5" />
+      </a>
+    </section>
+  </app-card>
+</div>
+
+<app-modal data-cy="sovereigntyImportModal" [visible]="showImportModal" width="max-w-2xl" (closed)="closeImport()">
+  <div appCardHeader class="flex items-center justify-between">
+    <h3 class="text-xl font-bold text-content">{{ 'PROFILE._import_assessment_title' | translate }}</h3>
+    <app-button type="button" variant="ghost" size="sm" prefixIcon="x" data-cy="sovereigntyImportClose" (click)="closeImport()" />
+  </div>
+  <p class="mb-4 text-sm text-content-muted md:whitespace-pre-line">{{ 'PROFILE._import_assessment_desc' | translate }}</p>
+  <p class="mb-2 text-sm font-semibold text-content">{{ 'PROFILE._assessment_report' | translate }}</p>
+  <div data-cy="sovereigntyImportDropzone"
+    class="flex min-h-48 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-primary-100 p-6 text-center transition-colors"
+    [class.bg-surface-muted]="reportDragOver" (dragover)="onDragOver($event)" (dragleave)="reportDragOver = false" (drop)="onDrop($event)">
+    <app-icon name="upload" class="size-10 text-primary-100" />
+    @if (reportFile) {
+    <p data-cy="sovereigntyImportFileName" class="max-w-full truncate text-sm font-semibold text-primary-100">{{ reportFile.name }}</p>
+    <p class="flex items-center gap-2 text-sm text-content">
+      <label class="cursor-pointer underline underline-offset-2 hover:text-primary-100">{{ 'PROFILE._replace' | translate }}
+        <input type="file" accept=".txt,text/plain" class="sr-only" (change)="onFileInput($event)" /></label>
+      <span aria-hidden="true">·</span>
+      <button type="button" data-cy="sovereigntyImportRemove" class="underline underline-offset-2 hover:text-primary-100" (click)="removeFile()">{{ 'PROFILE._remove_file' | translate }}</button>
+    </p>
+    } @else {
+    <p class="text-sm font-semibold text-primary-100">{{ 'PROFILE._upload_assessment_report' | translate }}</p>
+    <p class="text-sm text-content">{{ 'PROFILE._drag_drop_txt' | translate }}
+      <label data-cy="sovereigntyImportBrowse" class="cursor-pointer underline underline-offset-2 hover:text-primary-100">{{ 'PROFILE._browse_files' | translate }}
+        <input type="file" accept=".txt,text/plain" class="sr-only" (change)="onFileInput($event)" /></label>
+    </p>
+    }
+    @if (reportError) {
+    <p role="alert" data-cy="sovereigntyImportError" class="text-sm text-danger">{{ reportError | translate }}</p>
+    } @else {
+    <p class="text-sm text-content-muted">{{ 'PROFILE._accepted_format_txt' | translate }}</p>
+    }
+  </div>
+  <div appCardFooter class="flex justify-end gap-3">
+    <app-button type="button" variant="ghost" data-cy="sovereigntyImportCancel" (click)="closeImport()">{{ 'PROFILE._cancel_import' | translate }}</app-button>
+    <app-button type="button" dataCy="sovereigntyImportSubmit" [disabled]="!pendingAssessment || saving" (click)="importResults()">
+      {{ 'PROFILE._import_results' | translate }}
+    </app-button>
+  </div>
+</app-modal>

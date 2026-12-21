@@ -51,19 +51,22 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
   @Input() free = false;
   @Output() formChange = new EventEmitter<FormChangeState>();
 
-  procurementModes = [{
+  private readonly manualMode = {
     id: 'manual',
     name: 'Manual',
     labelKey: 'FORMS.PROCUREMENT_MODE._manual'
+  };
+
+  /** Listed from the most automated to the least; Manual stays the default and the fallback. */
+  procurementModes = [{
+    id: 'automatic',
+    name: 'Automatic',
+    labelKey: 'FORMS.PROCUREMENT_MODE._automatic'
   }, {
     id: 'payment-automatic',
     name: 'Payment Automatic - Procurement Manual',
     labelKey: 'FORMS.PROCUREMENT_MODE._payment_automatic'
-  }, {
-    id: 'automatic',
-    name: 'Automatic',
-    labelKey: 'FORMS.PROCUREMENT_MODE._automatic'
-  }];
+  }, this.manualMode];
 
   procurementMode = 'manual';
   showProcurementDropdown = false;
@@ -239,7 +242,7 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
 
   /** The mode the id of which is chosen; the first when none is. */
   get selectedProcurementMode() {
-    return this.procurementModes.find(mode => mode.id === this.procurementMode) ?? this.procurementModes[0];
+    return this.procurementModes.find(mode => mode.id === this.procurementMode) ?? this.manualMode;
   }
 
   private upsertControl(name: string, value: unknown, validators: ValidatorFn[] = []): void {
@@ -264,7 +267,7 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
     this.formGroup.patchValue({ mode: id });
 
     const settledId = this.formGroup.get('mode')?.value ?? 'manual';
-    const pm = this.procurementModes.find(mode => mode.id === settledId) || this.procurementModes[0];
+    const pm = this.procurementModes.find(mode => mode.id === settledId) || this.manualMode;
 
     this.procurementMode = pm.id;
     this.hasBeenModified = true;
@@ -314,7 +317,7 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
 
     this.clearProcurementModeError();
 
-    const mode = this.procurementModes.find(m => m.id === modeId) || this.procurementModes[0];
+    const mode = this.procurementModes.find(m => m.id === modeId) || this.manualMode;
     this.procurementMode = mode.id;
   }
 

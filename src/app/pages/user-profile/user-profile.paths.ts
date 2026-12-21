@@ -10,6 +10,7 @@ const segments = {
   general: 'general',
   billing: 'billing',
   revenue: 'revenue',
+  sovereignty: 'sovereignty',
 } as const;
 
 export const UserProfilePaths = {
@@ -19,4 +20,5 @@ export const UserProfilePaths = {
   general: () => `${root}/${segments.general}`,
   billing: () => `${root}/${segments.billing}`,
   revenue: () => `${root}/${segments.revenue}`,
+  sovereignty: () => `${root}/${segments.sovereignty}`,
 } as const;

@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ChangeDetectorRef, inject } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LoginInfo } from 'src/app/models/interfaces';
 import { TableColumn } from 'src/app/models/table-column.model';
 import type { ProductSpecification, ProductSpecificationCharacteristic } from 'src/app/models/tmf/product-catalog';
@@ -52,6 +52,7 @@ export class RequestValidationModalComponent implements OnChanges {
   private accountService = inject(AccountServiceService);
   private prodSpecService = inject(ProductSpecServiceService);
   private cdr = inject(ChangeDetectorRef);
+  private translate = inject(TranslateService);
 
   @Input() showModal = false;
   @Input() productSpec: ProductSpecification | null | undefined;
@@ -63,6 +64,8 @@ export class RequestValidationModalComponent implements OnChanges {
   organizationInfo: OrganizationInfo = this.getEmptyOrganizationInfo();
 
   @Output() closeModal = new EventEmitter<void>();
+  /** A validation is now in progress: when it was requested, or null if unknown (it was already requested elsewhere). */
+  @Output() validationRequested = new EventEmitter<string | null>();
 
   /** Shared by both tables: a missing value reads "Not provided" in red instead of an empty cell. */
   private static readonly MISSING_CELL = 'font-medium text-danger';
@@ -179,13 +182,20 @@ export class RequestValidationModalComponent implements OnChanges {
     this.prodSpecService.requestComplianceCertificate(this.buildRequestPayload(this.productSpec)).subscribe({
       next: () => {
         this.requestValidationLoading = false;
+        this.validationRequested.emit(new Date().toISOString());
         this.closeModal.emit();
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('There was an error while requesting validation!', error);
         this.requestValidationLoading = false;
-        this.requestValidationError = this.extractErrorMessage(error);
+        if (error?.status === 409) {
+          // Already requested, from another tab or by a colleague
+          this.requestValidationError = this.translate.instant('REQUEST_VALIDATION._already_requested');
+          this.validationRequested.emit(null);
+        } else {
+          this.requestValidationError = this.extractErrorMessage(error);
+        }
         this.cdr.markForCheck();
       }
     });

@@ -6,6 +6,12 @@ import { applySort, PageRequest, PageResult } from '../models/pagination.model';
 import type { ProductSpecification, ProductSpecification_Create, ProductSpecification_Update } from 'src/app/models/tmf/product-catalog';
 import { LocalStorageService } from "./local-storage.service";
 
+export interface ComplianceValidationStatus {
+  specId: string;
+  inProgress: boolean;
+  requestedAt?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -105,6 +111,12 @@ export class ProductSpecServiceService {
   deleteProdSpec(id: string) {
     const url = `${ProductSpecServiceService.BASE_URL}${ProductSpecServiceService.API_PRODUCT_CATALOG}${ProductSpecServiceService.API_PRODUCT_SPEC}/${id}`;
     return this.http.delete<unknown>(url);
+  }
+
+  /** Whether a compliance validation requested by the current organization is still in progress for this product specification. */
+  getComplianceValidationStatus(specId: string) {
+    const url = `${ProductSpecServiceService.BASE_URL}/compliance/certificate/${encodeURIComponent(specId)}`;
+    return this.http.get<ComplianceValidationStatus>(url);
   }
 
   requestComplianceCertificate(productSpecification: ProductSpecification) {

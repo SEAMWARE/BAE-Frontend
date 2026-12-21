@@ -5,6 +5,7 @@ import { ApiServiceService } from 'src/app/services/product-service.service';
 import { ProductSpecServiceService } from 'src/app/services/product-spec-service.service';
 import { ResourceSpecServiceService, ResourceSpecType } from 'src/app/services/resource-spec-service.service';
 import { ServiceSpecServiceService } from 'src/app/services/service-spec-service.service';
+import { groupLaunchErrors, LaunchErrorGroup } from 'src/app/models/offering-launch-validation';
 import { environment } from 'src/environments/environment';
 import type { ProductOffering, ProductSpecification, ResourceSpecificationRef, ServiceSpecificationRef } from 'src/app/models/tmf/product-catalog';
 
@@ -26,6 +27,19 @@ export class OfferLifecycleService {
       return (await this.api.checkOfferingLaunch(offerId)).canBeLaunched;
     } catch {
       return false;
+    }
+  }
+
+  /** What the proxy says is still missing to launch this draft, grouped by section (empty when it can be launched).
+   * A failed check is reported as its own reason, not as a missing requirement. */
+  async launchErrorGroups(offerId: string): Promise<LaunchErrorGroup[]> {
+    try {
+      const result = await this.api.checkOfferingLaunch(offerId);
+      const errors = Array.isArray(result?.errors) ? result.errors : [];
+      if (errors.length === 0 && result?.canBeLaunched !== true) return groupLaunchErrors(['launchValidationUnavailable']);
+      return groupLaunchErrors(errors);
+    } catch {
+      return groupLaunchErrors(['launchValidationUnavailable']);
     }
   }
 

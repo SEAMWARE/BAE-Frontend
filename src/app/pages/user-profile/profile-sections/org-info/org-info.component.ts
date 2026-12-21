@@ -1,3 +1,6 @@
+import { ThemeService } from 'src/app/services/theme.service';
+import type { OrganizationProfileRules } from 'src/app/themes/theme.interfaces';
+import { AlertComponent } from 'src/app/shared/alert/alert.component';
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { AbstractControl, FormControl, ValidatorFn, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { parsePhoneNumber } from 'libphonenumber-js/max';
@@ -34,7 +37,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     templateUrl: './org-info.component.html',
     styleUrl: './org-info.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LoadingSpinnerComponent, ContentCardComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, HelpIconComponent, AttachmentUploadComponent, NgClass, ButtonComponent, TableInputComponent, ModalComponent, TranslatePipe]
+    imports: [LoadingSpinnerComponent, ContentCardComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, HelpIconComponent, AttachmentUploadComponent, NgClass, ButtonComponent, TableInputComponent, ModalComponent, TranslatePipe, AlertComponent]
 })
 export class OrgInfoComponent implements OnInit, OnDestroy {
   private localStorage = inject(LocalStorageService);
@@ -44,6 +47,11 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
   private eventMessage = inject(EventMessageService);
   private attachmentService = inject(AttachmentServiceService);
   private notificationService = inject(NotificationService);
+  private themeService = inject(ThemeService);
+  /** What the theme asks of the organization form, if anything (see OrganizationProfileRules). */
+  private readonly rules: OrganizationProfileRules = this.themeService.currentTheme?.profile?.organization ?? {};
+  /** Country saved in the organization: with the rule of the theme it can't change once saved. */
+  private savedCountry = '';
 
 
   readonly isDataspaceEnabled: boolean = environment.DATA_SPACE_ENABLED;
@@ -62,7 +70,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
 
   private readonly mediumTypeOptions: SelectOption[] = [
     { value: 'email', label: 'Email' },
-    { value: 'address', label: 'Postal Address' },
+    ...(this.rules.inlineAddress ? [] : [{ value: 'address', label: 'Postal Address' }]),
     { value: 'phone', label: 'Phone Number' },
   ];
 
@@ -161,13 +169,14 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
 
   private buildOrgFields(): FormField[] {
     return [
-      { type: 'string', name: 'name', label: 'PROFILE._name', required: true, readonly: this.isReadOnly, placeholder: 'PROFILE._org_name_placeholder' },
-      { type: 'string', name: 'website', label: 'PROFILE._website', readonly: this.isReadOnly, placeholder: 'PROFILE._website_placeholder' },
+      { type: 'string', name: 'name', label: 'PROFILE._name', required: true, readonly: this.isReadOnly || (!!this.rules.lockNameAndCountryOnceSet && !!this.profile?.tradingName), placeholder: 'PROFILE._org_name_placeholder' },
+      { type: 'string', name: 'website', label: 'PROFILE._website', required: !!this.rules.requireWebsite, validators: this.rules.requireWebsite ? [Validators.pattern(/\S/)] : [], readonly: this.isReadOnly, placeholder: 'PROFILE._website_placeholder' },
       {
-        type: 'select', name: 'country', label: 'PROFILE._country', required: true, readonly: this.isReadOnly,
+        type: 'select', name: 'country', label: 'PROFILE._country', required: true, readonly: this.isReadOnly || (!!this.rules.lockNameAndCountryOnceSet && !!this.savedCountry),
         dataCy: 'orgCountry', searchable: true, placeholder: 'PROFILE._country_placeholder',
         options: countries.map(country => ({ value: country.code, label: country.name })),
       },
+      ...(this.rules.inlineAddress ? this.addressFields : []),
       ...(this.isDataspaceEnabled ? [
         { type: 'string', name: 'contractManagementAddress', label: 'Contract Management Address', readonly: this.isReadOnly, colSpan: 2, placeholder: 'PROFILE._contract_mgmt_address_placeholder' },
         { type: 'string', name: 'contractManagementClientId', label: 'Contract Management Client ID', readonly: this.isReadOnly, colSpan: 1, placeholder: 'PROFILE._contract_mgmt_client_id_placeholder' },
@@ -178,6 +187,74 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
         colSpan: 2, placeholder: 'PROFILE._org_description_placeholder', rows: 8,
       },
     ];
+  }
+
+  /** The address of the organization, edited with its details when the theme asks for it; it is written back to its postal address contact. */
+  private get addressFields(): FormField[] {
+    const field = (name: string, label: string, maxLength: number, extra: Partial<FormField> = {}): FormField => (
+      { type: 'string', name, label, required: true, readonly: this.isReadOnly, validators: [Validators.maxLength(maxLength), Validators.pattern(/\S/)], dataCy: `org_${name}`, ...extra } as FormField
+    );
+    return [
+      field('addressCity', 'PROFILE._city', 250),
+      field('addressState', 'PROFILE._state', 250),
+      field('addressPostCode', 'PROFILE._post_code', 250),
+      field('addressStreet', 'PROFILE._street', 1000),
+    ];
+  }
+
+  /** The organization needs an email contact, when the theme asks for it. */
+  get emailContactMissing(): boolean {
+    return !!this.rules.requireEmailContact && !this.contactmediums.some(medium =>
+      medium.mediumType === 'Email' && String(medium.characteristic?.emailAddress ?? '').trim() !== '');
+  }
+
+  get canUpdateProfile(): boolean {
+    return this.profileForm.valid && !this.emailContactMissing;
+  }
+
+  /** The contacts shown in the table: the postal address is left out when it is edited with the details. */
+  get shownContactMediums(): ContactMediumRow[] {
+    if (!this.rules.inlineAddress) return this.contactmediums;
+    const key = this.contactmediums.map(medium => medium.id).join('|');
+    if (key !== this.shownMediumsKey) {
+      this.shownMediumsKey = key;
+      this.shownMediums = this.contactmediums.filter(medium => medium.mediumType !== 'PostalAddress');
+    }
+    return this.shownMediums;
+  }
+  private shownMediumsKey = '';
+  private shownMediums: ContactMediumRow[] = [];
+
+  private loadAddressFields(): void {
+    if (!this.rules.inlineAddress) return;
+    const address = this.contactmediums.find(medium => medium.mediumType === 'PostalAddress')?.characteristic;
+    this.profileForm.patchValue({
+      addressCity: address?.city ?? '',
+      addressState: address?.stateOrProvince ?? '',
+      addressPostCode: address?.postCode ?? '',
+      addressStreet: address?.street1 ?? '',
+    });
+  }
+
+  /** Writes the inline address back to the postal address contact, using the country of the organization. */
+  private syncAddressMedium(): void {
+    if (!this.rules.inlineAddress) return;
+    const value = this.profileForm.value;
+    const city = String(value.addressCity ?? '').trim();
+    const stateOrProvince = String(value.addressState ?? '').trim();
+    const postCode = String(value.addressPostCode ?? '').trim();
+    const street1 = String(value.addressStreet ?? '').trim();
+    const code = value.country ?? '';
+    const country = countries.find(item => item.code == code)?.name ?? code;
+    const existing = this.contactmediums.find(medium => medium.mediumType === 'PostalAddress');
+    if (existing) {
+      existing.characteristic = { ...existing.characteristic, city, stateOrProvince, postCode, street1, country };
+    } else if (city || stateOrProvince || postCode || street1) {
+      this.contactmediums.push({
+        id: crypto.randomUUID(), mediumType: 'PostalAddress', preferred: false,
+        characteristic: { contactType: 'PostalAddress', city, stateOrProvince, postCode, street1, country },
+      });
+    }
   }
 
   private buildContactMediumColumns(): TableColumn<ContactMediumRow>[] {
@@ -228,6 +305,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
         { details: error?.error?.error || error?.error?.message || error?.message });
       return;
     }
+    this.syncAddressMedium();
     const mediums = [];
     const chars = [];
     if (this.logo?.url) {
@@ -373,6 +451,7 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
         } else if (item.name == 'website') {
           this.profileForm.controls['website'].setValue(item.value);
         } else if (item.name == 'country') {
+          this.savedCountry = String(item.value ?? '');
           this.profileForm.controls['country'].setValue(item.value);
         } else if (item.name == 'contractManagement') {
           const contractManagement = (item.value ?? {}) as { address?: string; clientId?: string; scope?: unknown };
@@ -382,6 +461,9 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
         }
       }
     }
+    this.loadAddressFields();
+    // What the theme locks depends on what is saved
+    this.orgFields = this.buildOrgFields();
   }
 
   private parseContractManagementScopes(scopes: string | null | undefined): string[] {
