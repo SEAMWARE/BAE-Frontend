@@ -1,3 +1,4 @@
+import { OfferLaunchReasonsComponent } from 'src/app/shared/offer-launch-reasons/offer-launch-reasons.component';
 import { AlertComponent } from 'src/app/shared/alert/alert.component';
 import { characteristicsChanged } from 'src/app/shared/forms/spec-characteristics/spec-characteristics';
 import { SpecCharacteristicsComponent } from 'src/app/shared/forms/spec-characteristics/spec-characteristics.component';
@@ -85,6 +86,7 @@ import { addDuration, diffIn, DurationUnit } from 'src/app/shared/date-utils';
 @Component({
     selector: 'app-offer-form',
     imports: [
+        OfferLaunchReasonsComponent,
         AlertComponent,
         GeneralInfoComponent,
         TranslatePipe,
@@ -736,6 +738,7 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
   /** With launch validation on, what the proxy says about publishing this draft: `checking` until it answers.
    * The proxy enforces it anyway (403 on publish); asking first lets the button say so before it is pressed. */
   launchCheck: 'idle' | 'checking' | 'allowed' | 'blocked' = 'idle';
+  showLaunchReasons = false;
 
   /** The publish button is held back while the launch validation has not allowed it. */
   get publishBlocked(): boolean {
@@ -925,8 +928,8 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
         return this.productOfferForm.get('license')?.valid || false;
       case 'contractDefinition':
         return this.productOfferForm.get('edcContractDefinition')?.valid || false;
-      case 'price':
-        return true;
+      case 'price': // A new offer has to say how it is sold; an existing free one stays as it is
+        return this.formType === 'update' || !this.freeOffer;
       case 'procurement': // Procurement Mode
         return this.productOfferForm.get('procurementMode')?.valid || false;
       // case 'replication':

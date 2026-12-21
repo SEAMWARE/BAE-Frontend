@@ -563,12 +563,22 @@
             }
           </div>
           <app-button type="button" (click)="openRequestValidationModal(); $event.stopPropagation();"
-            [disabled]="!hasSelfAttestation() || hasUnsavedComplianceProfileChanges()" suffixIcon="check"
+            [disabled]="!hasSelfAttestation() || hasUnsavedComplianceProfileChanges() || validationInProgress" suffixIcon="check"
             class="shrink-0">
             {{ 'CREATE_PROD_SPEC._request_validation' | translate }}
           </app-button>
         </div>
 
+        @if (validationInProgress) {
+        <app-alert variant="info" size="sm" [bordered]="true" [showIcon]="false">
+          <strong>{{ 'CREATE_PROD_SPEC._validation_in_progress_title' | translate }}.</strong>
+          @if (validationRequestedAt) {
+          {{ 'CREATE_PROD_SPEC._validation_in_progress_desc_date' | translate: { date: (validationRequestedAt | date:'dd/MM/yyyy HH:mm') } }}
+          } @else {
+          {{ 'CREATE_PROD_SPEC._validation_in_progress_desc' | translate }}
+          }
+        </app-alert>
+        }
         @if (hasUnsavedComplianceProfileChanges()) {
         <app-alert variant="warning" size="sm" [bordered]="true" [showIcon]="false">{{
           'UPDATE_PROD_SPEC._request_validation_disabled' | translate }}</app-alert>
@@ -629,7 +639,7 @@
   (closed)="showPublishConfirm = false" />
 
 <request-validation-modal [showModal]="showRequestValidationModal" [productSpec]="prod" [selfAtt]="selfAtt"
-  [selectedISOS]="selectedISOS" [additionalISOS]="additionalISOS" (closeModal)="closeRequestValidationModal()">
+  [selectedISOS]="selectedISOS" [additionalISOS]="additionalISOS" (closeModal)="closeRequestValidationModal()" (validationRequested)="onValidationRequested($event)">
 </request-validation-modal>
 
 @if(itemModal.type){

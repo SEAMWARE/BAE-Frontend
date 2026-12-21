@@ -1,0 +1,32 @@
+<app-modal data-cy="offerLaunchReasons" [visible]="visible" width="max-w-lg" (closed)="closed.emit()">
+  <div appCardHeader class="flex items-center justify-between gap-3">
+    <h3 class="text-xl font-bold text-content">{{ 'OFFER_LAUNCH.title' | translate }}</h3>
+    <div class="flex items-center gap-1">
+      <app-button data-cy="refreshOfferLaunch" type="button" variant="ghost" size="sm" prefixIcon="refresh"
+        [disabled]="loading" [attr.aria-label]="'OFFER_LAUNCH.refresh' | translate" [attr.aria-busy]="loading" (click)="refresh()" />
+      <app-button type="button" variant="ghost" size="sm" prefixIcon="x" [attr.aria-label]="'COMMON._close' | translate" (click)="closed.emit()" />
+    </div>
+  </div>
+
+  <div [attr.aria-busy]="loading" class="divide-y divide-line">
+    @for (group of groups; track group.section) {
+    <details open class="py-2">
+      <summary class="cursor-pointer py-1 text-sm font-semibold text-content">
+        {{ 'OFFER_LAUNCH.sections.' + group.section | translate }} ({{ group.errors.length }})
+      </summary>
+      <ul class="space-y-2 pb-2 pt-1 pl-4">
+        @for (code of group.errors; track code) {
+        <li class="flex items-start gap-2 text-sm text-content-muted">
+          <app-icon name="circle-x" class="mt-0.5 size-4 shrink-0 text-danger" />
+          <span>{{ 'OFFER_LAUNCH.errors.' + code | translate }}</span>
+        </li>
+        }
+      </ul>
+    </details>
+    }
+  </div>
+
+  <div appCardFooter class="flex justify-end">
+    <app-button type="button" variant="secondary" (click)="closed.emit()">{{ 'COMMON._close' | translate }}</app-button>
+  </div>
+</app-modal>

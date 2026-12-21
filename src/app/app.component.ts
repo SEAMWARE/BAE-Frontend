@@ -11,7 +11,6 @@ import {environment} from "../environments/environment";
 import { filter } from 'rxjs';
 import { HeaderComponent } from './shared/header/header.component';
 import { NotificationComponent } from './shared/notification/notification.component';
-import { OrganizationProfileNoticeComponent } from './shared/organization-profile-notice/organization-profile-notice.component';
 import { FooterComponent } from './shared/footer/footer.component';
 import { ChatbotWidgetComponent } from './chatbot-widget/chatbot-widget.component';
 import { nowEpochSeconds } from 'src/app/shared/date-utils';
@@ -21,7 +20,7 @@ import { nowEpochSeconds } from 'src/app/shared/date-utils';
     selector: 'app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
-    imports: [HeaderComponent, NotificationComponent, OrganizationProfileNoticeComponent, RouterOutlet, FooterComponent, ChatbotWidgetComponent]
+    imports: [HeaderComponent, NotificationComponent, RouterOutlet, FooterComponent, ChatbotWidgetComponent]
 })
 export class AppComponent implements OnInit {
   private localeService = inject(LocaleService);

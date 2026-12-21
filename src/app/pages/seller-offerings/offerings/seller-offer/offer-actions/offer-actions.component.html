@@ -8,6 +8,11 @@
       {{ 'UPDATE_OFFER._publish' | translate }}
     </app-button>
   </span>
+  @if (launchCheck === 'blocked') {
+  <app-button variant="ghost" size="sm" dataCy="offerLaunchReasonsOpen" (click)="showLaunchReasons = true">
+    {{ 'OFFER_LAUNCH.viewReasons' | translate }}
+  </app-button>
+  }
   }
 
   @if (compact || isDraft || isPublished) {
@@ -28,6 +33,13 @@
         <app-icon name="rocket" />
         <span>{{ 'UPDATE_OFFER._publish' | translate }}</span>
       </button>
+      @if (launchCheck === 'blocked') {
+      <button type="button" role="menuitem" data-cy="offerLaunchReasonsMenuAction" (click)="menuOpen = false; showLaunchReasons = true"
+        class="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-content">
+        <app-icon name="info-circle" />
+        <span>{{ 'OFFER_LAUNCH.viewReasons' | translate }}</span>
+      </button>
+      }
       }
       <a role="menuitem" data-cy="editOfferAction" [routerLink]="editPath" target="_blank" rel="noopener" (click)="menuOpen = false"
         class="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-content">
@@ -63,4 +75,7 @@
   message="UPDATE_OFFER._publish_confirm_message" confirmLabel="UPDATE_OFFER._publish"
   cancelLabel="CONFIRM_MODAL._cancel" confirmVariant="primary" (resolved)="onPublishResolved($event)"
   (closed)="showPublishConfirm = false" />
+
+<app-offer-launch-reasons [visible]="showLaunchReasons" [offerId]="offer.id" (closed)="showLaunchReasons = false"
+  (allowed)="launchCheck = 'allowed'" />
 }

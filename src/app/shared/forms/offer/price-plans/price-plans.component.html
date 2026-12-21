@@ -1,14 +1,14 @@
 <div class="flex flex-col gap-5">
   <div>
-    <h2 class="text-2xl font-bold text-content">{{ 'CREATE_OFFER._price_plans' | translate }}</h2>
+    <h2 class="text-2xl font-bold text-content">{{ 'CREATE_OFFER._step_price_plans' | translate }}</h2>
     <p class="text-sm text-content-muted mt-2">{{ 'CREATE_OFFER._step4_subtitle' | translate }}</p>
   </div>
 
   <!-- Price tier picker -->
   <div class="flex flex-col">
     @if (pricePlans.length === 0) {
-    <app-option-cards [options]="priceTierOptions" [columns]="3" [selected]="priceType" (selectedChange)="selectPriceTier($any($event))"
-      [label]="'CREATE_OFFER._price_plans' | translate" />
+    <app-option-cards [options]="priceTierOptions" [columns]="priceTierOptions.length" [selected]="priceType" (selectedChange)="selectPriceTier($any($event))"
+      [label]="'CREATE_OFFER._step_price_plans' | translate" />
     } @else {
     <span id="price-plans-price-tier-free-label" class="text-sm text-content-muted">
       <span class="font-semibold text-content">
@@ -24,7 +24,7 @@
 
   </div>
 
-  @if(priceType!=='free'){
+  @if(priceType !== 'free' && priceType !== ''){
   <!-- Price Plans Table -->
   <app-price-plans-table role="group" aria-labelledby="price-plans-price-tier-free-label" [pricePlans]="pricePlans" (edit)="editPricePlan($event)" (delete)="removePricePlan($event)">
   </app-price-plans-table>

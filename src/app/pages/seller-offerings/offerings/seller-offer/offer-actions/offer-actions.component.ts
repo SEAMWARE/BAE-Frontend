@@ -1,4 +1,5 @@
 
+import { OfferLaunchReasonsComponent } from 'src/app/shared/offer-launch-reasons/offer-launch-reasons.component';
 import { Component, ChangeDetectorRef, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -19,7 +20,7 @@ import { IconComponent } from 'src/app/shared/icon/icon.component';
  * published) and delete it, the last two behind an overflow menu so that deleting is not one stray click away. Meant for the actions slot of the dock header, so it is always in view. */
 @Component({
     selector: 'app-offer-actions',
-    imports: [IconComponent, RouterLink, TranslatePipe, ButtonComponent, ConfirmModalComponent, DropdownPanelComponent],
+    imports: [OfferLaunchReasonsComponent, IconComponent, RouterLink, TranslatePipe, ButtonComponent, ConfirmModalComponent, DropdownPanelComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './offer-actions.component.html'
 })
@@ -40,6 +41,7 @@ export class OfferActionsComponent implements OnChanges, OnDestroy {
   acting = false;
   showPublishConfirm = false;
   showDeleteConfirm = false;
+  showLaunchReasons = false;
   menuOpen = false;
   /** With launch validation on, what the proxy says about publishing this draft; the button waits for `allowed`. */
   launchCheck: 'idle' | 'checking' | 'allowed' | 'blocked' = 'idle';
@@ -69,6 +71,7 @@ export class OfferActionsComponent implements OnChanges, OnDestroy {
     this.menuOpen = false;
     this.showPublishConfirm = false;
     this.showDeleteConfirm = false;
+    this.showLaunchReasons = false;
     if (!this.compact) this.checkLaunch();
   }
 

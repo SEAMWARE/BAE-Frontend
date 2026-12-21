@@ -32,6 +32,9 @@
     @if (isDraft) {
     @if (launchCheck === 'blocked') {
     <span class="self-center text-xs text-content-muted" data-cy="publishBlockedHint">{{ 'UPDATE_OFFER._publish_blocked' | translate }}</span>
+    <app-button type="button" variant="ghost" size="sm" dataCy="offerLaunchReasonsOpen" (click)="showLaunchReasons = true">
+      {{ 'OFFER_LAUNCH.viewReasons' | translate }}
+    </app-button>
     }
     <app-button type="button" size="sm" [disabled]="loading || publishBlocked" prefixIcon="rocket"
       (click)="showPublishConfirm = true">
@@ -310,7 +313,7 @@
       </app-alert>
       }
       <app-price-plans-form [form]="productOfferForm" [prodSpec]="pricePlansProdSpec"
-        [custom]="false" (formChange)="handleSubformChange($event)">
+        [custom]="false" [allowFree]="formType === 'update'" (formChange)="handleSubformChange($event)">
       </app-price-plans-form>
     </ng-template>
 
@@ -349,3 +352,6 @@
   message="UPDATE_OFFER._publish_confirm_message" confirmLabel="UPDATE_OFFER._publish"
   cancelLabel="CONFIRM_MODAL._cancel" confirmVariant="primary" (resolved)="onPublishResolved($event)"
   (closed)="showPublishConfirm = false" />
+
+<app-offer-launch-reasons [visible]="showLaunchReasons" [offerId]="offer?.id" (closed)="showLaunchReasons = false"
+  (allowed)="launchCheck = 'allowed'" />

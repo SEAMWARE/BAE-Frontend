@@ -1,3 +1,4 @@
+import { complianceLevelInfo } from 'src/app/shared/compliance-credential.utils';
 import { datasetFormatLabel } from 'src/app/services/dataset.service';
 import { ApiDefinition } from 'src/app/models/api-access.model';
 import { isApiSpec, readApiDefinition } from 'src/app/services/api.service';
@@ -621,9 +622,19 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   /** Same filtering deriveCharacteristicsAndCompliance applies to the top-level
    * prodChars — pulled out so loadBundledProducts can apply it per bundled item too. */
   private filterDisplayableCharacteristics(chars: ProductSpecificationCharacteristic[] | undefined): ProductSpecificationCharacteristic[] {
-    return (chars ?? []).filter((char) =>
-      !char.name?.startsWith('Compliance:') && !char.name?.endsWith(' - enabled')
-    );
+    const all = chars ?? [];
+    // A characteristic is optional when the spec also carries its "<name> - enabled" toggle.
+    const names = new Set(all.map((char) => (char.name ?? '').trim().toLowerCase()));
+    const isOptional = (char: ProductSpecificationCharacteristic): boolean =>
+      names.has(`${(char.name ?? '').trim().toLowerCase()} - enabled`);
+
+    // Optional options first, then alphabetical.
+    return all
+      .filter((char) => !char.name?.startsWith('Compliance:') && !char.name?.endsWith(' - enabled'))
+      .sort((a, b) => {
+        const diff = Number(isOptional(b)) - Number(isOptional(a));
+        return diff !== 0 ? diff : (a.name ?? '').localeCompare(b.name ?? '');
+      });
   }
 
   /** Resolves this.productOff.bundledProductOffering (just {id, href, name} refs)
@@ -802,18 +813,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   }
 
   getComplianceDescription(): string {
-    switch (this.complianceLevel) {
-      case 'NL':
-        return 'PRODUCT_DETAILS._compliance_no_level_desc';
-      case 'BL':
-        return 'PRODUCT_DETAILS._compliance_baseline_desc';
-      case 'P':
-        return 'PRODUCT_DETAILS._compliance_professional_desc';
-      case 'PP':
-        return 'PRODUCT_DETAILS._compliance_professional_plus_desc';
-      default:
-        return '';
-    }
+    if (this.complianceLevel === 'NL') return 'PRODUCT_DETAILS._compliance_no_level_desc';
+    return complianceLevelInfo(this.complianceLevel)?.descriptionKey ?? '';
   }
 
   isVerified(char: { verified?: unknown }) {
