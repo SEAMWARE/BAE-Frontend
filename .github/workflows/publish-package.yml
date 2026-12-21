@@ -1,28 +1,64 @@
-name: Publish package
+name: Release and publish package
 
-# Publishes the compiled portal as an npm package so the BAE logic proxy can depend on it.
-# Authenticates with npm Trusted Publishing (OIDC): no token is stored. The trusted publisher is configured in npmjs for
-# SEAMWARE/BAE-Frontend, workflow publish-package.yml.
-# - a tag vX.Y.Z (or vX.Y.Z-rc.N) publishes that version
-# - stable versions get the `latest` dist-tag; pre-releases get `next`
+# Publishes the compiled portal as @seamware/bae-frontend so the BAE logic proxy can depend on it.
+#
+# - On every push to main, release-please reads the conventional commits since the last release and keeps a
+#   "release PR" open that bumps the version and writes the changelog. Merging that PR creates the tag and the
+#   GitHub release, and this same run publishes the package. (A tag created with GITHUB_TOKEN does not start other
+#   workflows, so the publish is a job of this workflow instead of a separate one.)
+# - Pushing a tag vX.Y.Z by hand also publishes that version.
+# - Stable versions get the `latest` dist-tag; pre-releases (vX.Y.Z-rc.N) get `next`.
+#
+# Authenticates with npm Trusted Publishing (OIDC): no token is stored. The trusted publisher is configured in npmjs
+# for SEAMWARE/BAE-Frontend, workflow publish-package.yml; renaming this file means changing it there too.
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
-permissions:
-  contents: read
-  id-token: write
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  release:
+    if: ${{ github.ref_type == 'branch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Release PR and tag
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   publish:
+    needs: release
+    # `release` is skipped for a tag pushed by hand, hence always()
+    if: ${{ always() && (github.ref_type == 'tag' || needs.release.outputs.release_created == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ needs.release.outputs.tag_name || github.ref_name }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -38,11 +74,11 @@ jobs:
         run: npm run build
 
       - name: Prepare package
-        run: node scripts/package-dist.mjs "${GITHUB_REF_NAME}"
+        run: node scripts/package-dist.mjs "${TAG}"
 
       - name: Publish
         working-directory: dist/bae-frontend
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "$VERSION" == *-* ]]; then TAG=next; else TAG=latest; fi
-          npm publish --provenance --access public --tag "$TAG"
+          VERSION="${TAG#v}"
+          if [[ "$VERSION" == *-* ]]; then DIST_TAG=next; else DIST_TAG=latest; fi
+          npm publish --provenance --access public --tag "$DIST_TAG"
