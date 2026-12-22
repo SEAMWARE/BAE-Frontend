@@ -57,9 +57,6 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const providerThemeName = environment.providerThemeName;
-    this.themeService.initializeProviderTheme(providerThemeName);
-
     if(!this.localStorage.getObject('selected_categories'))
       this.localStorage.setObject('selected_categories', []);
     if(!this.localStorage.getObject('cart_items'))

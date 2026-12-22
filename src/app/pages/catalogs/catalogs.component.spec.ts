@@ -117,7 +117,7 @@ describe('CatalogsComponent', () => {
 
     it('ngOnInit should apply theme-driven header component and fallback logo when the theme emits', () => {
         themeServiceStub.currentTheme$ = of({
-            name: 'dome',
+            id: 'dome',
             links: { marketplaceHomeUrl: '/dome-home' },
             catalogs: { header: 'dome', cards: { fallbackLogoUrl: 'assets/fallback.svg' } },
         } as any);
@@ -131,7 +131,7 @@ describe('CatalogsComponent', () => {
 
     it('ngOnInit should fall back to the theme logo when the theme has no catalogs fallback logo', () => {
         themeServiceStub.currentTheme$ = of({
-            name: 'bae',
+            id: 'bae',
             assets: { defaultLogoUrl: 'assets/themes/bae/bae-logo.svg' },
         } as any);
 

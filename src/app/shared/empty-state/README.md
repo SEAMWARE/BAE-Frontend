@@ -24,4 +24,4 @@ For "this record doesn't exist" pages use `app-not-found-state` instead.
 
 It owns no tokens: the dashed box reuses `--card-inset-bg` / `--card-border`, the icon
 circle `--card-bg` / `--button-link-text`, and the text `--theme-default-text` /
-`--form-hint-text`, all defined in [src/styles.css](../../../styles.css).
+`--theme-form-hint-text`, all defined in [src/styles.css](../../../styles.css).

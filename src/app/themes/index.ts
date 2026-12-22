@@ -1,20 +1,8 @@
-// Exportar todas las interfaces
+import { ThemeConfig } from './theme.interfaces';
+import baeTheme from './bae.theme.json';
+
 export * from './theme.interfaces';
+export * from './theme-tokens';
 
-// Importar configuraciones de temas individuales
-import { BAE_THEME_CONFIG } from './bae.theme';
-import { DOME_THEME_CONFIG } from './dome.theme';
-// Importa aquí otras configuraciones de temas que crees:
-// import { FOREST_THEME_CONFIG } from './forest.theme';
-
-// Exportar una lista consolidada de temas disponibles
-// Esto facilita al ThemeService obtener todos los temas sin importarlos uno por uno.
-export const AVAILABLE_THEMES = [
-  BAE_THEME_CONFIG,
-  DOME_THEME_CONFIG,
-  // FOREST_THEME_CONFIG,
-  // Añade otras configuraciones de temas aquí
-];
-
-// Opcionalmente, puedes exportar también los temas individuales si necesitas acceder a ellos directamente por su nombre
-// export { DOME_THEME_CONFIG, OCEAN_THEME_CONFIG };
+/** The only theme built into the portal: the others extend it, and it is used when one cannot be loaded. */
+export const BAE_THEME: ThemeConfig = baeTheme as ThemeConfig;

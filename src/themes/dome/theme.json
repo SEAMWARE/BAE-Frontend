@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "id": "dome",
+  "displayName": "Dome Marketplace",
+  "browserTitle": "DOME Marketplace",
+  "assets": {
+    "logoUrl": "assets/dome-logo.svg",
+    "faviconUrl": "assets/dome_logo.PNG",
+    "jumboBgUrl": "assets/jumboBackground.png",
+    "cardDefaultBgUrl": "assets/cardBackground.png",
+    "defaultLogoUrl": "assets/Dome-Marketplace.svg"
+  },
+  "links": {
+    "headerLinks": [
+      {
+        "label": "HEADER._forCustomers",
+        "url": "/landing-page/customers",
+        "isRouterLink": true
+      },
+      {
+        "label": "HEADER._forProviders",
+        "url": "/landing-page/providers",
+        "isRouterLink": true
+      },
+      {
+        "id": "dropdown-marketplace",
+        "label": "HEADER._marketplace",
+        "children": [
+          {
+            "label": "HEADER._browse_serv",
+            "url": "/browse",
+            "isRouterLink": true
+          },
+          {
+            "label": "HEADER._catalogs",
+            "url": "/catalogues",
+            "isRouterLink": true
+          }
+        ]
+      },
+      {
+        "label": "FOOTER.news",
+        "url": "/news",
+        "isRouterLink": true
+      },
+      {
+        "label": "FOOTER.faqs",
+        "url": "/faq",
+        "isRouterLink": true
+      }
+    ],
+    "footerLinks": [
+      {
+        "label": "FOOTER.aboutTitle",
+        "navLinks": [
+          {
+            "label": "FOOTER.domeProject",
+            "url": "https://dome-project.eu/",
+            "isRouterLink": false
+          },
+          {
+            "label": "FOOTER.contactUs",
+            "url": "/contact-us",
+            "isRouterLink": true
+          },
+          {
+            "label": "Feedback"
+          },
+          {
+            "label": "Newsletter",
+            "url": "https://www.linkedin.com/newsletters/newsletter-7142535480692133889/",
+            "isRouterLink": false
+          }
+        ]
+      },
+      {
+        "label": "FOOTER.marketplaceTitle",
+        "navLinks": [
+          {
+            "label": "FOOTER.browse",
+            "url": "/search",
+            "isRouterLink": true
+          },
+          {
+            "label": "FOOTER.forCustomers",
+            "url": "landing-page/customers",
+            "isRouterLink": true
+          },
+          {
+            "label": "FOOTER.forProviders",
+            "url": "landing-page/providers",
+            "isRouterLink": true
+          }
+        ]
+      },
+      {
+        "label": "FOOTER.resourcesTitle",
+        "navLinks": [
+          {
+            "label": "FOOTER.documentation",
+            "url": "https://knowledgebase.dome-marketplace-prd.org/",
+            "isRouterLink": false
+          },
+          {
+            "label": "FOOTER.news",
+            "url": "/news",
+            "isRouterLink": true
+          },
+          {
+            "label": "FOOTER.faqs",
+            "url": "/faq",
+            "isRouterLink": true
+          },
+          {
+            "label": "HEADER._blog",
+            "url": "/blog",
+            "isRouterLink": true
+          }
+        ]
+      },
+      {
+        "label": "FOOTER.legalTitle",
+        "navLinks": [
+          {
+            "label": "FOOTER._licensing",
+            "url": "/assets/documents/terms.pdf",
+            "isRouterLink": false
+          },
+          {
+            "label": "FOOTER._privacy",
+            "url": "/assets/documents/privacy.pdf",
+            "isRouterLink": false
+          },
+          {
+            "label": "FOOTER._cookies",
+            "url": "/assets/documents/cookies.pdf",
+            "isRouterLink": false
+          }
+        ]
+      }
+    ],
+    "footerLinksColsNumber": 4,
+    "marketplaceHomeUrl": "/browse",
+    "contactUs": "/contact-us",
+    "linkedin": "https://www.linkedin.com/company/dome-marketplace/",
+    "youtube": "https://www.youtube.com/channel/UC8UiL59S0JiaYYr14w5eOzA",
+    "twitter": "https://x.com/DomeMarketplace",
+    "privacyPolicy": "assets/documents/privacy.pdf",
+    "tailoredOfferingGuide": "https://knowledgebase.dome-marketplace.eu/books/tailored-offering-guide"
+  },
+  "dashboard": {
+    "showFeaturedOfferings": true
+  },
+  "catalogs": {
+    "header": "dome",
+    "cards": {
+      "fallbackLogoUrl": "assets/Dome-Marketplace.svg"
+    }
+  },
+  "landing": {
+    "variant": "dome"
+  },
+  "chatbot": {
+    "enabled": true
+  },
+  "footer": {
+    "variant": "dome",
+    "logoUrl": "assets/DOME_Logo_White_Name.svg"
+  },
+  "productDetails": {
+    "showLoginBanner": true
+  },
+  "profile": {
+    "organization": {
+      "lockNameAndCountryOnceSet": true,
+      "requireWebsite": true,
+      "inlineAddress": true,
+      "requireEmailContact": true
+    }
+  },
+  "workspace": {
+    "sellerOfferingsHelp": {
+      "title": "OFFERINGS._need_help",
+      "description": "OFFERINGS._explore_guidelines",
+      "actionLabel": "OFFERINGS._view_kb"
+    },
+    "offerForm": {
+      "categoryHelp": {
+        "title": "CREATE_OFFER._cant_find_cat_title",
+        "description": "CREATE_OFFER._cant_find_cat_text"
+      }
+    }
+  },
+  "metaTags": [
+    {
+      "property": "og:title",
+      "content": "DOME Marketplace - Dashboard"
+    },
+    {
+      "property": "og:description",
+      "content": "The European federated ecosystem for secure and trusted Cloud and Edge service procurement."
+    },
+    {
+      "property": "og:image",
+      "content": "https://dome-marketplace.eu"
+    },
+    {
+      "property": "og:url",
+      "content": "https://dome-marketplace.eu/"
+    },
+    {
+      "property": "og:type",
+      "content": "website"
+    }
+  ],
+  "tokens": {
+    "light": {
+      "primary-50": "rgb(0 173 211)",
+      "primary-100": "rgb(45 88 167)",
+      "primary-text": "rgb(255 255 255)",
+      "secondary-50": "rgb(221 230 246)",
+      "secondary-100": "rgb(20 39 74)",
+      "secondary-200": "rgb(12 28 56)",
+      "secondary-300": "rgb(24 39 64)",
+      "secondary-400": "rgb(29 65 132)",
+      "secondary-500": "rgb(19 27 37)",
+      "tertiary-50": "rgb(17 24 39)",
+      "tertiary-100": "rgb(20 39 74)",
+      "default-text": "rgb(11 21 40)",
+      "text-secondary": "rgb(50 65 83)",
+      "form-hint-text": "rgb(82 97 121)",
+      "surface-muted": "rgb(235 240 247)",
+      "header-v2-top-bg": "#070f24",
+      "header-v2-glass-bg": "rgba(7, 18, 40, 0.55)"
+    },
+    "dark": {
+      "header-v2-top-bg": "#070f24"
+    }
+  },
+  "i18n": [
+    "en",
+    "es"
+  ]
+}

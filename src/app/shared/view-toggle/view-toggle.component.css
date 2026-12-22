@@ -11,7 +11,7 @@
 
 .app-view-toggle__button {
   @apply flex h-8 w-8 items-center justify-center rounded-md text-base transition-colors;
-  color: var(--form-hint-text);
+  color: var(--theme-form-hint-text);
 
   &:hover {
     color: var(--theme-default-text);

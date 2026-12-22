@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "bae",
+  "displayName": "BAE Marketplace",
+  "browserTitle": "BAE Marketplace",
+  "assets": {
+    "logoUrl": "assets/themes/bae/bae-logo.svg",
+    "faviconUrl": "assets/themes/bae/bae-logo.svg",
+    "jumboBgUrl": "assets/themes/bae/jumboBackground.png",
+    "cardDefaultBgUrl": "assets/themes/bae/cardBackground.svg",
+    "defaultLogoUrl": "assets/themes/bae/bae-logo.svg"
+  },
+  "links": {
+    "headerLinks": [
+      {
+        "label": "HEADER._home",
+        "url": "/",
+        "isRouterLink": true
+      },
+      {
+        "label": "WORKSPACE._dashboard",
+        "url": "/dashboard",
+        "isRouterLink": true,
+        "requiresLogin": true
+      },
+      {
+        "label": "HEADER._browse",
+        "id": "searchDropdown",
+        "children": [
+          {
+            "label": "HEADER._services",
+            "url": "/search",
+            "isRouterLink": true
+          },
+          {
+            "label": "HEADER._catalogs",
+            "url": "/catalogues",
+            "isRouterLink": true
+          }
+        ]
+      },
+      {
+        "label": "HEADER._blog",
+        "url": "/blog",
+        "isRouterLink": true
+      }
+    ],
+    "marketplaceHomeUrl": "/search",
+    "linkedin": "https://linkedin.com/company/ocean-theme-example",
+    "youtube": "https://youtube.com/c/ocean-theme-example",
+    "twitter": "https://twitter.com/ocean-theme-example"
+  },
+  "dashboard": {
+    "showFeaturedOfferings": true
+  },
+  "tokens": {
+    "light": {
+      "primary-50": "rgb(51 153 136)",
+      "primary-100": "rgb(0 114 77)",
+      "primary-text": "rgb(255 255 255)",
+      "secondary-50": "rgb(215 240 229)",
+      "secondary-100": "rgb(20 92 65)",
+      "secondary-200": "rgb(15 63 46)",
+      "secondary-300": "rgb(28 77 59)",
+      "secondary-400": "rgb(1 82 56)",
+      "secondary-500": "rgb(27 45 39)",
+      "tertiary-50": "rgb(31 39 37)",
+      "tertiary-100": "rgb(27 45 39)",
+      "header-v2-top-bg": "#0f3f2e",
+      "header-v2-glass-bg": "rgba(15, 63, 46, 0.55)"
+    },
+    "dark": {
+      "header-v2-top-bg": "#0f3f2e"
+    }
+  }
+}

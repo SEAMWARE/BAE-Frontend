@@ -56,7 +56,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
 
   @ViewChild('navbarbutton') navbarbutton?: ElementRef<HTMLElement>;
 
-  isProduction = environment.isProduction;
   // Getters, not snapshots: the header lives for the whole session, so an admin toggling
   // these flags in Admin > Features would otherwise only see the menu change after a reload.
   get quotesEnabled(): boolean {
@@ -104,7 +103,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
   isNavBarOpen = false;
   flagDropdownOpen = false;
   themeDropdownOpen = false;
-  providerThemeDropdownOpen = false;
   userDropdownOpen = false;
   /** Id of the navigation link whose submenu is open, if any. */
   openNavMenu: string | null = null;
@@ -131,10 +129,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
     return this.headerLinks.filter(link => !link.requiresLogin || this.is_logged);
   }
   themeAuthUrls?: ThemeAuthUrlsConfig;
-  /** Dev-only: lets a developer try out every registered provider theme without
-   * changing environment config. Never shown in production. */
-  availableProviderThemes: ThemeConfig[] = [];
-
   themeMode: ThemeMode = ThemeMode.System;
   protected readonly ThemeMode = ThemeMode;
 
@@ -161,22 +155,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
       // Its own stopPropagation() above keeps the document:click listener that
       // would otherwise close both dropdowns from ever firing for this click,
       // so the other dropdown has to be closed explicitly here instead.
-      this.providerThemeDropdownOpen = false;
-      this.flagDropdownOpen = false;
-      this.closeUserDropdown();
-    }
-  }
-
-  selectProviderTheme(theme: ThemeConfig): void {
-    this.themeService.initializeProviderTheme(theme.name);
-    this.providerThemeDropdownOpen = false;
-  }
-
-  toggleProviderThemeDropdown(event: Event): void {
-    event.stopPropagation();
-    this.providerThemeDropdownOpen = !this.providerThemeDropdownOpen;
-    if (this.providerThemeDropdownOpen) {
-      this.themeDropdownOpen = false;
       this.flagDropdownOpen = false;
       this.closeUserDropdown();
     }
@@ -187,7 +165,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
     this.flagDropdownOpen = !this.flagDropdownOpen;
     if (this.flagDropdownOpen) {
       this.themeDropdownOpen = false;
-      this.providerThemeDropdownOpen = false;
       this.closeUserDropdown();
     }
   }
@@ -199,7 +176,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
     if (open) {
       this.openNavMenu = id;
       this.themeDropdownOpen = false;
-      this.providerThemeDropdownOpen = false;
       this.flagDropdownOpen = false;
     }
   }
@@ -211,7 +187,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
     if (open) {
       this.userDropdownOpen = true;
       this.themeDropdownOpen = false;
-      this.providerThemeDropdownOpen = false;
       this.flagDropdownOpen = false;
     }
   }
@@ -268,9 +243,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
     if (this.themeDropdownOpen) {
       this.themeDropdownOpen = false;
     }
-    if (this.providerThemeDropdownOpen) {
-      this.providerThemeDropdownOpen = false;
-    }
     if (this.flagDropdownOpen) {
       this.flagDropdownOpen = false;
     }
@@ -300,9 +272,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
       this.cdr.markForCheck();
     });
 
-    if (!this.isProduction) {
-      this.availableProviderThemes = this.themeService.getAvailableThemes();
-    }
 
     this.themeSubscription = this.themeService.currentTheme$.subscribe(theme => {
       this.currentTheme = theme;

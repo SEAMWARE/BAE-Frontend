@@ -1,5 +1,5 @@
 @reference "../../../tailwind.css";
-/* Input surface reuses the global form tokens (--theme-input-*, --form-hint-text) and the
+/* Input surface reuses the global form tokens (--theme-input-*, --theme-form-hint-text) and the
    clear button the danger-button ones (--button-danger-*). All are defined in styles.css. */
 
 :host {
@@ -27,7 +27,7 @@
   }
 
   &::placeholder {
-    color: var(--form-hint-text);
+    color: var(--theme-form-hint-text);
   }
 }
 
@@ -48,5 +48,5 @@
 
 .app-search-input__submit {
   @apply flex shrink-0 items-center text-xl;
-  color: var(--form-hint-text);
+  color: var(--theme-form-hint-text);
 }

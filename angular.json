@@ -20,13 +20,12 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              { "glob": "**/*", "input": "src/themes", "output": "themes" }
             ],
             "styles": [
               "node_modules/@angular/cdk/overlay-prebuilt.css",
               "node_modules/@ctrl/ngx-emoji-mart/picker.css",
-              "src/app/themes/dome.theme.css",
-              "src/app/themes/bae.theme.css",
               "src/app/shared/animations/animations.css",
               "src/tailwind.css",
               "src/styles.css"

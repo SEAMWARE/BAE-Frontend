@@ -1,3 +1,5 @@
+import { ThemeTokens } from './theme-tokens';
+
 export interface ThemeAssetConfig {
   logoUrl: string;
   logoDarkUrl?: string;
@@ -49,12 +51,6 @@ export interface ThemeLinkConfig {
   contactUs?: string;
   /** Guide to the tailored offering (quotes) process, linked from the quote list. Hidden when unset. */
   tailoredOfferingGuide?: string;
-}
-
-export interface ThemeColorsConfig {
-  // Optional: to manage base colors from JS moreover from CSS vars
-  primary?: string;
-  secondary?: string;
 }
 
 export interface ThemeAuthUrlsConfig {
@@ -145,14 +141,18 @@ export interface ThemeMetaTagConfig {
 
 
 export interface ThemeConfig {
-  name: string; // Theme Id, ej: 'DOME', 'OCEAN'
+  schemaVersion?: number;
+  id: string; // Name of its folder under `themes/`
   displayName?: string; // Name to be displayed, ej: 'Dome Marketplace', 'Ocean Breeze'
   browserTitle?: string; // Browser tab title
-  isDefault?: boolean; // Optional: sets default theme
   assets: ThemeAssetConfig;
   links?: ThemeLinkConfig;
   authUrls?: ThemeAuthUrlsConfig;
-  colors?: ThemeColorsConfig;
+  tokens?: ThemeTokens;
+  /** CSS of the theme, applied over its tokens. */
+  stylesheet?: string;
+  /** Languages the theme has texts of its own in. */
+  i18n?: string[];
   dashboard?: DashboardConfig;
   catalogs?: CatalogsPageConfig;
   workspace?: WorkspaceConfig;
