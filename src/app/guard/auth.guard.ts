@@ -53,6 +53,12 @@ export class AuthGuard implements CanActivate {
     return requiredRoles.some(role => userRoles.includes(roleMapper[role]));
   }
 
+  /** Whether the person is an administrator of the platform, whatever session is active. */
+  isAdminPerson(): boolean {
+    const admin = environment.ADMIN_ROLE.toLowerCase();
+    return this.localStorage.getValidLoginInfo()?.roles.some(role => role.name.toLowerCase() === admin) ?? false;
+  }
+
   /** Lowercased role names of the active session, or null when there's no usable session. */
   private resolveUserRoles(): string[] | null {
     const aux = this.localStorage.getValidLoginInfo();

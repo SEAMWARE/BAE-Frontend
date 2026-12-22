@@ -11,6 +11,8 @@ import {LocalStorageService} from "../services/local-storage.service";
 import { EventMessageService } from "../services/event-message.service";
 import { LoginInfo } from '../models/interfaces';
 import { environment } from 'src/environments/environment';
+import { Router } from '@angular/router';
+import { isAdministrationRequest } from '../pages/admin/admin-requests';
 
 export function shouldAttachAuthHeaders(requestUrl: string, internalBaseUrls: string[]): boolean {
     if (!isAbsoluteHttpUrl(requestUrl)) return true;
@@ -20,10 +22,17 @@ export function shouldAttachAuthHeaders(requestUrl: string, internalBaseUrls: st
         .some(baseUrl => isRequestUnderBaseUrl(requestUrl, baseUrl));
 }
 
+/** Whether the person, whatever session is active, is an administrator or a certifier of the platform. */
+function isPlatformStaff(login: LoginInfo): boolean {
+    const staff = [environment.ADMIN_ROLE, environment.CERTIFIER_ROLE].map(role => role?.toLowerCase());
+    return (login.roles ?? []).some(role => staff.includes(role.name.toLowerCase()));
+}
+
 @Injectable()
 export class RequestInterceptor implements HttpInterceptor {
     private localStorage = inject(LocalStorageService);
     private eventMessage = inject(EventMessageService);
+    private router = inject(Router);
 
 
     public static BASE_URL: string = environment.BASE_URL;
@@ -38,7 +47,8 @@ export class RequestInterceptor implements HttpInterceptor {
                 return next.handle(request);
             }
 
-            const isOrgSession = aux.logged_as != aux.id;
+            const isOrgSession = aux.logged_as != aux.id
+                && !(isPlatformStaff(aux) && isAdministrationRequest(request.method, request.url, this.router.url));
             const isOrderRequest = request.url.startsWith(`${RequestInterceptor.BASE_URL}${RequestInterceptor.API_ORDERING}/productOrder`);
 
             const headers: Record<string, string> = { 'Authorization': 'Bearer ' + aux.token };

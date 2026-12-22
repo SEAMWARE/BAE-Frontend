@@ -11,6 +11,8 @@ import { ContentCardComponent } from 'src/app/shared/content-card/content-card.c
 import { EmptyStateComponent } from 'src/app/shared/empty-state/empty-state.component';
 
 import { IconComponent } from 'src/app/shared/icon/icon.component';
+import { environment } from 'src/environments/environment';
+
 @Component({
     selector: 'app-faq',
     imports: [IconComponent, TranslatePipe, MarkdownComponent, ButtonComponent, ConfirmModalComponent,
@@ -123,7 +125,7 @@ export class FaqComponent implements OnInit {
     const aux = this.localStorage.getValidLoginInfo();
     if (aux) {
       this.checkAdmin=aux.roles.some(role =>
-        role.name === 'admin'
+        role.name === environment.ADMIN_ROLE
       );
     }
   }
