@@ -4,6 +4,7 @@
   "_add": "Añadir",
   "_delete": "Eliminar",
   "COMMON": {
+    "_search_by_name": "Buscar por nombre",
     "_not_found_default": "No se pudo encontrar el elemento solicitado.",
     "_back_to_list": "Volver al listado",
     "_close_menu": "Cerrar menú",

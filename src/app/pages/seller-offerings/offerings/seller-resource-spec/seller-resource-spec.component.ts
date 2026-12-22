@@ -1,5 +1,4 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
-import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -23,6 +22,7 @@ import { FilteredPaginatedTableComponent as FilteredPaginatedTableComponent_1 } 
 import { ResourceSpecActionsComponent } from './spec-dock/resource-spec-actions.component';
 import { ResourceSpecDockComponent } from './spec-dock/resource-spec-dock.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { nameQuery, nameSearchFilters } from 'src/app/shared/forms/filtered-paginated-table/name-search';
 
 @Component({
     selector: 'seller-resource-spec',
@@ -42,13 +42,12 @@ export class SellerResourceSpecComponent implements OnInit, OnDestroy {
   @ViewChild('rowMenu', { static: true }) private rowMenu?: TemplateRef<{ $implicit: ResourceSpecification }>;
   @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<ResourceSpecification>;
 
-  searchField = new FormControl();
-  filter: Record<string, string> | undefined = undefined;
   sort: TableSort | undefined = undefined;
   partyId = '';
   private destroy$ = new Subject<void>();
 
   resSpecColumns: TableColumn<ResourceSpecification>[];
+  readonly filters = nameSearchFilters('resSpec');
   defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
 
   /** The Published / Draft / Deleted tab, kept in the URL. */
@@ -149,26 +148,14 @@ export class SellerResourceSpecComponent implements OnInit, OnDestroy {
     }
 
     this.paginatedTable?.refresh(true);
-    const input = document.querySelector('[type=search]')
-    if (input != undefined) {
-      input.addEventListener('input', () => {
-        // Easy way to get the value of the element who trigger the current `e` event
-        console.log(`Input updated`)
-        if (this.searchField.value == '') {
-          this.filter = undefined;
-          this.paginatedTable?.refresh(true);
-          this.cdr.markForCheck();
-        }
-      });
-    }
   }
 
-  fetchResSpecs = (params: PageRequest): Promise<PageResult<ResourceSpecification>> => {
+  fetchResSpecs = (params: PageRequest, filters: Record<string, unknown> = {}): Promise<PageResult<ResourceSpecification>> => {
     // Another page, order or filter: the row that was open may no longer be in sight
     this.dock.close();
     this.cdr.markForCheck();
     const status = this.tabState.statuses;
-    return this.resSpecService.getResourceSpecByUserPaged(params, this.filter, status, this.partyId);
+    return this.resSpecService.getResourceSpecByUserPaged(params, nameQuery(filters), status, this.partyId);
   }
 
   hasLongWord(str: string | undefined, threshold = 20) {

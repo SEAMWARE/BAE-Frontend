@@ -138,7 +138,7 @@ describe('SellerOfferComponent', () => {
         const params = { limit: 10, offset: 0 };
         const result = await component.fetchOffers(params);
 
-        expect(apiSpy.getProductOfferByOwnerPaged).toHaveBeenCalledWith(params, component.filter, ['Launched'], 'party-user', component.isBundle);
+        expect(apiSpy.getProductOfferByOwnerPaged).toHaveBeenCalledWith(params, {}, ['Launched'], 'party-user', component.isBundle);
         expect(result.items).toBe(offers);
     });
 

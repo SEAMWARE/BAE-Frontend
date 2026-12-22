@@ -1,5 +1,4 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
-import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -26,6 +25,7 @@ import { FilteredPaginatedTableComponent as FilteredPaginatedTableComponent_1 } 
 import { ProductSpecActionsComponent } from './spec-dock/product-spec-actions.component';
 import { ProductSpecDockComponent } from './spec-dock/product-spec-dock.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { nameQuery, nameSearchFilters } from 'src/app/shared/forms/filtered-paginated-table/name-search';
 
 @Component({
     selector: 'seller-product-spec',
@@ -53,13 +53,12 @@ export class SellerProductSpecComponent implements OnInit, OnDestroy {
 
   @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<ProductSpecification>;
 
-  searchField = new FormControl();
-  filter: Record<string, string> | undefined = undefined;
   isBundle: boolean | undefined = undefined;
   partyId = "";
   private destroy$ = new Subject<void>();
 
   prodSpecColumns: TableColumn<ProductSpecification>[];
+  readonly filters = nameSearchFilters('prodSpec');
   defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
 
   /** The Published / Draft / Deleted tab, kept in the URL. */
@@ -174,25 +173,14 @@ export class SellerProductSpecComponent implements OnInit, OnDestroy {
     }
 
     this.paginatedTable?.refresh(true);
-    const input = document.querySelector('[type=search]')
-    if (input != undefined) {
-      input.addEventListener('input', () => {
-        // Easy way to get the value of the element who trigger the current `e` event
-        console.log(`Input updated`)
-        if (this.searchField.value == '') {
-          this.filter = undefined;
-          this.paginatedTable?.refresh(true);
-        }
-      });
-    }
   }
 
-  fetchProdSpecs = (params: PageRequest): Promise<PageResult<ProductSpecification>> => {
+  fetchProdSpecs = (params: PageRequest, filters: Record<string, unknown> = {}): Promise<PageResult<ProductSpecification>> => {
     // Another page, order or filter: the row that was open may no longer be in sight
     this.dock.close();
     this.cdr.markForCheck();
     const status = this.tabState.statuses;
-    const filter = this.kind ? { ...this.filter, ...productSpecKindFilter(this.kind) } : this.filter;
+    const filter = this.kind ? { ...nameQuery(filters), ...productSpecKindFilter(this.kind) } : nameQuery(filters);
     return this.prodSpecService.getProdSpecByUserPaged(params, filter, status, this.partyId, this.isBundle);
   }
 
