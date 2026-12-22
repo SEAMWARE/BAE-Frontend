@@ -24,6 +24,7 @@ import { IconComponent } from 'src/app/shared/icon/icon.component';
 interface ProviderCard { id: string; name: string; description: string; logo: string; owner: string; }
 /** What a catalogue card shows about its owning organization (null = not set). */
 interface OwnerInfo { logo: string | null; name: string | null; }
+import { CATALOGS_HEADERS } from './catalogs-headers';
 
 @Component({
     selector: 'app-catalogs',
@@ -135,7 +136,7 @@ export class CatalogsComponent implements OnInit, OnDestroy {
   }
 
   private applyCatalogsTheme(catalogsConfig: CatalogsPageConfig | undefined, themeLogoUrl?: string) {
-    this.catalogsHeaderComponent = catalogsConfig?.sections?.header || null;
+    this.catalogsHeaderComponent = CATALOGS_HEADERS[catalogsConfig?.header ?? 'default'] ?? null;
     const previousDefaultLogoUrl = this.defaultCatalogLogoUrl;
     // A theme without its own catalogs fallback (e.g. BAE) falls back to its generic logo,
     // same as the catalogue details page does for an organization with no logo.

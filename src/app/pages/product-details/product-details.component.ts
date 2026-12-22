@@ -109,7 +109,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   protected readonly lifecycleStatusBadgeVariant = lifecycleStatusBadgeVariant;
   protected readonly lifecycleStatusLabel = lifecycleStatusLabel;
 
-  providerThemeName = environment.providerThemeName;
   quotesEnabled = environment.QUOTES_ENABLED;
   id: string | null = null;
   productOff: Product | undefined;
@@ -231,8 +230,8 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   private isManualScroll = false;
     private destroy$ = new Subject<void>();
 
-  get isDomeTheme(): boolean {
-    return this.themeService.getCurrentThemeConfig()?.name === 'DOME'
+  get showLoginBanner(): boolean {
+    return this.themeService.getCurrentThemeConfig()?.productDetails?.showLoginBanner ?? false;
   }
   constructor() {
     this.showTermsMore = false;

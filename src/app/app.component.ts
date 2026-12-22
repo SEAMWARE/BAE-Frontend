@@ -34,7 +34,6 @@ export class AppComponent implements OnInit {
 
   title = 'BAE Marketplace';
   showPanel = false;
-  providerThemeName=environment.providerThemeName;
   isProduction:boolean = environment.isProduction;
   showHeaderAndFooter = false;
   isWorkspaceRoute = false;
@@ -53,6 +52,10 @@ export class AppComponent implements OnInit {
     })*/
 
   }
+  get showChatbot(): boolean {
+    return this.themeService.currentTheme?.chatbot?.enabled ?? false;
+  }
+
   ngOnInit(): void {
     const providerThemeName = environment.providerThemeName;
     this.themeService.initializeProviderTheme(providerThemeName);

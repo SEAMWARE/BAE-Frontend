@@ -5,7 +5,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { LocalStorageService } from 'src/app/services/local-storage.service';
 import { ThemeService } from 'src/app/services/theme.service';
 import { EventMessageService } from '../../services/event-message.service';
-import { NavHeaderLink, NavLink } from '../../themes';
+import { FooterVariant, NavHeaderLink, NavLink } from '../../themes';
 import { EuropeTrademarkComponent } from '../europe-trademark/europe-trademark.component';
 import { NgClass } from '@angular/common';
 import { FeedbackModalComponent } from '../feedback-modal/feedback-modal.component';
@@ -32,7 +32,8 @@ export class FooterComponent implements OnInit, OnDestroy {
 
   checkLogged = false;
   feedback = false;
-  isDomeTheme = false;
+  variant: FooterVariant = 'default';
+  logoUrl = '';
 
   socialLinks: { icon: AppIconName; url: string }[] = [];
   footerLinks: NavHeaderLink[] = [];
@@ -70,7 +71,8 @@ export class FooterComponent implements OnInit, OnDestroy {
     this.themeService.currentTheme$
       .pipe(takeUntil(this.unSub))
       .subscribe((theme) => {
-        this.isDomeTheme = (theme?.name || '').toUpperCase() === 'DOME';
+        this.variant = theme?.footer?.variant ?? 'default';
+        this.logoUrl = theme?.footer?.logoUrl ?? theme?.assets?.logoUrl ?? '';
         this.footerLinks = theme?.links?.footerLinks || [];
         this.defaultFooterLinks = this.footerLinks.flatMap((linkGroup) => linkGroup.navLinks || []);
         this.columns = theme?.links?.footerLinksColsNumber || 0;

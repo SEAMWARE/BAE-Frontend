@@ -1,5 +1,3 @@
-import { Type } from '@angular/core';
-
 export interface ThemeAssetConfig {
   logoUrl: string;
   logoDarkUrl?: string;
@@ -70,16 +68,17 @@ export interface DashboardConfig {
   // Add more sections
 }
 
-export interface CatalogsPageSectionsConfig {
-  header?: Type<unknown>;
-}
+/** Layouts built into the portal that a theme can pick by name. */
+export type CatalogsHeaderVariant = 'default' | 'dome';
+export type FooterVariant = 'default' | 'dome';
+export type LandingVariant = 'default' | 'dome';
 
 export interface CatalogsCardsConfig {
   fallbackLogoUrl?: string;
 }
 
 export interface CatalogsPageConfig {
-  sections?: CatalogsPageSectionsConfig;
+  header?: CatalogsHeaderVariant;
   cards?: CatalogsCardsConfig;
 }
 
@@ -119,6 +118,25 @@ export interface ProfileThemeConfig {
   organization?: OrganizationProfileRules;
 }
 
+export interface FooterThemeConfig {
+  variant?: FooterVariant;
+  /** Logo of the variants that show one. */
+  logoUrl?: string;
+}
+
+export interface LandingThemeConfig {
+  variant?: LandingVariant;
+}
+
+export interface ChatbotThemeConfig {
+  enabled?: boolean;
+}
+
+export interface ProductDetailsThemeConfig {
+  /** Invites visitors who are not logged in to join the marketplace. */
+  showLoginBanner?: boolean;
+}
+
 export interface ThemeMetaTagConfig {
   name?: string;
   property?: string;
@@ -139,6 +157,10 @@ export interface ThemeConfig {
   catalogs?: CatalogsPageConfig;
   workspace?: WorkspaceConfig;
   profile?: ProfileThemeConfig;
+  footer?: FooterThemeConfig;
+  landing?: LandingThemeConfig;
+  chatbot?: ChatbotThemeConfig;
+  productDetails?: ProductDetailsThemeConfig;
   metaTags?: ThemeMetaTagConfig[];
 
   // More theme specific propierties

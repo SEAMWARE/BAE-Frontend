@@ -61,7 +61,6 @@ export class LandingComponent implements OnInit, OnDestroy {
   productOfferings?: ProductOffering[];
   protected MAX_CATEGORIES_PER_PRODUCT_OFFERING = 3;
 
-  providerThemeName = environment.providerThemeName;
   currentTheme: ThemeConfig | null = null;
 
   private rotationIntervalId?: ReturnType<typeof setInterval>;

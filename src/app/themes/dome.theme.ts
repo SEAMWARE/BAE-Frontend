@@ -1,6 +1,5 @@
 import { environment } from '../../environments/environment';
 import { NavHeaderLink, NavLink, ThemeConfig } from './theme.interfaces';
-import { DomeCatalogsHeroComponent } from './dome/components/catalogs-hero/dome-catalogs-hero.component';
 
 const domeHeaderLinks: NavLink[] = [
 
@@ -145,6 +144,7 @@ export const DOME_THEME_CONFIG: ThemeConfig = {
     footerLinks: domeFooterLinks,
     footerLinksColsNumber: domeFooterLinks.length,
     marketplaceHomeUrl: '/browse',
+    contactUs: '/contact-us',
 
     linkedin: environment.DOME_LINKEDIN,
     youtube: environment.DOME_YOUTUBE,
@@ -157,12 +157,23 @@ export const DOME_THEME_CONFIG: ThemeConfig = {
     showFeaturedOfferings: true,
   },
   catalogs: {
-    sections: {
-      header: DomeCatalogsHeroComponent
-    },
+    header: 'dome',
     cards: {
       fallbackLogoUrl: 'assets/images/Dome-Marketplace.svg'
     }
+  },
+  landing: {
+    variant: 'dome'
+  },
+  chatbot: {
+    enabled: true
+  },
+  footer: {
+    variant: 'dome',
+    logoUrl: 'assets/logos/DOME_Logo_White_Name.svg'
+  },
+  productDetails: {
+    showLoginBanner: true
   },
   profile: {
     organization: {

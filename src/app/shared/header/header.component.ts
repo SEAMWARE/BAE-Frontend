@@ -56,7 +56,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
 
   @ViewChild('navbarbutton') navbarbutton?: ElementRef<HTMLElement>;
 
-  providerThemeName = environment.providerThemeName;
   isProduction = environment.isProduction;
   // Getters, not snapshots: the header lives for the whole session, so an admin toggling
   // these flags in Admin > Features would otherwise only see the menu change after a reload.

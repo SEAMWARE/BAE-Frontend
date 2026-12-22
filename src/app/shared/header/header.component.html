@@ -262,8 +262,8 @@
     }
 
     @if (!is_logged) {
-    @if (providerThemeName === 'DOME') {
-    <app-button type="button" (click)="goTo('/contact-us')" [dataCy]="mobile ? undefined : 'contactUs'"
+    @if (currentTheme?.links?.contactUs; as contactUs) {
+    <app-button type="button" (click)="goTo(contactUs)" [dataCy]="mobile ? undefined : 'contactUs'"
       variant="primary" [outline]="true" [class]="mobile ? 'w-full' : 'ml-1'"
       style="--button-outline-text: white; --button-outline-border: white">
       {{ 'HEADER.contactUs' | translate }}

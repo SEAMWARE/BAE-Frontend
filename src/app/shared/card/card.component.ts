@@ -57,7 +57,6 @@ export class CardComponent implements OnInit, OnDestroy, AfterViewInit {
   @Input() cardId: number;
   @Input() viewMode: 'grid' | 'list' = 'grid';
 
-  providerThemeName = environment.providerThemeName;
   quotesEnabled = environment.QUOTES_ENABLED;
   category = 'none';
   categories: ProductOffering['category']  = [];
