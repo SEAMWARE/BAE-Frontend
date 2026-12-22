@@ -1,0 +1,35 @@
+{
+  "$schema": "../theme.schema.json",
+  "schemaVersion": 1,
+  "id": "example",
+  "displayName": "Example Marketplace",
+  "browserTitle": "Example Marketplace",
+  "assets": {
+    "logoUrl": "assets/logo.svg",
+    "faviconUrl": "assets/logo.svg",
+    "defaultLogoUrl": "assets/logo.svg"
+  },
+  "tokens": {
+    "light": {
+      "primary-50": "#d9480f",
+      "primary-100": "#a8340a",
+      "primary-text": "#ffffff",
+      "secondary-50": "#ffe8d9",
+      "secondary-100": "#7c2d12",
+      "secondary-200": "#5a1f0b",
+      "secondary-300": "#9a3412",
+      "secondary-400": "#c2410c",
+      "secondary-500": "#2b1309",
+      "header-v2-top-bg": "#5a1f0b",
+      "header-v2-glass-bg": "rgba(90, 31, 11, 0.55)"
+    },
+    "dark": {
+      "header-v2-top-bg": "#2b1309"
+    }
+  },
+  "stylesheet": "theme.css",
+  "i18n": [
+    "en",
+    "es"
+  ]
+}

@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BAE Frontend theme",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Name of the folder of the theme"
+    },
+    "displayName": {
+      "type": "string"
+    },
+    "browserTitle": {
+      "type": "string"
+    },
+    "stylesheet": {
+      "type": "string"
+    },
+    "i18n": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Languages with a file under i18n/"
+    },
+    "assets": {
+      "type": "object",
+      "properties": {
+        "logoUrl": {
+          "type": "string"
+        },
+        "logoDarkUrl": {
+          "type": "string"
+        },
+        "faviconUrl": {
+          "type": "string"
+        },
+        "jumboBgUrl": {
+          "type": "string"
+        },
+        "cardDefaultBgUrl": {
+          "type": "string"
+        },
+        "defaultLogoUrl": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/tokens"
+        },
+        "dark": {
+          "$ref": "#/$defs/tokens"
+        }
+      },
+      "additionalProperties": false
+    },
+    "links": {
+      "type": "object",
+      "properties": {
+        "headerLinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "footerLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "navLinks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/link"
+                }
+              }
+            },
+            "required": [
+              "label",
+              "navLinks"
+            ]
+          }
+        },
+        "footerLinksColsNumber": {
+          "type": "integer"
+        },
+        "marketplaceHomeUrl": {
+          "type": "string"
+        },
+        "linkedin": {
+          "type": "string"
+        },
+        "youtube": {
+          "type": "string"
+        },
+        "twitter": {
+          "type": "string"
+        },
+        "privacyPolicy": {
+          "type": "string"
+        },
+        "termsOfService": {
+          "type": "string"
+        },
+        "contactUs": {
+          "type": "string"
+        },
+        "tailoredOfferingGuide": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authUrls": {
+      "type": "object",
+      "properties": {
+        "loginUrl": {
+          "type": "string"
+        },
+        "registerUrl": {
+          "type": "string"
+        }
+      }
+    },
+    "dashboard": {
+      "type": "object",
+      "properties": {
+        "showFeaturedOfferings": {
+          "type": "boolean"
+        }
+      }
+    },
+    "catalogs": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "enum": [
+            "default",
+            "dome"
+          ]
+        },
+        "cards": {
+          "type": "object",
+          "properties": {
+            "fallbackLogoUrl": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "landing": {
+      "type": "object",
+      "properties": {
+        "variant": {
+          "enum": [
+            "default",
+            "dome"
+          ]
+        }
+      }
+    },
+    "footer": {
+      "type": "object",
+      "properties": {
+        "variant": {
+          "enum": [
+            "default",
+            "dome"
+          ]
+        },
+        "logoUrl": {
+          "type": "string"
+        }
+      }
+    },
+    "chatbot": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "productDetails": {
+      "type": "object",
+      "properties": {
+        "showLoginBanner": {
+          "type": "boolean"
+        }
+      }
+    },
+    "profile": {
+      "type": "object"
+    },
+    "workspace": {
+      "type": "object"
+    },
+    "metaTags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "property": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "link": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "isRouterLink": {
+          "type": "boolean"
+        },
+        "requiresLogin": {
+          "type": "boolean"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "environmentName": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        }
+      },
+      "required": [
+        "label"
+      ]
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "primary-50": {
+          "type": "string"
+        },
+        "primary-100": {
+          "type": "string"
+        },
+        "primary-text": {
+          "type": "string"
+        },
+        "secondary-50": {
+          "type": "string"
+        },
+        "secondary-100": {
+          "type": "string"
+        },
+        "secondary-200": {
+          "type": "string"
+        },
+        "secondary-300": {
+          "type": "string"
+        },
+        "secondary-400": {
+          "type": "string"
+        },
+        "secondary-500": {
+          "type": "string"
+        },
+        "tertiary-50": {
+          "type": "string"
+        },
+        "tertiary-100": {
+          "type": "string"
+        },
+        "default-text": {
+          "type": "string"
+        },
+        "text-secondary": {
+          "type": "string"
+        },
+        "form-hint-text": {
+          "type": "string"
+        },
+        "surface-muted": {
+          "type": "string"
+        },
+        "header-v2-top-bg": {
+          "type": "string"
+        },
+        "header-v2-glass-bg": {
+          "type": "string"
+        },
+        "header-v2-text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,6 +1,8 @@
-import { BAE_THEME, ThemeConfig } from '.';
+import { BAE_THEME, THEME_TOKENS, ThemeConfig } from '.';
 import { inheritTheme, parseTheme, resolveThemePaths, themeTokensCss } from './theme-loader';
 import domeTheme from '../../themes/dome/theme.json';
+import exampleTheme from '../../../docs/themes/example/theme.json';
+import schema from '../../../docs/themes/theme.schema.json';
 
 const themeFile = (own: Record<string, unknown> = {}) => ({ schemaVersion: 1, id: 'acme', assets: {}, ...own });
 
@@ -9,6 +11,14 @@ describe('theme loader', () => {
     it('should accept the themes of the portal', () => {
       expect(parseTheme(domeTheme, 'dome').id).toBe('dome');
       expect(parseTheme(BAE_THEME, 'bae').tokens).toEqual(BAE_THEME.tokens);
+    });
+
+    it('should accept the example theme', () => {
+      expect(parseTheme(exampleTheme, 'example').id).toBe('example');
+    });
+
+    it('should publish in the schema the tokens it accepts', () => {
+      expect(Object.keys(schema.$defs.tokens.properties)).toEqual([...THEME_TOKENS]);
     });
 
     it('should reject what cannot be used', () => {

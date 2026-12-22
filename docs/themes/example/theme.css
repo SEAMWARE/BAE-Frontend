@@ -1,0 +1,5 @@
+/* Optional: what tokens cannot express, such as fonts or other variables. It is applied over the tokens of theme.json;
+   for a token set in `dark` there, use `.dark body.theme-example`. */
+body.theme-example {
+  --button-primary-bg-hover: #f76707;
+}
