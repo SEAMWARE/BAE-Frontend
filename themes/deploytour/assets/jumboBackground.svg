@@ -1,0 +1,13 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dtJumboBase" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5B8FCC" />
+      <stop offset="0.45" stop-color="#1D3461" />
+      <stop offset="1" stop-color="#11131F" />
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#dtJumboBase)" />
+  <path d="M0 260 C 260 150, 620 210, 1024 40 L 1024 0 L 0 0 Z" fill="#ffffff" fill-opacity="0.06" />
+  <path d="M0 560 C 320 430, 700 560, 1024 400 L 1024 1024 L 0 1024 Z" fill="#11131F" fill-opacity="0.35" />
+  <path d="M0 760 C 300 660, 680 760, 1024 640 L 1024 1024 L 0 1024 Z" fill="#11131F" fill-opacity="0.3" />
+</svg>

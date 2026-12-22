@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "deploytour",
+  "displayName": "Deploytour Marketplace",
+  "browserTitle": "Deploytour Marketplace",
+  "assets": {
+    "logoUrl": "assets/deploytour-logo.svg",
+    "logoDarkUrl": "assets/deploytour-logo-dark.svg",
+    "faviconUrl": "assets/deploytour-icon.svg",
+    "defaultLogoUrl": "assets/deploytour-logo.svg",
+    "jumboBgUrl": "assets/jumboBackground.svg"
+  },
+  "tokens": {
+    "light": {
+      "primary-50": "rgb(21 40 73)",
+      "primary-100": "rgb(29 52 97)",
+      "primary-text": "rgb(255 255 255)",
+      "secondary-50": "rgb(225 233 255)",
+      "secondary-100": "rgb(21 40 73)",
+      "secondary-200": "rgb(20 23 38)",
+      "secondary-300": "rgb(29 46 98)",
+      "secondary-400": "rgb(48 67 132)",
+      "secondary-500": "rgb(17 19 31)",
+      "tertiary-50": "rgb(24 25 27)",
+      "tertiary-100": "rgb(17 17 19)",
+      "header-v2-top-bg": "#f9f9fb",
+      "header-v2-glass-bg": "rgba(249, 249, 251, 0.85)",
+      "header-v2-text": "rgb(28 32 36)"
+    },
+    "dark": {
+      "primary-50": "rgb(91 143 204)",
+      "header-v2-top-bg": "#18191b",
+      "header-v2-glass-bg": "rgba(24, 25, 27, 0.55)",
+      "header-v2-text": "rgb(237 238 240)"
+    }
+  },
+  "stylesheet": "theme.css",
+  "links": {
+    "headerLinks": [
+      {
+        "label": "HEADER._home",
+        "url": "/",
+        "isRouterLink": true
+      },
+      {
+        "label": "WORKSPACE._dashboard",
+        "url": "/dashboard",
+        "isRouterLink": true,
+        "requiresLogin": true
+      },
+      {
+        "label": "HEADER._browse",
+        "id": "searchDropdown",
+        "children": [
+          {
+            "label": "HEADER._services",
+            "url": "/search",
+            "isRouterLink": true
+          },
+          {
+            "label": "HEADER._catalogs",
+            "url": "/catalogues",
+            "isRouterLink": true
+          }
+        ]
+      },
+      {
+        "label": "HEADER._blog",
+        "url": "/blog",
+        "isRouterLink": true
+      }
+    ],
+    "footerLinks": [],
+    "marketplaceHomeUrl": "/search"
+  }
+}
