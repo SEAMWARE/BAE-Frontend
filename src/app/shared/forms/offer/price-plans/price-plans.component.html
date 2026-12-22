@@ -7,7 +7,7 @@
   <!-- Price tier picker -->
   <div class="flex flex-col">
     @if (pricePlans.length === 0) {
-    <app-option-cards [options]="priceTierOptions" [columns]="$any(priceTierOptions.length)" [selected]="priceType" (selectedChange)="selectPriceTier($any($event))"
+    <app-option-cards [options]="priceTierOptions" [columns]="3" [selected]="priceType" (selectedChange)="selectPriceTier($any($event))"
       [label]="'CREATE_OFFER._step_price_plans' | translate" />
     } @else {
     <span id="price-plans-price-tier-free-label" class="text-sm text-content-muted">
@@ -24,7 +24,7 @@
 
   </div>
 
-  @if(priceType !== 'free' && priceType !== ''){
+  @if(priceType !== 'free'){
   <!-- Price Plans Table -->
   <app-price-plans-table role="group" aria-labelledby="price-plans-price-tier-free-label" [pricePlans]="pricePlans" (edit)="editPricePlan($event)" (delete)="removePricePlan($event)">
   </app-price-plans-table>

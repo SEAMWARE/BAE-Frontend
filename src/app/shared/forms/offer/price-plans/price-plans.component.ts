@@ -54,8 +54,6 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
   @Input() form!: FormGroup;  // Recibe el formulario del padre
   @Input() prodSpec: ProductSpecification | null = null;  // Y con este se acceder a prodSpec
   @Input() custom = false;
-  /** A free offer (no price plan) can be kept: only when editing an offer that already is, a new one has to choose how it is sold. */
-  @Input() allowFree = true;
   @Output() formChange = new EventEmitter<FormChangeState>();
 
   /** Whether the product spec has configuration options a standard plan's profile can pick from. */
@@ -110,7 +108,7 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
       //this.paymentOnlineControl.setValue(this.paymentOnline);
       //this.paymentOnlineControl.disable();
     } else {
-      this.priceType = this.noPlansType;
+      this.priceType = 'free';
     }
 
     // Guardar el estado original
@@ -394,22 +392,16 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
     });
   }
 
-  /** What the offer is while it has no plan: free, or nothing chosen yet when free is not allowed. */
-  private get noPlansType(): string {
-    return this.allowFree ? 'free' : '';
-  }
-
-  private tierOptions?: { custom: boolean; allowFree: boolean; options: OptionCardOption[] };
+  private tierOptions?: { custom: boolean; options: OptionCardOption[] };
 
   /** The tiers that can be chosen: a custom offer has no tailored one. Kept while `custom` does not change, so the cards are not rebuilt on every check. */
   get priceTierOptions(): OptionCardOption[] {
-    if (this.tierOptions?.custom !== !!this.custom || this.tierOptions.allowFree !== this.allowFree) {
+    if (this.tierOptions?.custom !== !!this.custom) {
       const tier = (value: string, key: string): OptionCardOption =>
         ({ value, label: `CREATE_OFFER._price_tier_${key}`, description: `CREATE_OFFER._price_tier_${key}_desc`, dataCy: `pricePlanType${value[0].toUpperCase()}${value.slice(1)}` });
       this.tierOptions = {
         custom: !!this.custom,
-        allowFree: this.allowFree,
-        options: [...(this.allowFree ? [tier('free', 'free')] : []), ...(this.custom ? [] : [tier('tailored', 'tailored')]), tier('paid', 'online')],
+        options: [tier('free', 'free'), ...(this.custom ? [] : [tier('tailored', 'tailored')]), tier('paid', 'online')],
       };
     }
     return this.tierOptions.options;
@@ -507,7 +499,7 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
       // Si se eliminaron todos los price plans, permitir cambiar el estado de payment online
       if (this.pricePlans.length === 0) {
         this.paymentOnline = false;
-        this.priceType = this.noPlansType;
+        this.priceType = 'free';
         //this.paymentOnlineControl.setValue(false);
         //this.paymentOnlineControl.enable();
         this.cdr.detectChanges();
@@ -659,7 +651,7 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
     this.form.get('pricePlans')?.setValue(this.pricePlans);
     this.onChange(this.pricePlans);
     if (this.pricePlans.length === 0) {
-      this.priceType = this.noPlansType;
+      this.priceType = 'free';
     }
     /*if (this.pricePlans.length === 0) {
       this.paymentOnlineControl.enable();

@@ -928,8 +928,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
         return this.productOfferForm.get('license')?.valid || false;
       case 'contractDefinition':
         return this.productOfferForm.get('edcContractDefinition')?.valid || false;
-      case 'price': // A new offer has to say how it is sold; an existing free one stays as it is
-        return this.formType === 'update' || !this.freeOffer;
       case 'procurement': // Procurement Mode
         return this.productOfferForm.get('procurementMode')?.valid || false;
       // case 'replication':
