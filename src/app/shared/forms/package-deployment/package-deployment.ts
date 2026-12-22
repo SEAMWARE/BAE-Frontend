@@ -11,15 +11,17 @@ import { buildFormGroup } from '../dynamic-form/build-form-group.util';
 import { DynamicFormComponent } from '../dynamic-form/dynamic-form.component';
 
 import { AlertComponent } from 'src/app/shared/alert/alert.component';
-type DeploymentType = 'helm' | 'docker';
+/** Empty while the user has not chosen one. */
+type DeploymentType = 'helm' | 'docker' | '';
 
 const DEPLOYMENT_TYPE_OPTIONS: SelectOption[] = [
+  { value: '', label: 'PACKAGE_DEPLOYMENT._type_placeholder' },
   { value: 'helm', label: 'PACKAGE_DEPLOYMENT._type_helm' },
   { value: 'docker', label: 'PACKAGE_DEPLOYMENT._type_docker' },
 ];
 
 const TOP_FIELDS: FormField[] = [
-  { type: 'select', name: 'type', label: 'PACKAGE_DEPLOYMENT._type', help: { text: 'PACKAGE_DEPLOYMENT._type_help', title: 'PACKAGE_DEPLOYMENT._type_help_title' }, required: true, options: DEPLOYMENT_TYPE_OPTIONS, defaultValue: 'helm', colSpan: 1 },
+  { type: 'select', name: 'type', label: 'PACKAGE_DEPLOYMENT._type', help: { text: 'PACKAGE_DEPLOYMENT._type_help', title: 'PACKAGE_DEPLOYMENT._type_help_title' }, required: true, options: DEPLOYMENT_TYPE_OPTIONS, defaultValue: '', colSpan: 1 },
   { type: 'string', name: 'version', label: 'PACKAGE_DEPLOYMENT._schema_version', placeholder: 'PACKAGE_DEPLOYMENT._ph_schema_version', required: true, colSpan: 1 },
 ];
 
@@ -45,6 +47,12 @@ const HELM_FIELDS: FormField[] = [
   },
 ];
 
+/** The properties each type asks for: none until a type is chosen. */
+function fieldsOf(type: unknown): FormField[] {
+  if (type === 'docker') return DOCKER_FIELDS;
+  return type === 'helm' ? HELM_FIELDS : [];
+}
+
 const DOCKER_FIELDS: FormField[] = [
   { type: 'string', name: 'image', label: 'PACKAGE_DEPLOYMENT._docker_image', placeholder: 'PACKAGE_DEPLOYMENT._ph_docker_image', required: true, colSpan: 3 },
   { type: 'string', name: 'tag', label: 'PACKAGE_DEPLOYMENT._image_tag', placeholder: 'PACKAGE_DEPLOYMENT._ph_image_tag', defaultValue: 'latest', colSpan: 1 },
@@ -67,11 +75,11 @@ export class PackageDeploymentComponent implements OnInit, OnDestroy {
   @Output() formReady = new EventEmitter<FormGroup>();
 
   readonly topFields = TOP_FIELDS;
-  propertiesFields: FormField[] = HELM_FIELDS;
+  propertiesFields: FormField[] = [];
 
   form = new FormGroup({
     ...buildFormGroup(TOP_FIELDS).controls,
-    properties: buildFormGroup(HELM_FIELDS, [disjointValueChannelsValidator]),
+    properties: buildFormGroup([]),
   });
 
   get propertiesForm(): FormGroup {
@@ -82,14 +90,13 @@ export class PackageDeploymentComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     if (this.initialValue) {
-      const type: DeploymentType = this.initialValue.type === 'docker' ? 'docker' : 'helm';
       if (this.initialValue.type === 'helm') {
         // The broker round-trips a single YAML string as a one-element array; both channels need unwrapping.
         const helmProps = this.initialValue.properties;
         if (Array.isArray(helmProps.values)) helmProps.values = helmProps.values[0];
         if (Array.isArray(helmProps.enforcedValues)) helmProps.enforcedValues = helmProps.enforcedValues[0];
       }
-      this.propertiesFields = type === 'docker' ? DOCKER_FIELDS : HELM_FIELDS;
+      this.propertiesFields = fieldsOf(this.initialValue.type);
       this.form.setControl('properties', this.buildPropertiesGroup());
       this.form.patchValue(this.initialValue);
     }
@@ -111,7 +118,7 @@ export class PackageDeploymentComponent implements OnInit, OnDestroy {
   }
 
   private onTypeChange(type: DeploymentType) {
-    this.propertiesFields = type === 'docker' ? DOCKER_FIELDS : HELM_FIELDS;
+    this.propertiesFields = fieldsOf(type);
     this.form.setControl('properties', this.buildPropertiesGroup());
   }
 

@@ -2224,6 +2224,7 @@
     "_asset_file_type_error": "The file type is not one of the accepted ones"
   },
   "PACKAGE_DEPLOYMENT": {
+    "_type_placeholder": "Select a deployment type",
     "_type_helm": "Helm",
     "_type_docker": "Docker",
     "_type": "Type",
