@@ -381,8 +381,14 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
 
   get canSaveDraft(): boolean {
     return !this.loading && this.generalValid
-      && (!this.requiresPackageDeployment || !!this.deploymentForm?.valid)
+      && this.deploymentSavable
       && (!this.pluginMode || this.assetDetails.valid);
+  }
+
+  /** An update whose deployment step was never opened resends the stored definition, so it has no form to check. */
+  private get deploymentSavable(): boolean {
+    if (!this.requiresPackageDeployment) return true;
+    return this.deploymentForm ? this.deploymentForm.valid : this.isUpdate;
   }
 
   /** Back to the list, on the tab of the status of what was made or changed, when it is known. */

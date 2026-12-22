@@ -112,9 +112,9 @@ export class TableInputComponent<T = unknown> implements ControlValueAccessor, O
     this.headerObserver?.disconnect();
   }
 
-  @HostListener('window:resize')
   protected readonly actionClass = actionButtonClass;
 
+  @HostListener('window:resize')
   protected fit(): void {
     if (!this.reserveBelow) {
       this.fittedPx = null;
