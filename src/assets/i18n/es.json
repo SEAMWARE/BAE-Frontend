@@ -3208,9 +3208,7 @@
       "_software_description": "Activa el software: la sección Software en Mis ofertas, sus accesos de creación y las ofertas de software.",
       "_load_error": "Se ha producido un error al cargar la configuración de funcionalidades.",
       "_save_success": "La configuración de funcionalidades se ha guardado correctamente.",
-      "_save_error": "Se ha producido un error al guardar la configuración de funcionalidades.",
-      "_key_required_error": "Funcionalidad {{index}}: la clave es obligatoria.",
-      "_duplicated_key_error": "La funcionalidad \"{{key}}\" está duplicada."
+      "_save_error": "Se ha producido un error al guardar la configuración de funcionalidades."
     }
   },
   "CATEGORIES": {

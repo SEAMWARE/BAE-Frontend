@@ -15,7 +15,7 @@ import { ContentCardComponent } from '../../../shared/content-card/content-card.
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { SearchInputComponent } from '../../../shared/search-input/search-input.component';
 import { ItemCardComponent } from '../../../shared/item-card/item-card.component';
-import { ButtonComponent } from '../../../shared/button/button.component';
+import { IconComponent } from '../../../shared/icon/icon.component';
 
 /** Lowercase and without accents, so that "presupuesto" finds "Presupuestos". */
 const normalize = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -30,7 +30,7 @@ type FeatureFlagFormGroup = FormGroup<{
     templateUrl: './features-config.component.html',
     styleUrl: './features-config.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ContentCardComponent, LoadingSpinnerComponent, SearchInputComponent, FormsModule, ReactiveFormsModule, ItemCardComponent, ButtonComponent, TranslatePipe]
+    imports: [ContentCardComponent, LoadingSpinnerComponent, SearchInputComponent, FormsModule, ReactiveFormsModule, ItemCardComponent, IconComponent, TranslatePipe]
 })
 export class FeaturesConfigComponent implements OnInit {
   private http = inject(HttpClient);
@@ -40,9 +40,10 @@ export class FeaturesConfigComponent implements OnInit {
 
   readonly definitions = FEATURE_FLAG_DEFINITIONS;
   loading = false;
-  saving = false;
+  /** The feature whose change is being saved; the switches do not answer while there is one. */
+  savingKey: string | null = null;
 
-  /** Narrows the features that are shown; every feature stays in the form, so saving does not drop the hidden ones. */
+  /** Narrows the features that are shown; every feature stays in the form, whether it is shown or not. */
   readonly searchField = new FormControl<string | null>(null);
 
   featuresForm = new FormGroup({
@@ -92,27 +93,33 @@ export class FeaturesConfigComponent implements OnInit {
     }
   }
 
-  async saveConfig(): Promise<void> {
-    if (this.saving) {
+  /**
+   * Saves the one feature that was just switched. One request at a time: the proxy reads, merges and writes its
+   * whole document, so two requests at once could lose one of the changes.
+   */
+  async saveFlag(index: number, enabled: boolean): Promise<void> {
+    const flag = this.flagsArray.at(index);
+    if (this.savingKey) {
       return;
     }
 
-    this.saving = true;
+    const key = flag.controls.key.value;
+    this.savingKey = key;
 
     try {
-      const payload = this.buildFeaturesPayload();
       const url = `${environment.BASE_URL}/config/features`;
       // The proxy answers with the effective flags it stored: apply those, not what was sent
-      const effective = await firstValueFrom(this.http.patch<unknown>(url, payload));
+      const effective = await firstValueFrom(this.http.patch<unknown>(url, { [key]: enabled }));
 
       applyRuntimeFeaturesConfig(effective);
-      this.loadFeatureFlags(readFeaturesConfig(effective));
+      this.updateFeatureFlags(readFeaturesConfig(effective));
 
       this.notificationService.showSuccess('ADMIN.FEATURES._save_success');
     } catch (error: unknown) {
+      flag.controls.enabled.setValue(!enabled);
       this.handleError(error, 'ADMIN.FEATURES._save_error');
     } finally {
-      this.saving = false;
+      this.savingKey = null;
       this.cdr.markForCheck();
     }
   }
@@ -134,33 +141,21 @@ export class FeaturesConfigComponent implements OnInit {
     }
   }
 
+  /** Takes the new values without rebuilding the rows, so the switch keeps the focus. */
+  private updateFeatureFlags(features: Record<string, boolean | undefined>): void {
+    for (const flag of this.flagsArray.controls) {
+      const enabled = features[flag.controls.key.value];
+      if (enabled !== undefined) {
+        flag.controls.enabled.setValue(enabled);
+      }
+    }
+  }
+
   private createFeatureGroup(key: string, enabled: boolean): FeatureFlagFormGroup {
     return new FormGroup({
       key: new FormControl<string>(key, { nonNullable: true }),
       enabled: new FormControl<boolean>(enabled, { nonNullable: true })
     });
-  }
-
-  private buildFeaturesPayload(): Record<string, boolean> {
-    const payload: Record<string, boolean> = {};
-    const seenKeys = new Set<string>();
-
-    this.flagsArray.controls.forEach((flagControl, index) => {
-      const key = (flagControl.get('key')?.value ?? '').trim();
-      const enabled = flagControl.get('enabled')?.value === true;
-
-      if (!key) {
-        throw new Error(this.translate.instant('ADMIN.FEATURES._key_required_error', { index: index + 1 }));
-      }
-      if (seenKeys.has(key)) {
-        throw new Error(this.translate.instant('ADMIN.FEATURES._duplicated_key_error', { key }));
-      }
-
-      seenKeys.add(key);
-      payload[key] = enabled;
-    });
-
-    return payload;
   }
 
   private handleError(error: unknown, fallbackMessage: string): void {

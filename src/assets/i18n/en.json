@@ -3207,9 +3207,7 @@
       "_software_description": "Enable software: the Software section in My offerings, its create shortcuts and the software offers.",
       "_load_error": "There was an error while loading features configuration.",
       "_save_success": "Features configuration saved successfully.",
-      "_save_error": "There was an error while saving features configuration.",
-      "_key_required_error": "Feature {{index}}: key is required.",
-      "_duplicated_key_error": "Feature \"{{key}}\" is duplicated."
+      "_save_error": "There was an error while saving features configuration."
     }
   },
   "CATEGORIES": {

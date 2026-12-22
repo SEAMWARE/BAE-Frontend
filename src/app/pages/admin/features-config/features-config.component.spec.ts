@@ -46,19 +46,53 @@ describe('FeaturesConfigComponent', () => {
         http.verify();
     });
 
-    it('applies the flags the proxy answers with, without fetching the config again', async () => {
+    const patchUrl = `${environment.BASE_URL}/config/features`;
+    const load = async (config: Record<string, boolean>) => {
         fixture.detectChanges();
-        http.expectOne(`${environment.BASE_URL}/config`).flush({ quotesEnabled: false });
+        http.expectOne(`${environment.BASE_URL}/config`).flush(config);
         await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+    };
+    const row = (key: string) => fixture.nativeElement.querySelector(`[data-cy="adminFeatureFlag-${key}"]`);
+    const toggle = (key: string) => row(key).querySelector('input') as HTMLInputElement;
 
-        void component.saveConfig();
-        // The proxy stored quotes as enabled even if the form said otherwise: its answer wins
-        http.expectOne(req => req.method === 'PATCH' && req.url === `${environment.BASE_URL}/config/features`)
-            .flush({ quotesEnabled: true, purchaseEnabled: true });
+    it('saves only the switched feature and applies the flags the proxy answers with', async () => {
+        await load({ quotesEnabled: false });
+
+        toggle('quotesEnabled').click();
+        const req = http.expectOne(r => r.method === 'PATCH' && r.url === patchUrl);
+        expect(req.request.body).toEqual({ quotesEnabled: true });
+        req.flush({ quotesEnabled: true, purchaseEnabled: true });
         await vi.advanceTimersByTimeAsync(0);
 
         expect(environment.QUOTES_ENABLED).toBe(true);
-        http.expectNone(`${environment.BASE_URL}/config`);
+        expect(toggle('purchaseEnabled').checked).toBe(true);
+    });
+
+    it('marks the row and ignores the other switches until the proxy answers', async () => {
+        await load({});
+
+        toggle('quotesEnabled').click();
+        fixture.detectChanges();
+        expect(row('quotesEnabled').getAttribute('aria-busy')).toBe('true');
+        toggle('purchaseEnabled').click();
+        expect(toggle('purchaseEnabled').checked).toBe(false);
+
+        http.expectOne(patchUrl).flush({ quotesEnabled: true });
+        await vi.advanceTimersByTimeAsync(0);
+        fixture.detectChanges();
+        expect(row('quotesEnabled').getAttribute('aria-busy')).toBe('false');
+    });
+
+    it('puts the switch back when the change cannot be saved', async () => {
+        await load({ quotesEnabled: false });
+
+        toggle('quotesEnabled').click();
+        http.expectOne(patchUrl).flush({ error: 'no database' }, { status: 500, statusText: 'Server Error' });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(toggle('quotesEnabled').checked).toBe(false);
+        expect(TestBed.inject(NotificationService).showError).toHaveBeenCalled();
     });
 
     describe('searching the features', () => {
@@ -114,15 +148,6 @@ describe('FeaturesConfigComponent', () => {
             type(null);
             expect(fixture.nativeElement.querySelector('[data-cy="adminFeaturesNoResults"]')).toBeNull();
             expect(shown().length).toBe(component.definitions.length);
-        });
-
-        it('still saves every feature while the list is narrowed', async () => {
-            type('presupuesto');
-            void component.saveConfig();
-            const req = http.expectOne(r => r.method === 'PATCH' && r.url === `${environment.BASE_URL}/config/features`);
-            expect(Object.keys(req.request.body).sort()).toEqual(component.definitions.map(definition => definition.key).sort());
-            req.flush({});
-            await vi.advanceTimersByTimeAsync(0);
         });
     });
 });
