@@ -4,6 +4,7 @@
   "_add": "Add",
   "_delete": "Delete",
   "COMMON": {
+    "_search_by_name": "Search by name",
     "_loading": "Loading...",
     "_save": "Save",
     "_close": "Close",

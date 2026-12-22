@@ -21,6 +21,7 @@ import { FilteredPaginatedTableComponent as FilteredPaginatedTableComponent_1 } 
 import { OfferActionsComponent } from '../../seller-offer/offer-actions/offer-actions.component';
 import { OfferDockComponent } from '../../seller-offer/offer-dock/offer-dock.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { nameQuery, nameSearchFilters } from 'src/app/shared/forms/filtered-paginated-table/name-search';
 
 /** The datasets the seller sells: the offers that carry the system category of datasets. Creating one opens the offer form in dataset mode. */
 @Component({
@@ -43,6 +44,7 @@ export class SellerDatasetListComponent implements OnInit, OnDestroy {
   partyId = '';
   private destroy$ = new Subject<void>();
 
+  readonly filters = nameSearchFilters('dataset');
   readonly defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
   /** The Published / Draft / Deleted tab, kept in the URL. */
   readonly tabState: LifecycleTabState;
@@ -96,13 +98,13 @@ export class SellerDatasetListComponent implements OnInit, OnDestroy {
 
   /** The datasets are the offers that carry the system category of the kind: the TM Forum filters and pages them. While the id of that
    * category is not known (the proxy sends it with /config) there is nothing to list, never every offer. */
-  fetchDatasets = (params: PageRequest): Promise<PageResult<ProductOffering>> => {
+  fetchDatasets = (params: PageRequest, filters: Record<string, unknown> = {}): Promise<PageResult<ProductOffering>> => {
     // Another page, order or filter: the row that was open may no longer be in sight
     this.dock.close();
     this.cdr.markForCheck();
     const filter = kindCategoryFilter(OFFER_KIND_DATASET);
     return filter
-      ? this.api.getProductOfferByOwnerPaged(params, filter, this.tabState.statuses, this.partyId, false)
+      ? this.api.getProductOfferByOwnerPaged(params, { ...filter, ...nameQuery(filters) }, this.tabState.statuses, this.partyId, false)
       : Promise.resolve({ items: [], total: 0 });
   };
 

@@ -7,8 +7,12 @@ describe('nameContainsPattern', () => {
 
   it('should escape regex metacharacters and quotes so they match literally', () => {
     expect(nameContainsPattern('a.b*c+d?(e)[f]{g}|h^i$j\\k"l')).toBe(
-      '(?i)a\\.b\\*c\\+d\\?\\(e\\)\\[f\\]\\{g\\}\\|h\\^i\\$j\\\\k\\"l'
+      '(?i)a\\.b\\*c.d\\?\\(e\\)\\[f\\]\\{g\\}\\|h\\^i\\$j\\\\k\\"l'
     );
+  });
+
+  it('should replace a + with a single-character wildcard, as it arrives as a space', () => {
+    expect(nameContainsPattern('C++ #1')).toBe('(?i)C.. .1');
   });
 
   it('should replace ; and & with a single-character wildcard', () => {

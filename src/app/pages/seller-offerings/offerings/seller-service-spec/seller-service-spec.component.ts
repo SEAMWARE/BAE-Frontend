@@ -1,5 +1,4 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
-import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -23,6 +22,7 @@ import { FilteredPaginatedTableComponent as FilteredPaginatedTableComponent_1 } 
 import { ServiceSpecActionsComponent } from './spec-dock/service-spec-actions.component';
 import { ServiceSpecDockComponent } from './spec-dock/service-spec-dock.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { nameQuery, nameSearchFilters } from 'src/app/shared/forms/filtered-paginated-table/name-search';
 
 @Component({
     selector: 'seller-service-spec',
@@ -42,12 +42,11 @@ export class SellerServiceSpecComponent implements OnInit, OnDestroy {
   @ViewChild('rowMenu', { static: true }) private rowMenu?: TemplateRef<{ $implicit: ServiceSpecification }>;
   @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<ServiceSpecification>;
 
-  searchField = new FormControl();
-  filter: Record<string, string> | undefined = undefined;
   partyId = '';
   private destroy$ = new Subject<void>();
 
   servSpecColumns: TableColumn<ServiceSpecification>[];
+  readonly filters = nameSearchFilters('servSpec');
   defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
 
   /** The Published / Draft / Deleted tab, kept in the URL. */
@@ -148,26 +147,14 @@ export class SellerServiceSpecComponent implements OnInit, OnDestroy {
     }
 
     this.paginatedTable?.refresh(true);
-    const input = document.querySelector('[type=search]')
-    if (input != undefined) {
-      input.addEventListener('input', () => {
-        // Easy way to get the value of the element who trigger the current `e` event
-        console.log(`Input updated`)
-        if (this.searchField.value == '') {
-          this.filter = undefined;
-          this.paginatedTable?.refresh(true);
-          this.cdr.markForCheck();
-        }
-      });
-    }
   }
 
-  fetchServSpecs = (params: PageRequest): Promise<PageResult<ServiceSpecification>> => {
+  fetchServSpecs = (params: PageRequest, filters: Record<string, unknown> = {}): Promise<PageResult<ServiceSpecification>> => {
     // Another page, order or filter: the row that was open may no longer be in sight
     this.dock.close();
     this.cdr.markForCheck();
     const status = this.tabState.statuses;
-    return this.servSpecService.getServiceSpecByUserPaged(params, this.filter, status, this.partyId);
+    return this.servSpecService.getServiceSpecByUserPaged(params, nameQuery(filters), status, this.partyId);
   }
 
   hasLongWord(str: string | undefined, threshold = 20) {

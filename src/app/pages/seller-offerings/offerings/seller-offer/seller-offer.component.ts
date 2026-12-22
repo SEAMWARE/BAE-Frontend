@@ -1,5 +1,4 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
-import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -26,6 +25,7 @@ import { BadgeComponent } from '../../../../shared/badge/badge.component';
 import { OfferActionsComponent } from './offer-actions/offer-actions.component';
 import { OfferDockComponent } from './offer-dock/offer-dock.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { nameQuery, nameSearchFilters } from 'src/app/shared/forms/filtered-paginated-table/name-search';
 
 @Component({
     selector: 'seller-offer',
@@ -47,10 +47,9 @@ export class SellerOfferComponent implements OnInit, OnDestroy {
   @ViewChild('rowMenu', { static: true }) private rowMenu?: TemplateRef<{ $implicit: ProductOffering }>;
   @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<ProductOffering>;
 
-  searchField = new FormControl();
-  filter: Record<string, string> | undefined = undefined;
   isBundle: boolean | undefined = undefined;
   partyId = '';
+  readonly filters = nameSearchFilters('offer');
   defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
   private destroy$ = new Subject<void>();
 
@@ -167,26 +166,14 @@ export class SellerOfferComponent implements OnInit, OnDestroy {
     }
 
     this.paginatedTable?.refresh(true);
-    const input = document.querySelector('[type=search]')
-    if (input != undefined) {
-      input.addEventListener('input', () => {
-        // Easy way to get the value of the element who trigger the current `e` event
-        console.log(`Input updated`)
-        if (this.searchField.value == '') {
-          this.filter = undefined;
-          this.paginatedTable?.refresh(true);
-          this.cdr.markForCheck();
-        }
-      });
-    }
   }
 
-  fetchOffers = async (params: PageRequest): Promise<PageResult<ProductOffering>> => {
+  fetchOffers = async (params: PageRequest, filters: Record<string, unknown> = {}): Promise<PageResult<ProductOffering>> => {
     // Another page, order or filter: the row that was open may no longer be in sight
     this.dock.close();
     this.cdr.markForCheck();
     const status = this.tabState.statuses;
-    return this.api.getProductOfferByOwnerPaged(params, this.filter, status, this.partyId, this.isBundle);
+    return this.api.getProductOfferByOwnerPaged(params, nameQuery(filters), status, this.partyId, this.isBundle);
   }
 
   onTypeChange(event: Event) {

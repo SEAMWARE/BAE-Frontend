@@ -11,7 +11,7 @@
     </app-button>
   </div>
   <app-lifecycle-tabs dataCyPrefix="software" [activeTab]="tabState.active" (activeTabChange)="onTabChange($event)">
-    <app-filtered-paginated-table data-cy="softwareTable" [columns]="columns" [fetchPage]="fetchSoftware"
+    <app-filtered-paginated-table data-cy="softwareTable" [columns]="columns" [fetchPage]="fetchSoftware" [filters]="filters"
       [clickable]="true" (rowClick)="dock.toggle($event)" [activeItem]="dock.selected"
       [defaultSort]="defaultSort">
     </app-filtered-paginated-table>

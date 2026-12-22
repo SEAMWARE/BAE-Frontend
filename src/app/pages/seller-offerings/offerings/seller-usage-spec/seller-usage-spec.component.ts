@@ -1,6 +1,5 @@
 
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
-import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
@@ -20,6 +19,7 @@ import { UsageSpecActionsComponent } from './spec-dock/usage-spec-actions.compon
 import { UsageSpecDockComponent } from './spec-dock/usage-spec-dock.component';
 import { DockSelectionState } from 'src/app/shared/dock/dock-selection-state';
 import { SellerOfferingsPaths } from '../../seller-offerings.paths';
+import { nameQuery, nameSearchFilters } from 'src/app/shared/forms/filtered-paginated-table/name-search';
 
 @Component({
     selector: 'seller-usage-spec',
@@ -39,8 +39,6 @@ export class SellerUsageSpecComponent implements OnInit, OnDestroy {
   @ViewChild('rowMenu', { static: true }) private rowMenu?: TemplateRef<{ $implicit: UsageSpecification }>;
   @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<UsageSpecification>;
 
-  searchField = new FormControl();
-  filter: Record<string, string> | undefined = undefined;
   partyId = '';
   private destroy$ = new Subject<void>();
 
@@ -79,6 +77,7 @@ export class SellerUsageSpecComponent implements OnInit, OnDestroy {
   /** The specification open in the bottom dock. */
   readonly dock = new DockSelectionState<UsageSpecification>();
 
+  readonly filters = nameSearchFilters('usageSpec');
   defaultSort: TableSort = { key: 'name', direction: 'asc' };
 
   constructor() {
@@ -107,16 +106,6 @@ export class SellerUsageSpecComponent implements OnInit, OnDestroy {
   initUsageSpecs() {
     this.initPartyInfo();
     this.paginatedTable?.refresh(true);
-    const input = document.querySelector('[type=search]')
-    if (input != undefined) {
-      input.addEventListener('input', () => {
-        if (this.searchField.value == '') {
-          this.filter = undefined;
-          this.paginatedTable?.refresh(true);
-          this.cdr.markForCheck();
-        }
-      });
-    }
   }
 
   initPartyInfo() {
@@ -131,12 +120,12 @@ export class SellerUsageSpecComponent implements OnInit, OnDestroy {
     }
   }
 
-  fetchUsageSpecs = (params: PageRequest): Promise<PageResult<UsageSpecification>> => {
+  fetchUsageSpecs = (params: PageRequest, filters: Record<string, unknown> = {}): Promise<PageResult<UsageSpecification>> => {
     // Another page, order or filter: the row that was open may no longer be in sight
     this.dock.close();
     this.cdr.markForCheck();
     const status = this.tabState.statuses;
-    return this.usageService.getUsageSpecByUserPaged(params, this.filter, status, this.partyId);
+    return this.usageService.getUsageSpecByUserPaged(params, nameQuery(filters), status, this.partyId);
   }
 
   onTabChange(tabId: string) {

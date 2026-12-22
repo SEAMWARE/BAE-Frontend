@@ -31,7 +31,8 @@ export function applySort(params: PageRequest, queryParams: Record<string, unkno
 export function nameContainsPattern(text: string): string {
   const escaped = text.trim()
     .replace(/[.*+?^${}()|[\]\\"]/g, '\\$&')
-    .replace(/[;&]/g, '.');
+    // What the query cannot carry as it is (a `+` arrives as a space) matches any character
+    .replace(/\\\+|[;&#]/g, '.');
   return `(?i)${escaped}`;
 }
 
