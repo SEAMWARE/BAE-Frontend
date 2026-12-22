@@ -316,7 +316,7 @@
             </button>
           </li>
 
-          @if ((isAdmin && loggedAsOrg === false) || roles.includes(certifierRole)) {
+          @if (isAdmin || roles.includes(adminRole) || roles.includes(certifierRole)) {
           <li>
             <button id="administration" data-cy="administration" type="button" class="dropdown-item" (click)="goTo(adminPaths.root())">
               <app-icon name="settings" class="mr-2" />{{ 'HEADER._admin' | translate }}
@@ -391,7 +391,7 @@
       <app-icon name="box" class="mr-2" />{{ 'WORKSPACE._dashboard' | translate }}
     </button>
 
-    @if ((isAdmin && loggedAsOrg === false) || roles.includes(certifierRole)) {
+    @if (isAdmin || roles.includes(adminRole) || roles.includes(certifierRole)) {
     <button type="button" class="mobile-nav-item" (click)="goTo(adminPaths.root())">
       <app-icon name="settings" class="mr-2" />{{ 'HEADER._admin' | translate }}
     </button>

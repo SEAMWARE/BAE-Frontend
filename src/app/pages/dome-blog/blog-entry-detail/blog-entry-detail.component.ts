@@ -12,6 +12,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { blogEntryFeaturedImage, extractBlogEntries, stripMarkdown, truncateText } from '../blog-entry.util';
 import { LocaleDatePipe } from 'src/app/shared/pipes/locale-date.pipe';
+import { environment } from 'src/environments/environment';
+
 @Component({
     selector: 'app-blog-entry-detail',
     imports: [LocaleDatePipe, MarkdownComponent, ConfirmModalComponent, ButtonComponent, TranslatePipe],
@@ -154,7 +156,7 @@ export class BlogEntryDetailComponent implements OnInit {
         this.partyId = loggedOrg.partyId;
       }
       this.checkAdmin=aux.roles.some(role =>
-        role.name === 'admin'
+        role.name === environment.ADMIN_ROLE
       );
     }
   }

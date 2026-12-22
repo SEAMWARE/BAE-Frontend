@@ -26,10 +26,9 @@ export const AdminAccess = {
 export type AdminSection = keyof typeof AdminAccess;
 
 /**
- * Sections only usable from the personal session: their backends reject requests
- * made on behalf of an organization (email's notify config in charging, the plugins of the platform in charging, and
- * analytics and search config behind the proxy's checkOrganizations; the platform's policy templates and credential configurations, whose
- * proxy asks for the administrator role of whoever acts, which an organization does not have).
+ * Sections whose backends reject an organization (the notify config and the plugins in charging; analytics, search
+ * config, policy templates and credential configurations in the proxy). An administrator opens them from any session,
+ * because these requests go as the person (see admin-requests.ts); anybody else only from the personal one.
  */
 const PERSONAL_SESSION_ONLY: readonly AdminSection[] = ['email', 'analytics', 'plugins', 'search', 'policyTemplates', 'credentialConfigs'];
 
@@ -55,16 +54,17 @@ export function adminSectionUrl(section: AdminSection): string {
   return AdminPaths[section]();
 }
 
+const actsAsPerson = (auth: AuthGuard): boolean => auth.hasAnyRole(['individual']) || auth.isAdminPerson();
+
 export function canOpenAdminSection(auth: AuthGuard, section: AdminSection): boolean {
   return auth.hasAnyRole(AdminAccess[section])
-    && (!PERSONAL_SESSION_ONLY.includes(section) || auth.hasAnyRole(['individual']));
+    && (!PERSONAL_SESSION_ONLY.includes(section) || actsAsPerson(auth));
 }
 
 /**
- * Categories stay listable from an organization session, but creating, updating
- * and deleting them is personal-session only: the backend rejects those writes
- * when made on behalf of an organization.
+ * Categories stay listable from an organization session, but creating, updating and deleting them is the person's:
+ * the backend rejects those writes when made on behalf of an organization.
  */
 export function canManageCategories(auth: AuthGuard): boolean {
-  return canOpenAdminSection(auth, 'categories') && auth.hasAnyRole(['individual']);
+  return canOpenAdminSection(auth, 'categories') && actsAsPerson(auth);
 }

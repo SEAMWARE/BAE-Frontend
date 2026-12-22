@@ -81,6 +81,7 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
   sellerRole = environment.SELLER_ROLE;
   orgAdminRole = environment.ORG_ADMIN_ROLE;
   certifierRole = environment.CERTIFIER_ROLE;
+  adminRole = environment.ADMIN_ROLE;
 
   langs: string[] = [];
   defaultLang: string | undefined;

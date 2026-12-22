@@ -11,6 +11,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { BlogEntriesResponse, blogEntryExcerpt, blogEntryFeaturedImage, blogEntryRouteId, extractBlogEntries, matchesBlogContentType } from './blog-entry.util';
 import { LocaleDatePipe } from 'src/app/shared/pipes/locale-date.pipe';
+import { environment } from 'src/environments/environment';
+
 @Component({
     selector: 'app-dome-blog',
     imports: [LocaleDatePipe, CommonModule, ConfirmModalComponent, ButtonComponent, TranslatePipe],
@@ -80,7 +82,7 @@ export class DomeBlogComponent implements OnInit, OnDestroy {
         this.partyId = loggedOrg.partyId;
       }
       this.checkAdmin=aux.roles.some(role =>
-        role.name === 'admin'
+        role.name === environment.ADMIN_ROLE
       );
     }
   }
