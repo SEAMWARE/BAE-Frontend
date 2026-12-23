@@ -12,9 +12,9 @@ describe('software resource payload', () => {
     expect(artifactTypeOf(image)).toBe('DockerImage');
   });
 
-  it('makes the deployment and artifact characteristics', () => {
+  it('makes the deployment, artifact and environment characteristics', () => {
     const chars = deploymentCharacteristics(helm);
-    expect(chars.map(c => c.name)).toEqual(['deploymentDefinition', 'artifactType']);
+    expect(chars.map(c => c.name)).toEqual(['deploymentDefinition', 'artifactType', 'requiredEnvironmentType']);
     expect(chars[0].value).toBe(helm);
     expect(chars[1].value).toBe('HelmChart');
   });

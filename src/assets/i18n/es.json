@@ -2253,7 +2253,14 @@
     "_ph_docker_image": "Imagen de Docker a desplegar, con su registro",
     "_ph_image_tag": "Etiqueta de la imagen a desplegar",
     "_ph_compose_file": "Definición de Docker Compose, en YAML",
-    "_ph_env_file": "Variables de entorno, una NOMBRE=valor por línea"
+    "_ph_env_file": "Variables de entorno, una NOMBRE=valor por línea",
+    "_type_opennebula": "OpenNebula",
+    "_opennebula_properties": "Propiedades de OpenNebula",
+    "_enforced_opennebula_values": "Valores forzados",
+    "_enforced_opennebula_values_hint": "Campos de este backend que ningún pedido puede cambiar, p. ej. templateId: 237. Un pedido que fije alguno con otro valor se rechaza.",
+    "_older_schema_version": "Este paquete se escribió con una versión anterior del esquema de despliegue y se edita en esa versión, porque su definición no es válida en la actual:",
+    "_read_only_unsupported": "La definición de despliegue de este paquete usa un esquema que este formulario no soporta. Se conserva tal cual al guardar la especificación.",
+    "_read_only_unreachable": "No se ha podido cargar el esquema con el que se escribió la definición de despliegue de este paquete. Se conserva tal cual al guardar la especificación."
   },
   "UPDATE_SERV_SPEC": {
     "_not_found": "No se pudo encontrar esta especificación de servicio.",
@@ -3590,7 +3597,9 @@
       "_add_link": "Añadir enlace",
       "_add_emoji": "Añadir emoji",
       "_publish_post": "Publicar entrada"
-    }
+    },
+    "_show_more": "Ver más",
+    "_show_less": "Ver menos"
   },
   "ORGANIZATION_PROFILE_NOTICE": {
     "_title": "Datos de la organización incompletos",
@@ -4834,5 +4843,25 @@
     "_download": "Descargar archivo",
     "_downloading": "Descargando…",
     "_download_error": "No se ha podido descargar el archivo. Inténtalo de nuevo."
+  },
+  "SCHEMA_FORM": {
+    "_none": "—",
+    "_select_option": "Selecciona una opción",
+    "_issue_required": "es obligatorio",
+    "_issue_not_allowed": "no se admite aquí",
+    "_issue_one_of": "debe ser uno de: {{values}}",
+    "_issue_must_be": "debe ser {{value}}",
+    "_loading": "Cargando el formulario…",
+    "_load_error": "No se ha podido cargar el formulario porque su esquema no está accesible:",
+    "_retry": "Reintentar",
+    "_error_pattern": "El valor no tiene el formato esperado.",
+    "_error_min": "El valor es menor que el mínimo.",
+    "_error_max": "El valor es mayor que el máximo.",
+    "_error_minlength": "El valor es demasiado corto.",
+    "_error_maxlength": "El valor es demasiado largo.",
+    "_error_integer": "Introduce un número entero.",
+    "_error_uri": "Introduce una URL completa, p. ej. https://example.com.",
+    "_error_yaml": "No es YAML válido.",
+    "_error_json": "No es JSON válido."
   }
 }

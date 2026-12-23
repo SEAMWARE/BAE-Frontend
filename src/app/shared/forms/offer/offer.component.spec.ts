@@ -6,6 +6,11 @@ import { Router, provideRouter } from '@angular/router';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 
+import { HttpClient } from '@angular/common/http';
+import { DEPLOYMENT_DEFINITION_OVERLAY } from 'src/app/shared/json-schema/overlays/deployment-definition.ui';
+import { createSchemaForm } from 'src/app/shared/json-schema/schema-form-group';
+import { SchemaRegistryService } from 'src/app/shared/json-schema/schema-registry.service';
+import { DEPLOYMENT_DEFINITION_V1, DEPLOYMENT_DEFINITION_V1_URL } from 'src/app/shared/json-schema/testing/model-fixtures';
 import { OfferComponent } from './offer.component';
 import { searchCategoriesConfig } from 'src/app/data/availableFilters';
 import { ApiServiceService } from 'src/app/services/product-service.service';
@@ -129,6 +134,7 @@ describe('OfferComponent', () => {
 
     describe('software offer', () => {
         const DEPLOYMENT = { type: 'helm', version: '1.0', properties: { repository: 'https://charts.example', chart: 'nginx', version: '1.2.3' } };
+        const deploymentSchema = new SchemaRegistryService({} as HttpClient).compile(DEPLOYMENT_DEFINITION_V1_URL, DEPLOYMENT_DEFINITION_V1);
         let resSpecService: any;
         let prodSpecService: any;
 
@@ -137,7 +143,7 @@ describe('OfferComponent', () => {
             component.partyId = 'org-1';
             (component.productOfferForm.get('generalInfo') as FormGroup).patchValue({ name: 'Web server', description: 'A web server', version: '2.0' });
             component.onSoftwareFormsReady({
-                deployment: new FormGroup({ type: new FormControl('helm'), version: new FormControl('1.0'), properties: new FormControl(DEPLOYMENT.properties) }),
+                deployment: createSchemaForm(deploymentSchema, structuredClone(DEPLOYMENT), DEPLOYMENT_DEFINITION_OVERLAY),
                 configuration: component.softwareConfiguration,
             });
             component.softwareConfiguration.patchValue({ numUsersMax: 5 });
@@ -168,10 +174,27 @@ describe('OfferComponent', () => {
             expect(resource['@type']).toBe('SoftwareSpecification');
             expect(resource.lifecycleStatus).toBe('Launched');
             expect(resource.numUsersMax).toBe(5);
-            expect(resource.resourceCharacteristic.map((c: any) => c.name)).toEqual(['deploymentDefinition', 'artifactType']);
+            expect(resource.resourceCharacteristic.map((c: any) => c.name)).toEqual(['deploymentDefinition', 'artifactType', 'requiredEnvironmentType']);
             expect(resource.resourceCharacteristic[1].value).toBe('HelmChart');
+            expect(resource.resourceCharacteristic[2].value).toBe('kubernetes-cluster');
             expect((vi.mocked(postProd).mock.lastCall![0] as any).resourceSpecification).toEqual([{ id: 'urn:ngsi-ld:software-1', href: 'href-1' }]);
             expect(component.productOfferForm.get('prodSpec')?.value).toEqual(expect.objectContaining({ id: 'prod-1' }));
+        });
+
+        it('sends the deployment as the schema describes it: no empty or null field', async () => {
+            // What the form holds for an OpenNebula VM: the optional fields are empty controls, never part of the document
+            component.onSoftwareFormsReady({
+                deployment: createSchemaForm(deploymentSchema, { type: 'opennebula', version: '1.0', properties: { backend: 'vm', templateId: 1 } }, DEPLOYMENT_DEFINITION_OVERLAY),
+                configuration: component.softwareConfiguration,
+            });
+            const postRes = vi.spyOn(resSpecService, 'postResSpec').mockReturnValue(of({ id: 'urn:ngsi-ld:software-1' }));
+            vi.spyOn(prodSpecService, 'postProdSpec').mockReturnValue(of({ id: 'prod-1' }));
+
+            await (component as any).createSoftwareProduct('Launched');
+
+            const definition = (vi.mocked(postRes).mock.lastCall![0] as any).resourceCharacteristic[0].value;
+            expect(definition.properties).toEqual({ backend: 'vm', templateId: 1 });
+            expect(deploymentSchema.validate(definition)).toEqual([]);
         });
 
         it('has the characteristics step, which the price plans read the options from', () => {

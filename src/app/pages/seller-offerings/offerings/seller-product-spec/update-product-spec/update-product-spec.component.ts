@@ -1049,7 +1049,8 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       this.blueprintConfig = {
         selectedItems: [],
         orchestrationSteps: prod.orchestrationPlan.steps,
-        valid: true
+        valid: true,
+        schemaLocation: prod['@schemaLocation'],
       }
     }
 
@@ -1609,7 +1610,7 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         ...(this.blueprintMode ? [] : ['productSpecificationRelationship'])].forEach(field => delete locked[field]);
     }
     if (this.blueprintConfig) {
-      this.productSpecToUpdate!['@schemaLocation'] = environment.BLUEPRINT_SCHEMA;
+      this.productSpecToUpdate!['@schemaLocation'] = this.blueprintConfig.schemaLocation ?? environment.BLUEPRINT_SCHEMA;
       this.productSpecToUpdate!.orchestrationPlan = {
         steps: this.blueprintConfig.orchestrationSteps,
       }
