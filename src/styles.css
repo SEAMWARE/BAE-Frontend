@@ -87,14 +87,14 @@ body {
   --theme-input-border: rgb(203 213 225);
   /* slate-300 */
   /* Helper line under a dynamic-form field (FormField.hint). */
-  --form-hint-text: rgb(107 114 128);
+  --theme-form-hint-text: rgb(107 114 128);
   /* gray-500 */
   /* Semantic roles used through the Tailwind theme colors (text-content, bg-surface,
      border-line, ring-focus, text-danger...) — one per meaning, so the same kind of
      element looks the same everywhere and follows the theme. See docs/theme-tokens.md. */
   --theme-text-secondary: rgb(55 65 81);
   /* gray-700: body copy below the main text */
-  --theme-text-muted: var(--form-hint-text);
+  --theme-text-muted: var(--theme-form-hint-text);
   /* hints, meta lines, secondary icons */
   --theme-surface-muted: rgb(243 244 246);
   /* gray-100: chips, hovered rows, soft wells */
@@ -382,11 +382,11 @@ body.theme-bae {
      Stitch dark mockup's neutral slate-700 border on inputs/selects. */
   --theme-input-border: rgb(51 65 85);
   /* slate-700 */
-  --form-hint-text: rgb(156 163 175);
+  --theme-form-hint-text: rgb(156 163 175);
   /* gray-400 */
   --theme-text-secondary: rgb(209 213 219);
   /* gray-300 */
-  --theme-text-muted: var(--form-hint-text);
+  --theme-text-muted: var(--theme-form-hint-text);
   --theme-surface-muted: color-mix(in srgb, var(--card-bg), white 6%);
   /* Dark: the track sinks below the card and the active pill is lighter, so it still reads as raised */
   --tabs-track-bg: color-mix(in srgb, var(--card-bg), black 25%);

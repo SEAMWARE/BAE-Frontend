@@ -34,7 +34,6 @@ export class AppComponent implements OnInit {
 
   title = 'BAE Marketplace';
   showPanel = false;
-  providerThemeName=environment.providerThemeName;
   isProduction:boolean = environment.isProduction;
   showHeaderAndFooter = false;
   isWorkspaceRoute = false;
@@ -53,10 +52,11 @@ export class AppComponent implements OnInit {
     })*/
 
   }
-  ngOnInit(): void {
-    const providerThemeName = environment.providerThemeName;
-    this.themeService.initializeProviderTheme(providerThemeName);
+  get showChatbot(): boolean {
+    return this.themeService.currentTheme?.chatbot?.enabled ?? false;
+  }
 
+  ngOnInit(): void {
     if(!this.localStorage.getObject('selected_categories'))
       this.localStorage.setObject('selected_categories', []);
     if(!this.localStorage.getObject('cart_items'))

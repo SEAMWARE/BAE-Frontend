@@ -161,7 +161,7 @@ Classes currently defined:
 1. Define the token in `src/styles.css`: the light value under `body` and the dark value under `.dark body`.
 2. Expose it in `src/tailwind.css` under `@theme inline` (`--color-<name>: var(--token);`) if it is a generic role.
 3. Add it to the matching table in this document.
-4. A theme may override any token in its own block (`src/app/themes/*.theme.css`); do not hardcode theme-specific values in components.
+4. A theme may override any token in its `stylesheet`; only those listed in [theme.schema.json](themes/theme.schema.json) can be set in `tokens`. Do not hardcode theme-specific values in components.
 
 Before introducing a new role, check that no existing one expresses the same meaning.
 
@@ -178,7 +178,11 @@ These remain as fixed colors because they are part of the component's design rat
 
 ## Themes
 
-A theme only changes token values (`src/app/themes/*.theme.css`). Components and templates never contain theme-specific colors or classes: if a page needs a different look in DOME, the token changes in `dome.theme.css`, not the markup. DOME overrides the brand palette and its light-mode neutrals (`--theme-default-text`, `--theme-text-secondary`, `--form-hint-text`, `--theme-surface-muted`).
+This page is for developers of the portal. Operators who write a theme need [docs/themes](themes/README.md).
+
+A theme only changes token values: `tokens` in its `theme.json`, and its stylesheet for what those do not cover. Components and templates never contain theme-specific colors or classes: if a page needs a different look in DOME, the token changes in [dome/theme.json](../src/themes/dome/theme.json), not the markup. DOME overrides the brand palette and its light-mode neutrals (`default-text`, `text-secondary`, `form-hint-text`, `surface-muted`).
+
+The tokens of `tokens` are a contract with the operators who write themes: do not rename or remove one without raising `schemaVersion`. To add one, add it to [theme-tokens.ts](../src/app/themes/theme-tokens.ts) and to the schema.
 
 ## Known gaps
 

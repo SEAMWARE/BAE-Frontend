@@ -40,7 +40,7 @@ export const appConfig: ApplicationConfig = {
     DatePipe,
     AppInitService,
     provideAppInitializer(() =>
-      appConfigFactory(inject(AppInitService), inject(MatomoInitializerService), inject(GoogleTagManagerService))()
+      appConfigFactory(inject(AppInitService), inject(MatomoInitializerService), inject(GoogleTagManagerService), inject(ThemeService))()
     ),
     {
       provide: HTTP_INTERCEPTORS,

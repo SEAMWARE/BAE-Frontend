@@ -59,7 +59,6 @@ export class SearchComponent implements OnInit, OnDestroy {
   keywords: string | undefined = undefined;
   searchField = new FormControl();
   feedback = false;
-  providerThemeName = environment.providerThemeName;
   private navigatingToDetail = false;
   private destroy$ = new Subject<void>();
 

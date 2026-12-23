@@ -30,7 +30,7 @@ Each variable has a default value on `body` (light theme) and, where it differs,
 | `--table-selection-border` | Border of the row selection checkbox/radio | `rgb(209 213 219)` (gray-300) | *(inherits the same value)* |
 | `--table-selection-ring` | Focus ring color of the row selection checkbox/radio | `color-mix(in srgb, var(--theme-primary-50) 50%, transparent)` | *(inherits the same value)* |
 
-Most of these build on the global theme tokens (`--theme-primary-*`, `--theme-secondary-*`, `--theme-primary-text`) defined in `src/app/themes/*.theme.scss`, so switching the app theme (bae/dome) updates them automatically. `--table-selection-bg`/`-border` are the only plain fixed colors left (no theme wired up yet) — override them on `body`/`.dark body` in `styles.css` if that's ever needed.
+Most of these build on the global theme tokens (`--theme-primary-*`, `--theme-secondary-*`, `--theme-primary-text`) set by the `tokens` of each [theme](../../../../../docs/themes/README.md#colors), so switching the theme updates them automatically. `--table-selection-bg`/`-border` are the only plain fixed colors left (no theme wired up yet) — override them on `body`/`.dark body` in `styles.css` if that's ever needed.
 
 
 ## Inputs / Outputs

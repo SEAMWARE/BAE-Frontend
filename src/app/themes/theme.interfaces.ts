@@ -1,4 +1,4 @@
-import { Type } from '@angular/core';
+import { ThemeTokens } from './theme-tokens';
 
 export interface ThemeAssetConfig {
   logoUrl: string;
@@ -28,8 +28,6 @@ export interface NavLink {
   // Dropdown menu links
   children?: NavLink[];
 
-  icon?: string; // Optional: icon next to the link
-
   /** Shown only while the user is logged in. */
   requiresLogin?: boolean;
 }
@@ -37,7 +35,6 @@ export interface NavLink {
 export interface ThemeLinkConfig {
   headerLinks?: NavLink[];
   footerLinks?: NavHeaderLink[];
-  footerLinksColsNumber?: number;
   marketplaceHomeUrl?: string;
 
   // Social networks
@@ -46,40 +43,22 @@ export interface ThemeLinkConfig {
   twitter?: string;
 
   // Add more theme specific links
-  privacyPolicy?: string;
-  termsOfService?: string;
   contactUs?: string;
   /** Guide to the tailored offering (quotes) process, linked from the quote list. Hidden when unset. */
   tailoredOfferingGuide?: string;
 }
 
-export interface ThemeColorsConfig {
-  // Optional: to manage base colors from JS moreover from CSS vars
-  primary?: string;
-  secondary?: string;
-}
-
-export interface ThemeAuthUrlsConfig {
-  loginUrl?: string; // loginURL
-  registerUrl?: string; // registerURL
-  // Other possible URLs..
-}
-
-export interface DashboardConfig {
-  showFeaturedOfferings?: boolean;
-  // Add more sections
-}
-
-export interface CatalogsPageSectionsConfig {
-  header?: Type<unknown>;
-}
+/** Layouts built into the portal that a theme can pick by name. */
+export type CatalogsHeaderVariant = 'default' | 'dome';
+export type FooterVariant = 'default' | 'dome';
+export type LandingVariant = 'default' | 'dome';
 
 export interface CatalogsCardsConfig {
   fallbackLogoUrl?: string;
 }
 
 export interface CatalogsPageConfig {
-  sections?: CatalogsPageSectionsConfig;
+  header?: CatalogsHeaderVariant;
   cards?: CatalogsCardsConfig;
 }
 
@@ -89,18 +68,8 @@ export interface WorkspaceHelpConfig {
   actionLabel: string;
 }
 
-export interface WorkspaceInfoMessageConfig {
-  title: string;
-  description: string;
-}
-
-export interface WorkspaceOfferFormConfig {
-  categoryHelp?: WorkspaceInfoMessageConfig;
-}
-
 export interface WorkspaceConfig {
   sellerOfferingsHelp?: WorkspaceHelpConfig;
-  offerForm?: WorkspaceOfferFormConfig;
 }
 
 /** Rules a theme puts on the organization form of the profile, for organizations that come from its own onboarding. */
@@ -119,6 +88,25 @@ export interface ProfileThemeConfig {
   organization?: OrganizationProfileRules;
 }
 
+export interface FooterThemeConfig {
+  variant?: FooterVariant;
+  /** Logo of the variants that show one. */
+  logoUrl?: string;
+}
+
+export interface LandingThemeConfig {
+  variant?: LandingVariant;
+}
+
+export interface ChatbotThemeConfig {
+  enabled?: boolean;
+}
+
+export interface ProductDetailsThemeConfig {
+  /** Invites visitors who are not logged in to join the marketplace. */
+  showLoginBanner?: boolean;
+}
+
 export interface ThemeMetaTagConfig {
   name?: string;
   property?: string;
@@ -127,18 +115,24 @@ export interface ThemeMetaTagConfig {
 
 
 export interface ThemeConfig {
-  name: string; // Theme Id, ej: 'DOME', 'OCEAN'
+  schemaVersion?: number;
+  id: string; // Name of its folder under `themes/`
   displayName?: string; // Name to be displayed, ej: 'Dome Marketplace', 'Ocean Breeze'
   browserTitle?: string; // Browser tab title
-  isDefault?: boolean; // Optional: sets default theme
   assets: ThemeAssetConfig;
   links?: ThemeLinkConfig;
-  authUrls?: ThemeAuthUrlsConfig;
-  colors?: ThemeColorsConfig;
-  dashboard?: DashboardConfig;
+  tokens?: ThemeTokens;
+  /** CSS of the theme, applied over its tokens. */
+  stylesheet?: string;
+  /** Languages the theme has texts of its own in. */
+  i18n?: string[];
   catalogs?: CatalogsPageConfig;
   workspace?: WorkspaceConfig;
   profile?: ProfileThemeConfig;
+  footer?: FooterThemeConfig;
+  landing?: LandingThemeConfig;
+  chatbot?: ChatbotThemeConfig;
+  productDetails?: ProductDetailsThemeConfig;
   metaTags?: ThemeMetaTagConfig[];
 
   // More theme specific propierties

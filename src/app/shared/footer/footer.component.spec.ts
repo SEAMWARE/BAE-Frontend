@@ -25,4 +25,17 @@ describe('FooterComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should swap the logo in dark mode in the dome layout', () => {
+    component.variant = 'dome';
+    component.logoUrl = 'light.svg';
+    component.logoDarkUrl = 'dark.svg';
+    (component as unknown as { cdr: { markForCheck(): void } }).cdr.markForCheck();
+    fixture.detectChanges();
+
+    const [light, dark] = fixture.nativeElement.querySelectorAll('img[alt="FOOTER._logo_alt"]');
+    expect(light.classList).toContain('dark:hidden');
+    expect(dark.getAttribute('src')).toBe('dark.svg');
+    expect(dark.classList).toContain('dark:block');
+  });
 });

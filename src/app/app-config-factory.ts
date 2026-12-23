@@ -1,11 +1,14 @@
 import { MatomoInitializerService } from 'ngx-matomo-client';
 import { AppInitService } from './services/app-init.service'; // Adjust path as necessary
 import { GoogleTagManagerService } from './services/google-tag-manager.service';
+import { ThemeService } from './services/theme.service';
+import { environment } from '../environments/environment';
 
 export function appConfigFactory(
   appInitService: AppInitService,
   matomoInitializer: MatomoInitializerService,
-  googleTagManager: GoogleTagManagerService
+  googleTagManager: GoogleTagManagerService,
+  themeService: ThemeService
 ): () => Promise<unknown> {
   return () => {
     return appInitService.init().then(conf => {
@@ -18,6 +21,8 @@ export function appConfigFactory(
       if (matomoId && matomoUrl) {
         matomoInitializer.initializeTracker({ siteId: matomoId, trackerUrl: matomoUrl });
       }
+
+      return themeService.initializeProviderTheme(environment.providerThemeName);
     });
   }
 }

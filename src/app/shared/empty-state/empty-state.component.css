@@ -26,7 +26,7 @@
 
 .app-empty-state__description {
   @apply mt-1 max-w-md text-sm;
-  color: var(--form-hint-text);
+  color: var(--theme-form-hint-text);
 }
 
 .app-empty-state__actions {

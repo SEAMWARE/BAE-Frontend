@@ -1,4 +1,4 @@
-@if (isDomeTheme) {
+@if (variant === 'dome') {
 <footer class="w-full bg-hero-deep text-on-primary antialiased">
   <div class="mx-auto max-w-[1280px] px-8 xl:px-0">
     <div class="pt-[72px] pb-[56px]">
@@ -6,7 +6,11 @@
 
         <div class="md:col-span-5">
           <div class="flex items-start">
-            <img src="assets/logos/DOME_Logo_White_Name.svg" [attr.alt]="'FOOTER._logo_alt' | translate" class="h-[60px]" />
+            <img [src]="logoUrl" [attr.alt]="'FOOTER._logo_alt' | translate" class="h-[60px]"
+              [ngClass]="{ 'dark:hidden': logoDarkUrl }" />
+            @if (logoDarkUrl) {
+            <img [src]="logoDarkUrl" [attr.alt]="'FOOTER._logo_alt' | translate" class="hidden h-[60px] dark:block" />
+            }
           </div>
 
           <p class="mt-10 max-w-[460px] text-[19px] leading-[1.58] text-white/80">

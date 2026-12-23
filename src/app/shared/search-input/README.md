@@ -26,7 +26,7 @@ That also covers the user deleting the text by hand.
 ## Colors are CSS variables, not hardcoded
 
 The box reuses the global form tokens (`--theme-input-bg`, `--theme-input-border`,
-`--theme-default-text`, `--form-hint-text`) and the danger-button tokens
+`--theme-default-text`, `--theme-form-hint-text`) and the danger-button tokens
 (`--button-danger-*`) for the clear button. All of them are defined in [src/styles.css](../../../styles.css) (`body` / `.dark body`);
 `search-input.component.css` only consumes them.
 

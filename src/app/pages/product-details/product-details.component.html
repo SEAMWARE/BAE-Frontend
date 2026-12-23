@@ -941,7 +941,7 @@
     </section>
     }
 
-    @if (!check_logged && isDomeTheme) {
+    @if (!check_logged && showLoginBanner) {
     <div class="rounded-2xl bg-secondary-100 px-8 py-16 text-center mt-8">
       <h2 class="text-[32px] font-bold text-on-primary mb-3">{{ 'PRODUCT_DETAILS._ready_to_get_started' | translate }}</h2>
       <p class="text-[16px] text-secondary-50 mb-6">{{ 'PRODUCT_DETAILS._join_companies_using' | translate: { productName:

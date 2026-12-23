@@ -9,6 +9,7 @@ import { CatalogsComponent } from './catalogs.component';
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { AccountServiceService } from 'src/app/services/account-service.service';
 import { ThemeService } from 'src/app/services/theme.service';
+import { CATALOGS_HEADERS } from './catalogs-headers';
 import { ProviderService } from 'src/app/services/provider.service';
 import { environment } from 'src/environments/environment';
 
@@ -115,24 +116,22 @@ describe('CatalogsComponent', () => {
     });
 
     it('ngOnInit should apply theme-driven header component and fallback logo when the theme emits', () => {
-        const headerComponent = class {
-        };
         themeServiceStub.currentTheme$ = of({
-            name: 'dome',
+            id: 'dome',
             links: { marketplaceHomeUrl: '/dome-home' },
-            catalogs: { sections: { header: headerComponent }, cards: { fallbackLogoUrl: 'assets/fallback.svg' } },
+            catalogs: { header: 'dome', cards: { fallbackLogoUrl: 'assets/fallback.svg' } },
         } as any);
 
         component.ngOnInit();
 
         expect(component.marketplaceHomeUrl).toBe('/dome-home');
-        expect(component.catalogsHeaderComponent).toBe(headerComponent);
+        expect(component.catalogsHeaderComponent).toBe(CATALOGS_HEADERS.dome);
         expect(component.defaultCatalogLogoUrl).toBe('assets/fallback.svg');
     });
 
     it('ngOnInit should fall back to the theme logo when the theme has no catalogs fallback logo', () => {
         themeServiceStub.currentTheme$ = of({
-            name: 'bae',
+            id: 'bae',
             assets: { defaultLogoUrl: 'assets/themes/bae/bae-logo.svg' },
         } as any);
 

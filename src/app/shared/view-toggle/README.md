@@ -15,7 +15,7 @@ changes. Each button is a fixed 32px square with an `app-icon` (`layout-grid` / 
 
 Like [app-dropdown-panel](../dropdown-panel/README.md), it owns no tokens: the box
 reuses the app-card ones (`--card-bg`, `--card-border`, `--card-selected-bg` for the
-selected button) and the text tokens `--form-hint-text` / `--theme-default-text` /
+selected button) and the text tokens `--theme-form-hint-text` / `--theme-default-text` /
 `--button-link-text`, all defined in [src/styles.css](../../../styles.css).
 
 ## Hiding it
