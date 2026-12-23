@@ -79,12 +79,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private notificationService = inject(NotificationService);
 
-  public static BASE_URL: string = environment.BASE_URL;
-  PURCHASE_ENABLED: boolean = environment.PURCHASE_ENABLED;
-  TAX_RATE: number = environment.TAX_RATE;
   items: CheckoutItem[] = [];
   totalPrice: TotalPriceLine[] = [];
-  showBackDrop = true;
   billingAddresses: billingAccountCart[] = [];
   selectedBillingAddress: billingAccountCart | null | undefined;
   loading = false;

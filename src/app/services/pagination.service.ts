@@ -3,8 +3,6 @@ import { AccountServiceService } from 'src/app/services/account-service.service'
 import { ProductInventoryServiceService } from 'src/app/services/product-inventory-service.service';
 import { ProductOrderService } from 'src/app/services/product-order-service.service';
 import { ApiServiceService } from 'src/app/services/product-service.service';
-import { environment } from 'src/environments/environment';
-import { Category } from '../models/interfaces';
 import { PageRequest, PageResult } from '../models/pagination.model';
 import type { ProductOffering } from 'src/app/models/tmf/product-catalog';
 import type { ProductOrder } from 'src/app/models/tmf/product-order';
@@ -38,8 +36,6 @@ export class PaginationService {
   private orderService = inject(ProductOrderService);
   private inventoryService = inject(ProductInventoryServiceService);
 
-  PRODUCT_LIMIT: number = environment.PRODUCT_LIMIT;
-  CATALOG_LIMIT: number = environment.CATALOG_LIMIT;
 
   async getItemsPaginated<T, P extends unknown[]>(page: number, pageSize: number, next: boolean, items: T[], nextItems: T[], options: object,
     handler: (...params: P) => Promise<T[]>): Promise<{ page: number; items: T[]; nextItems: T[]; page_check: boolean }> {
@@ -116,44 +112,6 @@ export class PaginationService {
     return info
   }
 
-  async getProducts(page: number, keywords?: string, filters?: Category[], sort?: string): Promise<ProductOffering[]> {
-    try {
-      // Get data from API
-      const productOfferings: ProductOffering[] = filters && filters.length > 0
-        ? await this.api.getProductsByCategory(filters, page, keywords, sort)
-        : await this.api.getProducts(page, keywords, sort);
-      return productOfferings
-
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      return [];
-    }
-  }
-
-  async getProductsByCatalog(page: number, keywords?: string, filters?: Category[], id?: string): Promise<ProductOffering[]> {
-    try {
-      // Get data from API
-      const productOfferings: ProductOffering[] = filters && filters.length > 0
-        ? await this.api.getProductsByCategoryAndCatalog(filters, id!, page)
-        : await this.api.getProductsByCatalog(id!, page);
-      return productOfferings
-
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      return []; // Returns [] if error
-    }
-  }
-
-  async getOrders(page: number, filters: Category[], partyId: string, orders: ProductOrder[], role: string, actionFilters: string[] = []): Promise<EnrichedOrder[]> {
-    try {
-      orders = await this.orderService.getProductOrders(partyId, page, filters, role, actionFilters);
-      return await this.enrichOrders(orders);
-    } catch (error) {
-      console.error('Error fetching orders:', error);
-      return [];
-    }
-  }
-
   async getOrdersPaged(params: PageRequest, status: string[], partyId: string, role: string, actionFilters: string[] = []): Promise<PageResult<EnrichedOrder>> {
     try {
       // The table only needs the billing account (for its name), not the per-item product
@@ -213,11 +171,6 @@ export class PaginationService {
     return { ...order, productOrderItems: items };
   }
 
-  private async enrichOrders(orders: ProductOrder[]): Promise<EnrichedOrder[]> {
-    const withBillingAccounts = await this.enrichBillingAccounts(orders);
-    return Promise.all(withBillingAccounts.map(order => this.enrichOrderItems(order)));
-  }
-
   /**
    * Gives each inventory item the data of its offering. The inventory is what the user owns, the offering is only read to
    * show it: when the offering (or its specification) cannot be read the item is still returned, with what the inventory
@@ -260,21 +213,6 @@ export class PaginationService {
         return item;
       })
     );
-  }
-
-  async getInventory(page: number, keywords: string | undefined, filters: Category[], partyId: string): Promise<InventoryItem[]> {
-    try {
-
-      // Obtener inventario desde el servicio
-      const data = await this.inventoryService.getInventory(page, partyId, filters, keywords);
-
-      // Obtener ofertas del inventario
-      return await this.getOffers(data);
-
-    } catch (error) {
-      console.error('Error fetching inventory:', error);
-      return []; // Retornar un array vacío en caso de error
-    }
   }
 
   async getInventoryPaged(params: PageRequest, keywords: string | undefined, filters: string[], partyId: string): Promise<PageResult<InventoryItem>> {

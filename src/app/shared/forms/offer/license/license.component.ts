@@ -68,7 +68,6 @@ export class LicenseComponent implements OnInit, OnDestroy {
     })
   } 
 
-  freeLicenseSelected = false;
   private originalValue: License | null = null;
   private hasBeenModified = false;
   private isEditMode = false;

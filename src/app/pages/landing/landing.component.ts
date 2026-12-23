@@ -58,7 +58,6 @@ export class LandingComponent implements OnInit, OnDestroy {
 
   private unSub = new Subject<void>();
   productOfferings?: ProductOffering[];
-  protected MAX_CATEGORIES_PER_PRODUCT_OFFERING = 3;
 
   currentTheme: ThemeConfig | null = null;
 

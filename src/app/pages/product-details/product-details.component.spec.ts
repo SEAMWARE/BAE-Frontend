@@ -159,124 +159,6 @@ describe('ProductDetailsComponent', () => {
         expect(component.getComplianceDescription()).toBe('');
     });
 
-    it('toggleCartSelection should add directly to cart when no extra selections are needed', () => {
-        component.productOff = {
-            id: 'prod-1',
-            productOfferingPrice: [{ id: 'price-1', priceType: 'oneTime' }],
-            productOfferingTerm: [],
-        } as any;
-        component.prodSpec = {
-            productSpecCharacteristic: [
-                {
-                    name: 'capacity',
-                    productSpecCharacteristicValue: [{ isDefault: true, value: '10' }],
-                },
-            ],
-        } as any;
-        vi.spyOn(component, 'addProductToCart').mockImplementation(async () => {
-        });
-
-        component.toggleCartSelection();
-
-        expect(component.selected_price!.id).toBe('price-1');
-        expect(component.selected_chars.length).toBe(1);
-        expect(component.cartSelection).toBe(false);
-        expect(component.addProductToCart).toHaveBeenCalledWith(component.productOff as any, false);
-    });
-
-    it('toggleCartSelection should open selector when multiple options exist', () => {
-        component.productOff = {
-            id: 'prod-1',
-            productOfferingPrice: [{ id: 'price-1' }, { id: 'price-2' }],
-            productOfferingTerm: [{ name: 'License' }],
-        } as any;
-        component.prodSpec = {
-            productSpecCharacteristic: [
-                {
-                    name: 'capacity',
-                    productSpecCharacteristicValue: [
-                        { isDefault: true, value: '10' },
-                        { isDefault: false, value: '20' },
-                    ],
-                },
-            ],
-        } as any;
-        const detectSpy = vi.spyOn((component as any).cdr, 'markForCheck').mockReturnValue(undefined);
-        vi.spyOn(component, 'addProductToCart').mockImplementation(async () => {
-        });
-
-        component.toggleCartSelection();
-
-        expect(component.check_prices).toBe(true);
-        expect(component.check_char).toBe(true);
-        expect(component.check_terms).toBe(true);
-        expect(component.cartSelection).toBe(true);
-        expect(component.addProductToCart).not.toHaveBeenCalled();
-        expect(detectSpy).toHaveBeenCalled();
-    });
-
-    it('addProductToCart should skip when product has no prices', async () => {
-        await component.addProductToCart(undefined, true);
-        await component.addProductToCart({ id: 'prod-1' } as any, true);
-
-        expect(cartSpy.addItemShoppingCart).not.toHaveBeenCalled();
-        expect(eventMessageSpy.emitAddedCartItem).not.toHaveBeenCalled();
-    });
-
-    it('addProductToCart should add item, emit event and reset selection state', async () => {
-        component.images = [{ url: 'https://example.com/image.png' }] as any;
-        component.selected_chars = [{ characteristic: { name: 'capacity' }, value: { value: 10 } }] as any;
-        component.selected_price = { id: 'price-1' };
-        component.selected_terms = true;
-        component.cartSelection = true;
-        const product = {
-            id: 'prod-1',
-            name: 'Product One',
-            href: 'urn:product:1',
-            productOfferingPrice: [{ id: 'price-1' }],
-        } as any;
-        vi.spyOn(component as any, 'showToast').mockImplementation(() => { });
-        vi.spyOn(component as any, 'resetSelections');
-        const detectSpy = vi.spyOn((component as any).cdr, 'markForCheck').mockReturnValue(undefined);
-
-        await component.addProductToCart(product, true);
-
-        expect(cartSpy.addItemShoppingCart).toHaveBeenCalledWith(expect.objectContaining({
-            id: 'prod-1',
-            image: 'https://example.com/image.png',
-            termsAccepted: true,
-        }));
-        expect(eventMessageSpy.emitAddedCartItem).toHaveBeenCalledWith(product);
-        expect((component as any).showToast).toHaveBeenCalled();
-        expect((component as any).resetSelections).toHaveBeenCalled();
-        expect(component.cartSelection).toBe(false);
-        expect(component.selected_chars).toEqual([]);
-        expect(component.selected_terms).toBe(false);
-        expect(detectSpy).toHaveBeenCalled();
-    });
-
-    it('addProductToCart should expose service error message', async () => {
-        cartSpy.addItemShoppingCart.mockRejectedValue({ error: { error: 'Boom' } });
-        const product = {
-            id: 'prod-1',
-            name: 'Product One',
-            href: 'urn:product:1',
-            productOfferingPrice: [{ id: 'price-1' }],
-        } as any;
-        vi.spyOn(component as any, 'showToast').mockImplementation(() => { });
-
-        component.addProductToCart(product, false);
-        await vi.advanceTimersByTimeAsync(0);
-
-        expect(component.showError).toBe(true);
-        expect(component.errorMessage).toBe('Error: Boom');
-        expect((component as any).showToast).not.toHaveBeenCalled();
-        expect(eventMessageSpy.emitAddedCartItem).not.toHaveBeenCalled();
-
-        await vi.advanceTimersByTimeAsync(3000);
-        expect(component.showError).toBe(false);
-    });
-
     it('hideCartSelection should reset selection state', () => {
         component.cartSelection = true;
         component.check_char = true;
@@ -336,14 +218,6 @@ describe('ProductDetailsComponent', () => {
 
         component.closeDrawer();
         expect(component.isDrawerOpen).toBe(false);
-    });
-
-    it('getProductImage should return first image url or placeholder', () => {
-        component.images = [{ url: 'https://example.com/image.png' }] as any;
-        expect(component.getProductImage()).toBe('https://example.com/image.png');
-
-        component.images = [];
-        expect(component.getProductImage()).toBe('https://placehold.co/600x400/svg');
     });
 
     it('toggleTermsReadMore should switch expanded state', () => {

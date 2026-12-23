@@ -397,15 +397,6 @@ describe('PricePlanDrawerComponent', () => {
         });
     });
 
-    it('onUsageSpecChange should update selected usage spec and reset selected unit', () => {
-        component.selectedUnitOfMeasure = 'GB';
-
-        component.onUsageSpecChange({ target: { value: 'usage-1' } } as any);
-
-        expect(component.selectedUsageSpecId).toBe('usage-1');
-        expect(component.selectedUnitOfMeasure).toBeNull();
-    });
-
     it('onMetricChange should update metric value and trigger recalculation', () => {
         const metric = { value: 0, unitOfMeasure: 'GB', usageSpecId: 'u1' };
         const calculateSpy = vi.spyOn(component, 'calculatePrice').mockResolvedValue();

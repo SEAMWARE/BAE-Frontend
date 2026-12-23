@@ -3,8 +3,6 @@ import {billingAccountCart} from "../../../models/interfaces";
 import { TranslatePipe } from "@ngx-translate/core";
 import {NgClass} from "@angular/common";
 import {BillingAccountFormComponent} from "../../../shared/billing-account-form/billing-account-form.component";
-import { AccountServiceService } from 'src/app/services/account-service.service';
-import { LocalStorageService } from 'src/app/services/local-storage.service';
 import {EventMessageService} from "../../../services/event-message.service";
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -21,8 +19,6 @@ import { IconComponent } from 'src/app/shared/icon/icon.component';
     imports: [IconComponent, ItemCardComponent, NgClass, ButtonComponent, ModalComponent, BillingAccountFormComponent, ConfirmModalComponent, TranslatePipe]
 })
 export class BillingAddressComponent implements OnDestroy {
-  private localStorage = inject(LocalStorageService);
-  private accountService = inject(AccountServiceService);
   private eventMessage = inject(EventMessageService);
   private cdr = inject(ChangeDetectorRef);
 

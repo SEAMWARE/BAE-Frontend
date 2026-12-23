@@ -33,9 +33,7 @@ export class AppComponent implements OnInit {
 
 
   title = 'BAE Marketplace';
-  showPanel = false;
   isProduction:boolean = environment.isProduction;
-  showHeaderAndFooter = false;
   isWorkspaceRoute = false;
   private workspaceRoutes = ['/dashboard'];
 

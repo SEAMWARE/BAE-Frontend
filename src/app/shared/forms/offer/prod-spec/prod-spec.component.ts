@@ -2,9 +2,8 @@ import { DatePipe } from "@angular/common";
 import { Component, EventEmitter, forwardRef, Input, OnDestroy, OnInit, Output, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
 import {
   ControlValueAccessor,
-  FormControl,
   FormsModule,
-  NG_VALUE_ACCESSOR,
+  NG_VALUE_ACCESSOR
 } from "@angular/forms";
 import { TranslatePipe } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
@@ -73,8 +72,6 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
   pendingProdSpec: ProductSpecification | null = null;
   showProdSpecChangeConfirm = false;
   @ViewChild('prodSpecsTable') private prodSpecsTable?: PaginatedTableComponent;
-
-  protected readonly FormControl = FormControl;
 
   defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
 

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { ReactiveFormsModule } from "@angular/forms";
 import { Router } from '@angular/router';
 import { TranslatePipe } from "@ngx-translate/core";
@@ -21,8 +21,6 @@ import { ButtonComponent } from 'src/app/shared/button/button.component';
 })
 
 export class CreateUsageSpecComponent implements OnInit, LeaveConfirmable {
-  private cdr = inject(ChangeDetectorRef);
-  private el = inject(ElementRef);
   private localStorage = inject(LocalStorageService);
   private router = inject(Router);
 

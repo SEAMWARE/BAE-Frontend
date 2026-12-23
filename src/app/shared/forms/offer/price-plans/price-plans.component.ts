@@ -2,12 +2,12 @@ import { OptionCardsComponent } from 'src/app/shared/forms/option-cards/option-c
 import { OptionCardOption } from 'src/app/models/formFields/form-field.model';
 import { Component, Input, OnInit, forwardRef, ChangeDetectorRef, OnDestroy, Output, EventEmitter, ChangeDetectionStrategy, inject } from '@angular/core';
 import {
-  ControlValueAccessor, FormArray,
+  ControlValueAccessor,
+  FormArray,
   FormBuilder,
   FormGroup,
   NG_VALUE_ACCESSOR,
-  Validators,
-  FormControl
+  Validators
 } from '@angular/forms';
 import {PricePlansTableComponent} from "./price-plans-table/price-plans-table.component";
 import {TranslatePipe} from "@ngx-translate/core";
@@ -16,7 +16,6 @@ import {PlanSubtypeModalComponent} from "./plan-subtype-modal/plan-subtype-modal
 import { isProfileSelectableCharacteristic } from "./profile-value.util";
 import {pricePlanValidator, uniqueNameValidatorFactory} from "../../../../validators/validators";
 import { ReactiveFormsModule } from '@angular/forms';
-import { EventMessageService } from "src/app/services/event-message.service";
 import { FormChangeState, PricePlanChangeState } from "src/app/models/interfaces";
 import { Subscription, debounceTime, distinctUntilChanged, filter, Subject } from "rxjs";
 import { takeUntil } from 'rxjs/operators';
@@ -49,7 +48,6 @@ import type { PlanSubType, PriceComponent, PriceComponentChange, PricePlan, Pric
 export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAccessor {
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
-  private eventMessage = inject(EventMessageService);
 
   @Input() form!: FormGroup;  // Recibe el formulario del padre
   @Input() prodSpec: ProductSpecification | null = null;  // Y con este se acceder a prodSpec
@@ -63,7 +61,6 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
 
   pricePlansForm = this.fb.array<FormGroup>([], { validators: [] });
   paymentOnline = false;  // Estado global del checkbox
-  paymentOnlineControl = new FormControl({ value: false, disabled: false });
 
   pricePlans: PricePlan[] = [];
   existingPlanNames: string[] = [];
@@ -77,7 +74,6 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
   showSubtypeModal = false;
 
   private originalPricePlans: PricePlan[] = [];
-  private originalPriceComponents: Record<string, PriceComponent[]> = {};
   private lastKnownState: PricePlan[] = [];
   private destroy$ = new Subject<void>();
 

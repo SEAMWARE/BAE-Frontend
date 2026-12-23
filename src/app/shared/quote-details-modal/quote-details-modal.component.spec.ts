@@ -1,3 +1,4 @@
+import { API_ROLES } from 'src/app/models/roles.constants';
 import type { MockedObject } from "vitest";
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -6,7 +7,6 @@ import { of } from 'rxjs';
 import { QuoteService } from 'src/app/features/quotes/services/quote.service';
 import { Quote } from 'src/app/models/quote.model';
 import { QUOTE_CATEGORIES, QUOTE_STATUSES } from 'src/app/models/quote.constants';
-import { API_ROLES } from 'src/app/models/roles.constants';
 import { AccountServiceService } from 'src/app/services/account-service.service';
 import { LocalStorageService } from 'src/app/services/local-storage.service';
 import { NotificationService } from 'src/app/services/notification.service';
@@ -41,7 +41,6 @@ describe('QuoteDetailsModalComponent', () => {
         } as unknown as MockedObject<NotificationService>;
 
         quoteService.addNoteToQuote.mockImplementation((id) => of({ id, quoteItem: [] } as Quote));
-        quoteService.broadcastMessage.mockReturnValue(of({}));
         quoteService.getQuoteById.mockReturnValue(of(coordinatorQuote));
         quoteService.getTenderingQuotesByExternalId.mockReturnValue(of([]));
 
@@ -114,28 +113,6 @@ describe('QuoteDetailsModalComponent', () => {
         expect(callback).toHaveBeenCalled();
     });
 
-    it('broadcasts from coordinator quote details by adding notes to related tendering quotes', () => {
-        const relatedQuotes: Quote[] = [
-            { id: 'provider-quote-1', category: QUOTE_CATEGORIES.TENDER, quoteItem: [] },
-            { id: 'provider-quote-2', category: QUOTE_CATEGORIES.TENDER, quoteItem: [] },
-        ];
-        quoteService.getTenderingQuotesByExternalId.mockReturnValue(of(relatedQuotes));
-        component.quote = coordinatorQuote;
-        component.currentUserId = 'buyer-1';
-        component.broadcastMessage = 'Hello providers';
-
-        component.sendBroadcastMessage();
-        component.confirmDialogCallback?.();
-
-        expect(quoteService.getTenderingQuotesByExternalId)
-            .toHaveBeenCalledWith('buyer-1', 'coordinator-1', API_ROLES.BUYER);
-        expect(quoteService.addNoteToQuote).toHaveBeenCalledTimes(2);
-        expect(quoteService.addNoteToQuote).toHaveBeenCalledWith('provider-quote-1', 'Hello providers', 'buyer-1');
-        expect(quoteService.addNoteToQuote).toHaveBeenCalledWith('provider-quote-2', 'Hello providers', 'buyer-1');
-        expect(quoteService.broadcastMessage).not.toHaveBeenCalled();
-        expect(notificationService.showSuccess).toHaveBeenCalledWith('QUOTES.DETAILS._broadcast_sent');
-    });
-
     it('explains tender and coordinator states with i18n keys, and nothing where there is no text', () => {
         component.currentUserRole = 'seller';
         component.quote = { id: 'q', category: QUOTE_CATEGORIES.TENDER, quoteItem: [{ state: QUOTE_STATUSES.APPROVED }] } as Quote;
@@ -167,5 +144,26 @@ describe('QuoteDetailsModalComponent', () => {
 
         expect(quoteService.addAttachmentToQuote).toHaveBeenCalledWith('quote-1', file);
         expect(notificationService.showSuccess).toHaveBeenCalledWith('QUOTES.DETAILS._uploaded');
+    });
+
+    it('broadcasts from coordinator quote details by adding notes to related tendering quotes', () => {
+        const relatedQuotes: Quote[] = [
+            { id: 'provider-quote-1', category: QUOTE_CATEGORIES.TENDER, quoteItem: [] },
+            { id: 'provider-quote-2', category: QUOTE_CATEGORIES.TENDER, quoteItem: [] },
+        ];
+        quoteService.getTenderingQuotesByExternalId.mockReturnValue(of(relatedQuotes));
+        component.quote = coordinatorQuote;
+        component.currentUserId = 'buyer-1';
+        component.broadcastMessage = 'Hello providers';
+
+        component.sendBroadcastMessage();
+        component.confirmDialogCallback?.();
+
+        expect(quoteService.getTenderingQuotesByExternalId)
+            .toHaveBeenCalledWith('buyer-1', 'coordinator-1', API_ROLES.BUYER);
+        expect(quoteService.addNoteToQuote).toHaveBeenCalledTimes(2);
+        expect(quoteService.addNoteToQuote).toHaveBeenCalledWith('provider-quote-1', 'Hello providers', 'buyer-1');
+        expect(quoteService.addNoteToQuote).toHaveBeenCalledWith('provider-quote-2', 'Hello providers', 'buyer-1');
+        expect(notificationService.showSuccess).toHaveBeenCalledWith('QUOTES.DETAILS._broadcast_sent');
     });
 });

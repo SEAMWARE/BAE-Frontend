@@ -136,10 +136,8 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   //PAGE SIZES:
   PROD_SPEC_LIMIT: number = environment.PROD_SPEC_LIMIT;
-  DOME_TRUST_LINK: string = environment.DOME_TRUST_LINK;
   BUNDLE_ENABLED: boolean = environment.BUNDLE_ENABLED;
   DATA_SPACE_ENABLED: boolean = environment.DATA_SPACE_ENABLED;
-  MAX_FILE_SIZE: number = environment.MAX_FILE_SIZE;
 
   currentStepId: ProductSpecFormStep = 'general';
   showDspConfigStep = false;
@@ -258,7 +256,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   private readonly attachmentService = inject(AttachmentServiceService);
   /** The compliance files that were picked and are uploaded when the product is saved. */
   private readonly pendingCompliance = new PendingFiles();
-  verifiedISO: string[] = [];
   complianceLevel = 'NL';
   complianceVC: unknown = null;
   complianceVCId = '';
@@ -274,11 +271,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   private leaveAllowed = false;
   /** Everything editable outside generalForm, as loaded, to tell an edit apart from an untouched spec. */
   private initialEditSignature = '';
-
-  /** The API the product sells, shown and not edited. */
-  apiColumns: TableColumn<{ id?: string; name?: string }>[] = [
-    { header: 'CREATE_PROD_SPEC._name', getValue: item => item.name ?? item.id ?? '-' },
-  ];
 
   //RESOURCE INFO:
   defaultResSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
@@ -1163,10 +1155,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     return this.getCurrentComplianceEvidenceSignature() !== this.initialComplianceEvidenceSignature;
   }
 
-  isVerified(sel: ComplianceEvidence) {
-    return this.verifiedISO.indexOf(sel.name) > -1
-  }
-
   /** Backing value for the self-attestation app-attachment-upload field. */
   get selfAttFile(): UploadedAttachment | null {
     const url = this.selfAtt?.productSpecCharacteristicValue?.[0]?.value as string | undefined;
@@ -1364,10 +1352,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
     this.prodChars = [...this.prodChars, ...missing];
     this.characteristicItems = this.buildCharacteristicItems();
-  }
-
-  checkInput(value: string): boolean {
-    return value.trim().length === 0;
   }
 
   showFinish() {
@@ -1726,25 +1710,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   statusLabel(status: string): string {
     return lifecycleStatusLabel(status);
-  }
-
-  getValuePreview(value: unknown, maxLength = 80): string {
-    if (value === null || value === undefined) {
-      return '';
-    }
-
-    let rawValue: string;
-    if (typeof value === 'string') {
-      rawValue = value;
-    } else {
-      try {
-        rawValue = JSON.stringify(value);
-      } catch {
-        rawValue = String(value);
-      }
-    }
-
-    return rawValue.length > maxLength ? `${rawValue.slice(0, maxLength)}...` : rawValue;
   }
 
   normalizeName(name?: string): string {

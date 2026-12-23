@@ -1,9 +1,7 @@
 import { Component, Input, OnChanges, OnInit, SimpleChanges, ChangeDetectorRef, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
-import {LocalStorageService} from "../../services/local-storage.service";
 import { ShoppingCartServiceService } from 'src/app/services/shopping-cart-service.service';
 import {EventMessageService} from "../../services/event-message.service";
 import { NotificationService } from '../../services/notification.service';
-import { PriceServiceService } from 'src/app/services/price-service.service';
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { cartProduct } from '../../models/interfaces';
 import type { PriceLine } from '../price-plan-drawer/price-plan-drawer.component';
@@ -33,9 +31,7 @@ interface CartItem extends Omit<cartProduct, 'options'> {
     imports: [IconComponent, DrawerComponent, ButtonComponent, LoadingSpinnerComponent, NgClass, TranslatePipe]
 })
 export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
-  private localStorage = inject(LocalStorageService);
   private eventMessage = inject(EventMessageService);
-  private priceService = inject(PriceServiceService);
   private cartService = inject(ShoppingCartServiceService);
   private api = inject(ApiServiceService);
   private cdr = inject(ChangeDetectorRef);
@@ -49,7 +45,6 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
   items: CartItem[] = [];
   groupedItems: CartItem[][] = [];
   showBackDrop=true;
-  check_custom=false;
   loading=false;
   errorMessage='';
   showError=false;
@@ -86,10 +81,6 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
   ngOnDestroy(){
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  get objectKeys() {
-    return Object.keys;
   }
 
   getCart(){

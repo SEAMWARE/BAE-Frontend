@@ -2,7 +2,6 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { finalize, lastValueFrom, Observable, shareReplay } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import { LocalStorageService } from "./local-storage.service";
 import { LoginInfo } from '../models/interfaces';
 
 /** What the proxy answers to `/logintoken`. */
@@ -22,7 +21,6 @@ export interface LoginTokenResponse {
 })
 export class LoginServiceService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
   public static BASE_URL: string = environment.BASE_URL;
 

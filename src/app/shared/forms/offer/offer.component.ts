@@ -87,7 +87,7 @@ import { ProductDetailsFormComponent } from 'src/app/shared/forms/product-detail
 import { ProductDetails, composeDescription, emptyProductDetails, hasProductDetails, parseDescription } from 'src/app/shared/forms/product-details/product-details.utils';
 import { previewPricesFromPlans } from './offer-preview.util';
 import { lifecycleTabParams } from 'src/app/shared/lifecycle-tabs/lifecycle-tab-state';
-import { addDuration, diffIn, DurationUnit } from 'src/app/shared/date-utils';
+import { addDuration, DurationUnit } from 'src/app/shared/date-utils';
 import type { SoftwareDeploymentDefinition } from 'src/app/models/software.model';
 @Component({
     selector: 'app-offer-form',
@@ -352,11 +352,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
 
   //BLUEPRINT MODE: the orchestration plan of the product the offer sells. Its name and description come from the offer's.
   blueprintConfig?: BlueprintProductFormValue;
-
-  /** The offer sells a blueprint: the one being made, or the one being edited. */
-  get isBlueprint(): boolean {
-    return this.blueprintOffer || offerKindOf(this.offer) === OFFER_KIND_BLUEPRINT;
-  }
 
   //SOFTWARE MODE: the package deployment (and the optional configuration) of the resource specification the offer sells.
   softwareDeployment: SchemaFormGroup | null = null;
@@ -2224,35 +2219,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
         });
       },
     });
-  }
-
-  addToISOString(duration: number, unit: string): string {
-    // Mapping between the singular units callers pass and the plural ones addDuration takes
-    const unitMapping: Record<string, DurationUnit> = {
-      day: 'days',
-      week: 'weeks',
-      month: 'months',
-      year: 'years',
-    };
-
-    // Validate the unit and map it to a DurationUnit
-    const validUnit = unitMapping[unit.toLowerCase()];
-
-    if (validUnit) {
-      return addDuration(duration, validUnit).toISOString();
-    } else {
-      throw new Error(`Invalid unit: ${unit}. Must be one of day, week, month, or year.`);
-    }
-  }
-
-  calculateDiscountDuration(validFor: { startDateTime: string, endDateTime: string }, unit: 'days' | 'hours' | 'months') {
-    const start = new Date(validFor.startDateTime);
-    const end = new Date(validFor.endDateTime);
-
-    // Calculate the difference based on the given unit
-    const discountDuration = diffIn(unit, start, end);
-
-    return discountDuration;
   }
 
   /** What the seller picked (the image and documents of the product, the terms file) is uploaded now, when the offer is saved, and not when it was dropped.

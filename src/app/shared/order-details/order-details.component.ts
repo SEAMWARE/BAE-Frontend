@@ -609,10 +609,4 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
-  formatDate(dateString: string): string {
-    const date = new Date(dateString);
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
-  }
-
-  protected readonly JSON = JSON;
 }

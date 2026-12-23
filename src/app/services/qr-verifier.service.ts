@@ -58,15 +58,6 @@ export class QrVerifierService {
     return newWindow;
   }
 
-  pollCertCredential(qrWindow: Window | null, state: string): Promise<unknown> {
-    return new Promise((resolve) => {
-      this.poll(qrWindow, state, environment.SIOP_INFO.pollCertPath, async (resp: Response) => {
-        const data = await resp.json()
-        resolve(data)
-      })
-    })
-  }
-
   pollServer(qrWindow: Window | null, state: string): void {
     this.poll(qrWindow, state, environment.SIOP_INFO.pollPath, () => {
       window.location.replace('/?token=local')

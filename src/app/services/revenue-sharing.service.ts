@@ -3,14 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { lastValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { Report } from '../models/interfaces';
-import { LocalStorageService } from "./local-storage.service";
 
 @Injectable({
   providedIn: 'root'
 })
 export class RevenueSharingService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
 
   public static BASE_URL: string = environment.BASE_URL;

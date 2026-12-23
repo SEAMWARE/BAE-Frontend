@@ -19,7 +19,6 @@ export class PaymentService {
 
   public static BASE_URL: string = environment.BASE_URL;
   public static CHARGING: string = environment.CHARGING;
-  public static ORDER_LIMIT: number = environment.ORDER_LIMIT;
 
   completePayment(params: PaymentConfirmationParams) {
     const {

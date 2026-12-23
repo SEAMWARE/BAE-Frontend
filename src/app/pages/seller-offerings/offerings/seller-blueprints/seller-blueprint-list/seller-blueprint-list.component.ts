@@ -126,10 +126,6 @@ export class SellerBlueprintListComponent implements OnInit, OnDestroy {
     this.router.navigate([SellerOfferingsPaths.blueprints.new()]);
   }
 
-  goToUpdate(id: string): void {
-    this.router.navigate([SellerOfferingsPaths.blueprints.edit(id)]);
-  }
-
   private hasLongWord(text: string | undefined, threshold = 20): boolean {
     return !!text && text.split(/\s+/).some(word => word.length > threshold);
   }

@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { countries } from 'src/app/models/country.const';
@@ -9,7 +9,6 @@ import { AccountServiceService } from 'src/app/services/account-service.service'
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { NotificationService } from 'src/app/services/notification.service';
-import { ApiServiceService } from 'src/app/services/product-service.service';
 import { buildFormGroup } from 'src/app/shared/forms/dynamic-form/build-form-group.util';
 import { LoadingSpinnerComponent } from '../../../../shared/loading-spinner/loading-spinner.component';
 import { ContentCardComponent } from '../../../../shared/content-card/content-card.component';
@@ -26,19 +25,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class UserInfoComponent implements OnInit, OnDestroy {
   private localStorage = inject(LocalStorageService);
-  private api = inject(ApiServiceService);
   private cdr = inject(ChangeDetectorRef);
   private accountService = inject(AccountServiceService);
   private eventMessage = inject(EventMessageService);
   private notificationService = inject(NotificationService);
 
   loading = false;
-  orders: unknown[] = [];
   profile: Individual | undefined;
   partyId = '';
   token = '';
   email = '';
-  countries = countries;
 
   readonly accountFields: FormField[] = [
     { type: 'string', name: 'username', label: 'PROFILE._user_id', readonly: true, colSpan: 1 },
@@ -94,9 +90,7 @@ export class UserInfoComponent implements OnInit, OnDestroy {
 
   userProfileForm = buildFormGroup([...this.profileFields, ...this.birthdateFields]);
 
-  dateRange = new FormControl();
   selectedDate: string | undefined;
-  preferred = false;
 
   private destroy$ = new Subject<void>();
 

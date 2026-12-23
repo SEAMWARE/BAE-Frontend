@@ -688,13 +688,6 @@ describe('UpdateProductSpecComponent', () => {
             expect(component.hasLongWord(undefined, 10)).toBe(false);
         });
 
-        it('getValuePreview should truncate long values and stringify non-strings', () => {
-            expect(component.getValuePreview(null)).toBe('');
-            expect(component.getValuePreview('short')).toBe('short');
-            expect(component.getValuePreview('a'.repeat(100), 10)).toBe(`${'a'.repeat(10)}...`);
-            expect(component.getValuePreview({ a: 1 })).toBe('{"a":1}');
-        });
-
         it('normalizeName should strip the Compliance: prefix and trim whitespace', () => {
             expect(component.normalizeName('Compliance: ISO27001 ')).toBe('ISO27001');
             expect(component.normalizeName(undefined)).toBe('');

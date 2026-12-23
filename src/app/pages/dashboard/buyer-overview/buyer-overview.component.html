@@ -92,7 +92,7 @@
     } @else {
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" data-cy="newOffers">
       @for (offer of newOffers; track offer.id; let i = $index) {
-      <bae-off-card class="block w-full min-w-0" [productOff]="offer" [cardId]="i" viewMode="grid"></bae-off-card>
+      <bae-off-card class="block w-full min-w-0" [productOff]="offer" viewMode="grid"></bae-off-card>
       }
     </div>
     }

@@ -113,14 +113,8 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
   isCustom = false;
   isFree = false;
   images: AttachmentRefOrValue[]  = [];
-  toastVisibility = false;
   orderChars: OrderCharacteristic[]=[];
-  selectedPriceComponents: unknown[]=[];
-  selectedMetric: unknown;
-  selectedUsageSpecId: string | null = null;
-  selectedUnitOfMeasure: string | null = null;
   metrics: AppliedMetric[]=[];
-  groupedMetrics: Record<string, { usageSpecId: string; name: string; unitOfMeasure: string }[]> = {};
 
   characteristics: ProductSpecificationCharacteristic[] = []; // Características dinámicas
   /** A "flexible" price plan can be a bundle wrapper (isBundle: true) whose
@@ -662,20 +656,10 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     return [];
   }
 
-  onUsageSpecChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.selectedUsageSpecId = target.value;
-    this.selectedUnitOfMeasure = null;
-  }
-
   onMetricChange(event: Event, metric: AppliedMetric) {
     const input = event.target as HTMLInputElement;
     metric.value = input.valueAsNumber; // update the metric's value with the new input
     this.calculatePrice();
-  }
-
-  get usageSpecIds(): string[] {
-    return Object.keys(this.groupedMetrics);
   }
 
 
@@ -814,9 +798,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     return this.form.valid;
   }
 
-  get objectKeys() {
-    return Object.keys;
-  }
   hasKey(obj: object, key: string): boolean {
     return key in obj;
   }

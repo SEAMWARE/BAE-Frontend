@@ -61,7 +61,6 @@ export class PriceComponentDrawerComponent implements OnInit {
   ];
   showValueSelect=false;
   selectedCharacteristic?: ProductSpecificationCharacteristic;
-  touchedCharCheck=false;
   selectedCharacteristicVal: unknown;
   showDiscount=false;
   filteredChars: ProductSpecificationCharacteristic[]=[];

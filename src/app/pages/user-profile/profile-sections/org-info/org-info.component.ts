@@ -2,7 +2,7 @@ import { ThemeService } from 'src/app/services/theme.service';
 import type { OrganizationProfileRules } from 'src/app/themes/theme.interfaces';
 import { AlertComponent } from 'src/app/shared/alert/alert.component';
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
-import { AbstractControl, FormControl, ValidatorFn, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ValidatorFn, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { parsePhoneNumber } from 'libphonenumber-js/max';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -17,7 +17,6 @@ import { UploadedAttachment } from "src/app/shared/forms/attachment-upload/attac
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { NotificationService } from 'src/app/services/notification.service';
-import { ApiServiceService } from 'src/app/services/product-service.service';
 import { buildFormGroup } from 'src/app/shared/forms/dynamic-form/build-form-group.util';
 import { environment } from 'src/environments/environment';
 import { LoadingSpinnerComponent } from '../../../../shared/loading-spinner/loading-spinner.component';
@@ -41,7 +40,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class OrgInfoComponent implements OnInit, OnDestroy {
   private localStorage = inject(LocalStorageService);
-  private api = inject(ApiServiceService);
   private cdr = inject(ChangeDetectorRef);
   private accountService = inject(AccountServiceService);
   private eventMessage = inject(EventMessageService);
@@ -57,7 +55,6 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
   readonly isDataspaceEnabled: boolean = environment.DATA_SPACE_ENABLED;
 
   loading = false;
-  orders: unknown[] = [];
   profile: Organization | undefined;
   partyId = '';
   token = '';
@@ -88,18 +85,14 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
 
   contactmediums: ContactMediumRow[] = [];
   contactMediumColumns: TableColumn<ContactMediumRow>[] = this.buildContactMediumColumns();
-  countries = countries;
   showMediumModal = false;
   selectedMedium: ContactMediumRow | null = null;
   toastVisibility = false;
 
   /** The logo of the organization: the one it has, or the one the seller picked, which is uploaded when the profile is saved. */
   logo: UploadedAttachment | null = null;
-  attFileName = new FormControl('', [Validators.required, Validators.pattern('[a-zA-Z0-9 _.-]*')]);
   attImageName = new FormControl('', [Validators.required, Validators.pattern('^https?:\\/\\/.*\\.(?:png|jpg|jpeg|gif|bmp|webp|svg)$')])
   MAX_FILE_SIZE: number = environment.MAX_FILE_SIZE;
-
-  selectedCountry = ''; // Stores the selected country code
 
   @ViewChild('imgURL') imgURL!: ElementRef;
 
@@ -801,25 +794,6 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
       control?.setValue('');
     }
     this.cdr.detectChanges();
-  }
-
-  printActiveValidators(controlName: string) {
-    const control = this.mediumForm.get(controlName);
-    if (!control || !control.validator) {
-      return;
-    }
-
-    const validatorFn = control.validator({} as AbstractControl);
-    if (!validatorFn) {
-      return;
-    }
-
-  }
-
-  printAllActiveValidators() {
-    Object.keys(this.mediumForm.controls).forEach(controlName => {
-      this.printActiveValidators(controlName);
-    });
   }
 
 

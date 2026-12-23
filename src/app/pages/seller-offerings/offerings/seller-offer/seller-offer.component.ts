@@ -152,10 +152,6 @@ export class SellerOfferComponent implements OnInit, OnDestroy {
     }
   }
 
-  goToUpdate(offerId: string) {
-    this.router.navigate([SellerOfferingsPaths.offers.edit(offerId)])
-  }
-
   initOffers() {
     const aux = this.localStorage.getObject('login_items') as LoginInfo;
     if (aux.logged_as == aux.id) {
@@ -174,18 +170,6 @@ export class SellerOfferComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
     const status = this.tabState.statuses;
     return this.api.getProductOfferByOwnerPaged(params, nameQuery(filters), status, this.partyId, this.isBundle);
-  }
-
-  onTypeChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-    if (value == 'simple') {
-      this.isBundle = false;
-    } else if (value == 'bundle') {
-      this.isBundle = true;
-    } else {
-      this.isBundle = undefined;
-    }
-    this.paginatedTable?.refresh(true);
   }
 
   /** The names of the categories of the offer a seller picks, without the system ones (Dataset, API...), which every offer of that kind carries. */

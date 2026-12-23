@@ -28,7 +28,7 @@ import { LocalStorageService } from 'src/app/services/local-storage.service';
 import { ShoppingCartServiceService } from 'src/app/services/shopping-cart-service.service';
 import { UsageServiceService } from 'src/app/services/usage-service.service';
 import { environment } from 'src/environments/environment';
-import { cartProduct, productSpecCharacteristicValueCart } from '../../models/interfaces';
+import { productSpecCharacteristicValueCart } from '../../models/interfaces';
 import { EventMessageService } from "../../services/event-message.service";
 import { ThemeService } from '../../services/theme.service';
 import { lifecycleStatusBadgeVariant, lifecycleStatusLabel, BadgeComponent } from '../../shared/badge/badge.component';
@@ -139,7 +139,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   checkCustom = false;
   moreOfferings: ProductOffering[] = [];
   moreVisibleItems = 3;
-  textDivHeight: number | undefined;
   prodChars: ProductSpecificationCharacteristic[] = [];
   /** prodChars split by `configurable` — the buyer can pick a value for these at
    * checkout (price-plan-drawer only offers characteristics with configurable !==
@@ -222,12 +221,7 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
 
 
 
-  stepsElements: string[] = ['step-chars', 'step-price', 'step-terms', 'step-checkout'];
-  stepsText: string[] = ['text-chars', 'text-price', 'text-terms', 'text-checkout'];
-  stepsCircles: string[] = ['circle-chars', 'circle-price', 'circle-terms', 'circle-checkout'];
   licenseTerm: ProductOfferingTerm | undefined = undefined;
-  isLoaded = false;
-  private isManualScroll = false;
     private destroy$ = new Subject<void>();
 
   get showLoginBanner(): boolean {
@@ -812,10 +806,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
     return complianceLevelInfo(this.complianceLevel)?.descriptionKey ?? '';
   }
 
-  isVerified(char: { verified?: unknown }) {
-    return char.verified == true
-  }
-
   isCustom() {
     return this.checkCustom;
   }
@@ -862,56 +852,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   closeDescriptionModal() {
     this.showDescriptionModal = false;
     document.body.style.overflow = '';
-  }
-
-  setImageHeight() {
-    this.textDivHeight = this.textDiv.nativeElement.offsetHeight;
-  }
-
-  toggleCartSelection() {
-    if (this.productOff?.productOfferingPrice != undefined) {
-      if (this.productOff?.productOfferingPrice.length > 1) {
-        this.check_prices = true;
-        this.selected_price = this.productOff?.productOfferingPrice[this.productOff?.productOfferingPrice.length - 1]
-      } else {
-        this.selected_price = this.productOff?.productOfferingPrice[0]
-      }
-
-    }
-
-    if (this.productOff?.productOfferingTerm != undefined) {
-      this.setOfferingTerms(this.productOff.productOfferingTerm);
-      // A license text OR an uploaded T&C file both require the buyer to accept
-      // before checking out — not just inline license text.
-      this.check_terms = !!this.licenseTerm || this.termsFileAttachments.length > 0;
-    }
-
-    if (this.prodSpec.productSpecCharacteristic != undefined) {
-      for (const entry of this.prodSpec.productSpecCharacteristic) {
-        const charvalue = entry.productSpecCharacteristicValue;
-        if (charvalue != undefined) {
-          if (charvalue?.length > 1) {
-            this.check_char = true;
-          }
-          for (const item of charvalue) {
-            if (item?.isDefault == true) {
-              this.selected_chars.push(
-                {
-                  "characteristic": entry,
-                  "value": item
-                });
-            }
-          }
-        }
-      }
-    }
-
-    if (this.check_prices == false && this.check_char == false && this.check_terms == false) {
-      this.addProductToCart(this.productOff, false);
-    } else {
-      this.cartSelection = true;
-    }
-    this.cdr.markForCheck();
   }
 
   /*async addProductToCart(productOff:Product| undefined,options:boolean){
@@ -1030,61 +970,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   } */
 
 
-  async addProductToCart(productOff: Product | undefined, options: boolean) {
-    if (!productOff || !productOff.productOfferingPrice) return;
-
-    const prodOptions = this.createProdOptions(productOff, options);
-    this.lastAddedProd = prodOptions;
-
-    try {
-      // Añadir el producto al carrito
-      await this.cartService.addItemShoppingCart(prodOptions);
-      this.showToast();
-
-      // Emitir evento de producto añadido
-      this.eventMessage.emitAddedCartItem(productOff as cartProduct);
-    } catch (error) {
-      this.handleError(error, 'There was an error while adding item to the cart!');
-    }
-    this.cdr.markForCheck();
-
-    // Restablecer selecciones si es necesario
-    if (this.cartSelection) {
-      this.resetSelections();
-    }
-  }
-
-  private createProdOptions(productOff: Product, options: boolean) {
-    return {
-      id: productOff.id,
-      name: productOff.name,
-      image: this.getProductImage(),
-      href: productOff.href,
-      options: {
-        characteristics: this.selected_chars,
-        pricing: this.selected_price,
-      },
-      termsAccepted: options ? this.selected_terms : true,
-    };
-  }
-
-  private showToast() {
-    this.toastVisibility = true;
-    this.cdr.detectChanges();
-
-    const element = document.getElementById('progress-bar');
-    const parent = document.getElementById('toast-add-cart');
-    if (element && parent) {
-      element.style.width = '0%'; // Reset width
-      void element.offsetWidth; // Trigger reflow
-      element.style.width = '100%'; // Fill progress bar
-      setTimeout(() => {
-        this.toastVisibility = false; // Hide the toast after 3.5 seconds
-        this.cdr.markForCheck();
-      }, 3500);
-    }
-  }
-
   private handleError(error: unknown, defaultMessage: string) {
     console.error(defaultMessage, error);
     const errorText = (error as { error?: { error?: string } } | undefined)?.error?.error;
@@ -1095,17 +980,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
       this.showError = false;
       this.cdr.markForCheck();
     }, 3000);
-  }
-
-  private resetSelections() {
-    this.cartSelection = false;
-    this.check_char = false;
-    this.check_terms = false;
-    this.check_prices = false;
-    this.selected_chars = [];
-    this.selected_price = {};
-    this.selected_terms = false;
-    this.cdr.markForCheck();
   }
 
 
@@ -1138,10 +1012,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
     this.location.back();
   }
 
-  getProductImage() {
-    return this.images.length > 0 ? this.images?.at(0)?.url : 'https://placehold.co/600x400/svg';
-  }
-
   selectedImageIndex = 0;
 
   /** The gallery's hero image — the selected thumbnail when there's more than one
@@ -1157,35 +1027,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
 
   selectImage(index: number) {
     this.selectedImageIndex = index;
-  }
-
-  removeClass(elem: HTMLElement, cls: string) {
-    const str = " " + elem.className + " ";
-    elem.className = str.replace(" " + cls + " ", " ").replace(/^\s+|\s+$/g, "");
-  }
-
-  addClass(elem: HTMLElement, cls: string) {
-    elem.className += (" " + cls);
-  }
-
-  goToDetails() {
-    this.activeTab = 'overview';
-  }
-
-  goToChars() {
-    this.activeTab = 'features';
-  }
-
-  goToAttach() {
-    this.activeTab = 'overview';
-  }
-
-  goToAgreements() {
-    this.activeTab = 'compliance';
-  }
-
-  goToRelationships() {
-    this.activeTab = 'overview';
   }
 
   setActiveTab(tab: string): void {

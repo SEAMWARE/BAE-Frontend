@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams, HttpHeaders } from '@angular/common/http';
-import { Observable, forkJoin, map, of, throwError } from 'rxjs';
-import { AttachmentRefOrValue, Quote, Quote_Create, Quote_Update, QuoteStateType } from 'src/app/models/quote.model';
+import { Observable, map, of, throwError } from 'rxjs';
+import { AttachmentRefOrValue, Quote } from 'src/app/models/quote.model';
 import { Tender, TenderStateType } from 'src/app/models/tender.model';
 import { ApiRole, API_ROLES } from 'src/app/models/roles.constants';
 import { QUOTE_STATUSES, QUOTE_CATEGORIES } from 'src/app/models/quote.constants';
@@ -52,14 +52,6 @@ export class QuoteService {
   // TMF 648 Quote Management API methods
 
   /**
-   * Creates a new quote
-   * POST /quote
-   */
-  createQuote(quote: Quote_Create): Observable<Quote> {
-    return this.http.post<Quote>(`${this.apiUrl}/quote`, quote, this.httpOptions);
-  }
-
-  /**
    * Creates a new quote from quote request (simplified API)
    * POST /quoteManagement/createQuote
    */
@@ -70,19 +62,6 @@ export class QuoteService {
     productOfferingId: string;
   }): Observable<Quote> {
     return this.http.post<Quote>(`${this.apiUrl}${environment.quoteEndpoints.createQuote}`, requestData, this.httpOptions);
-  }
-
-  /**
-   * List or find Quote objects
-   * GET /quote
-   */
-  listQuotes(fields?: string, offset?: number, limit?: number): Observable<Quote[]> {
-    let params = new HttpParams();
-    if (fields) params = params.set('fields', fields);
-    if (offset !== undefined) params = params.set('offset', offset.toString());
-    if (limit !== undefined) params = params.set('limit', limit.toString());
-
-    return this.http.get<Quote[]>(`${this.apiUrl}/quote`, { params, ...this.httpOptions });
   }
 
   /**
@@ -99,15 +78,6 @@ export class QuoteService {
   }
 
   /**
-   * Updates partially a Quote
-   * PATCH /updateQuoteStatus/{id}
-   */
-  patchQuote(id: string, quote: Quote_Update): Observable<Quote> {
-    const encodedId = encodeURIComponent(id);
-    return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteStatus/${encodedId}`, quote, this.httpOptions);
-  }
-
-  /**
    * Deletes a Quote
    * DELETE /quote/{id}
    */
@@ -119,31 +89,10 @@ export class QuoteService {
   // Convenience methods for common operations
 
   /**
-   * Get all quotes (alias for listQuotes)
-   */
-  getAllQuotes(): Observable<Quote[]> {
-    return this.listQuotes();
-  }
-
-  /**
    * Get quote by ID (alias for retrieveQuote)
    */
   getQuoteById(id: string): Observable<Quote> {
     return this.retrieveQuote(id);
-  }
-
-  /**
-   * Update quote state
-   */
-  updateQuoteState(id: string, state: QuoteStateType): Observable<Quote> {
-    return this.patchQuote(id, { state });
-  }
-
-  /**
-   * Update quote description
-   */
-  updateQuoteDescription(id: string, description: string): Observable<Quote> {
-    return this.patchQuote(id, { description });
   }
 
   /**
@@ -160,21 +109,6 @@ export class QuoteService {
   }
 
   /**
-   * Update quote completion dates
-   */
-  updateQuoteCompletionDates(
-    id: string,
-    expectedDate?: string,
-    requestedDate?: string
-  ): Observable<Quote> {
-    const updates: Partial<Quote_Update> = {};
-    if (expectedDate) updates.expectedQuoteCompletionDate = expectedDate;
-    if (requestedDate) updates.requestedQuoteCompletionDate = requestedDate;
-
-    return this.patchQuote(id, updates);
-  }
-
-  /**
    * Get quotes by user with role filtering
    * GET /quoteByUser/{userId}?role={role}  
    */
@@ -185,44 +119,6 @@ export class QuoteService {
 
     const encodedUserId = encodeURIComponent(userId);
     return this.http.get<Quote[]>(`${this.apiUrl}/quoteByUser/${encodedUserId}`, { params, ...this.httpOptions });
-  }
-
-  /**
-   * Search quotes by criteria
-   */
-  searchQuotes(criteria: {
-    state?: QuoteStateType;
-    category?: string;
-    externalId?: string;
-    description?: string;
-  }): Observable<Quote[]> {
-    // This would typically be implemented with query parameters
-    // For now, get all quotes and filter client-side
-    return new Observable(observer => {
-      this.listQuotes().subscribe({
-        next: (quotes) => {
-          let filtered = quotes;
-
-          if (criteria.state) {
-            filtered = filtered.filter(q => q.state === criteria.state);
-          }
-          if (criteria.category) {
-            filtered = filtered.filter(q => q.category === criteria.category);
-          }
-          if (criteria.externalId) {
-            filtered = filtered.filter(q => q.externalId === criteria.externalId);
-          }
-          if (criteria.description) {
-            filtered = filtered.filter(q =>
-              q.description?.toLowerCase().includes(criteria.description!.toLowerCase())
-            );
-          }
-
-          observer.next(filtered);
-        },
-        error: (error) => observer.error(error)
-      });
-    });
   }
 
   // Legacy methods for backward compatibility (if needed)
@@ -258,13 +154,6 @@ export class QuoteService {
     const encodedId = encodeURIComponent(id);
 
     return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteDate/${encodedId}`, null, { params, ...this.httpOptions });
-  }
-
-  /**
-   * @deprecated Use addNoteToQuote instead
-   */
-  addNoteToQuoteOld(id: string, note: string): Observable<Quote> {
-    return this.addNoteToQuote(id, note);
   }
 
   /**
@@ -400,43 +289,7 @@ export class QuoteService {
     return /^urn:ngsi-ld:(document-specification|documentspecification):/i.test(value?.trim() || '');
   }
 
-  /**
-   * Get quotes by user (using related party)
-   */
-  getQuotesByUser(userId: string): Observable<Quote[]> {
-    return new Observable(observer => {
-      this.listQuotes().subscribe({
-        next: (quotes) => {
-          const userQuotes = quotes.filter(quote =>
-            quote.relatedParty?.some(party => party.id === userId)
-          );
-          observer.next(userQuotes);
-        },
-        error: (error) => observer.error(error)
-      });
-    });
-  }
-
   // Helper methods for quote status checking
-
-  isQuoteCancelled(quote: Quote): boolean {
-    return quote.quoteItem?.some(item => item.state === QUOTE_STATUSES.CANCELLED) || false;
-  }
-
-  isQuoteAccepted(quote: Quote): boolean {
-    return quote.quoteItem?.some(item => item.state === QUOTE_STATUSES.ACCEPTED) || false;
-  }
-
-  isQuoteFinalized(quote: Quote): boolean {
-    return this.isQuoteCancelled(quote) || this.isQuoteAccepted(quote);
-  }
-
-  /**
-   * Update quote (for form component)
-   */
-  updateQuote(id: string, quote: Partial<Quote>): Observable<Quote> {
-    return this.patchQuote(id, quote as Quote_Update);
-  }
 
   // ========================================
   // TENDERING-SPECIFIC METHODS
@@ -477,22 +330,6 @@ export class QuoteService {
     return this.http.post<Quote>(`${this.apiUrl}/tendering/createQuote`, payload, this.httpOptions).pipe(
       map(quote => this.mapQuoteToTender(quote))
     );
-  }
-
-  /**
-   * Create multiple tendering quotes for multiple providers
-   */
-  createMultipleTenderingQuotes(
-    customerIdRef: string,
-    providerIds: string[],
-    externalId: string,
-    customerMessage?: string
-  ): Observable<Tender[]> {
-    const requests = providerIds.map(providerId =>
-      this.createTenderingQuote(customerIdRef, providerId, externalId, customerMessage)
-    );
-
-    return forkJoin(requests);
   }
 
   /**
@@ -538,29 +375,6 @@ export class QuoteService {
       .set('externalId', externalId);
 
     return this.http.get<Quote[]>(`${this.apiUrl}/tendering/quotes/${encodedUserId}`, { params, ...this.httpOptions });
-  }
-
-  /**
-   * Broadcast message to all tendering quotes with the same external ID
-   * POST /quoteManagement/tendering/broadcastMessage
-   */
-  broadcastMessage(externalId: string, userId: string, messageContent: string): Observable<unknown> {
-    const payload = {
-      externalId,
-      userId,
-      messageContent
-    };
-
-    return this.http.post<unknown>(`${this.apiUrl}/tendering/broadcastMessage`, payload, this.httpOptions);
-  }
-
-  /**
-   * Update tender status (alias for updateQuoteStatus but returns Tender)
-   */
-  updateTenderStatus(id: string, status: string): Observable<Tender> {
-    return this.updateQuoteStatus(id, status).pipe(
-      map(quote => this.mapQuoteToTender(quote))
-    );
   }
 
   // ========================================

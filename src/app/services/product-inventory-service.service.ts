@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { lastValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import {LocalStorageService} from "./local-storage.service";
 import { applySort, PageRequest, PageResult } from '../models/pagination.model';
 
 /** An entry of an inventory (product, service or resource): the TMForum fields the portal reads, and whatever else the API sends. */
@@ -23,30 +22,9 @@ export interface InventoryItem {
 })
 export class ProductInventoryServiceService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
   public static BASE_URL: string = environment.BASE_URL;
   public static API_INVENTORY: string = environment.INVENTORY;
-  public static INVENTORY_LIMIT: number = environment.INVENTORY_LIMIT;
-
-  getInventory(page: number, id: string, filters: unknown[], keywords?: string) {
-    let url = `${ProductInventoryServiceService.BASE_URL}${ProductInventoryServiceService.API_INVENTORY}/product?limit=${ProductInventoryServiceService.INVENTORY_LIMIT}&offset=${page}&relatedParty.id=${id}`
-    let status=''
-    if(filters.length>0){
-      for(let i=0; i < filters.length; i++){
-        if(i==filters.length-1){
-          status=`${status}${filters[i]}`
-        } else {
-          status=`${status}${filters[i]},`
-        }    
-      }
-      url=url+'&status='+status;
-    }
-    if(keywords!=undefined){
-      url=url+'&body='+keywords
-    }
-    return lastValueFrom(this.http.get<InventoryItem[]>(url));
-  }
 
   /** Single-request, real limit/offset pagination — reads the total item count from
    * X-Total-Count instead of the old two-request "fetch this page + peek the next one"
@@ -68,11 +46,6 @@ export class ProductInventoryServiceService {
     const items = response.body ?? [];
     const total = Number(response.headers.get('X-Total-Count') ?? items.length);
     return { items, total };
-  }
-
-  updateProduct(product: object, id: string){
-    const url = `${ProductInventoryServiceService.BASE_URL}${ProductInventoryServiceService.API_INVENTORY}/product/${id}`;   
-    return this.http.patch<InventoryItem>(url, product);
   }
 
   getProduct(id: string, partyId?: string){

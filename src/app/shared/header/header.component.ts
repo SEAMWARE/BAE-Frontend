@@ -10,8 +10,6 @@ import { LoginServiceService } from 'src/app/services/login-service.service';
 import { QrVerifierService } from 'src/app/services/qr-verifier.service';
 import { LocaleService } from 'src/app/services/locale.service';
 import { AdminPaths } from 'src/app/pages/admin/admin.paths';
-import { ProductInventoryPaths } from 'src/app/pages/product-inventory/product-inventory.paths';
-import { ProductOrdersPaths } from 'src/app/pages/product-orders/product-orders.paths';
 import { DashboardPaths } from 'src/app/pages/dashboard/dashboard.paths';
 import { UserProfilePaths } from 'src/app/pages/user-profile/user-profile.paths';
 import { EventMessageService } from '../../services/event-message.service';
@@ -49,35 +47,15 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
   private notificationService = inject(NotificationService);
 
   readonly userProfilePaths = UserProfilePaths;
-  readonly productInventoryPaths = ProductInventoryPaths;
   readonly adminPaths = AdminPaths;
-  readonly productOrdersPaths = ProductOrdersPaths;
   readonly dashboardPaths = DashboardPaths;
 
   @ViewChild('navbarbutton') navbarbutton?: ElementRef<HTMLElement>;
 
-  // Getters, not snapshots: the header lives for the whole session, so an admin toggling
-  // these flags in Admin > Features would otherwise only see the menu change after a reload.
-  get quotesEnabled(): boolean {
-    return environment.QUOTES_ENABLED;
-  }
-  // Tenders run on the quote service: hidden unless quotes are on too, same as the route guard
-  get tenderEnabled(): boolean {
-    return environment.TENDER_ENABLED && environment.QUOTES_ENABLED;
-  }
 
   knowledge = environment.KNOWLEDGE_BASE_URL;
-  knowledge_onboarding = environment.KB_ONBOARDING_GUIDELINES_URL;
-  knowledge_guidelines = environment.KB_GUIDELNES_URL;
-  registration = environment.REGISTRATION_FORM_URL;
   ticketing = environment.TICKETING_SYSTEM_URL;
-  analyticsEnabled = environment.analyticsEnabled;
-  analytics = environment.analytics;
-  domeAbout = environment.DOME_ABOUT_LINK;
-  domePublish = environment.DOME_PUBLISH_LINK;
 
-  sellerRole = environment.SELLER_ROLE;
-  orgAdminRole = environment.ORG_ADMIN_ROLE;
   certifierRole = environment.CERTIFIER_ROLE;
   adminRole = environment.ADMIN_ROLE;
 
@@ -86,7 +64,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
 
   showCart = false;
   is_logged = false;
-  showLogin = false;
 
   loggedAsOrg = false;
   isAdmin = false;
@@ -380,10 +357,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
     this.email = '';
     this.usercharacters = '';
     this.cdr.markForCheck();
-  }
-
-  goToCatalogSearch(id: string) {
-    this.router.navigate(['/search/catalogue', id]);
   }
 
   goTo(path: string) {

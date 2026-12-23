@@ -1,3 +1,4 @@
+import { SellerOfferingsPaths } from '../../../seller-offerings.paths';
 import type { MockedObject } from "vitest";
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { EventMessageService } from 'src/app/services/event-message.service';
@@ -8,7 +9,6 @@ import { environment } from 'src/environments/environment';
 import { convertToParamMap, ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { SellerDatasetListComponent } from './seller-dataset-list.component';
-import { SellerOfferingsPaths } from '../../../seller-offerings.paths';
 
 describe('SellerDatasetListComponent', () => {
     let component: SellerDatasetListComponent;
@@ -70,10 +70,8 @@ describe('SellerDatasetListComponent', () => {
         expect(vi.mocked(api.getProductOfferByOwnerPaged).mock.lastCall[2]).toEqual(['Retired', 'Obsolete']);
     });
 
-    it('opens the offer form through the datasets routes, so going back returns to the datasets', () => {
+    it('opens the offer form through the datasets routes', () => {
         component.goToCreate();
         expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.datasets.new()]);
-        component.goToUpdate('urn:x:1');
-        expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.datasets.edit('urn:x:1')]);
     });
 });

@@ -8,7 +8,6 @@ import { applySort, fetchAllPages, nameContainsPattern, PageRequest, PageResult 
 import type { Catalog, Catalog_Create, Catalog_Update, Category_Create, Category_Update, ProductOffering, ProductOffering_Create, StoredProductOfferingPrice as OfferingPrice, ProductSpecification } from 'src/app/models/tmf/product-catalog';
 import type { ResourceSpecification } from 'src/app/models/tmf/resource-catalog';
 import type { ServiceSpecification } from 'src/app/models/tmf/service-catalog';
-import { ResourceStatusType, SoftwareResource } from '../models/software.model';
 import { extractComplianceLevelFromVcToken } from '../shared/compliance-credential.utils';
 import { LocalStorageService } from "./local-storage.service";
 
@@ -35,7 +34,6 @@ export class ApiServiceService {
 
   public static BASE_URL: string = environment.BASE_URL;
   public static API_PRODUCT: string = environment.PRODUCT_CATALOG;
-  public static API_SOFTWARE: string = environment.SOFTWARE;
   public static PRODUCT_LIMIT: number = environment.PRODUCT_LIMIT;
   public static CATALOG_LIMIT: number = environment.CATALOG_LIMIT;
   public static CATEGORY_LIMIT: number = environment.CATEGORY_LIMIT;
@@ -203,143 +201,10 @@ export class ApiServiceService {
     });
   }
 
-  getProductsByCategory(ids: Category[], page: number, keywords?: string, sort?: string) {
-    let id_str = '';
-    for (let i = 0; i < ids.length; i++) {
-      if (i == 0) {
-        id_str = 'category.id=' + ids[i].id
-      } else {
-        id_str = id_str + ',' + ids[i].id
-      }
-    }
-
-    const baseUrl = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/productOffering`;
-    const query = `limit=${ApiServiceService.PRODUCT_LIMIT}&offset=${page}&lifecycleStatus=Launched`;
-
-    // Add the ID string only when some categories are selected
-    let url;
-    if (id_str !== '') {
-      url = `${baseUrl}?${id_str}&${query}`;
-    } else {
-      url = `${baseUrl}?${query}`
-    }
-    if (keywords != undefined) {
-      url = url + '&keyword=' + keywords;
-    }
-    if (sort != undefined) {
-      url = url + '&sort=' + sort;
-    }
-    return lastValueFrom(this.http.get<ProductOffering[]>(url));
-  }
-
-  getProductsByCatalog(catalogId: string, page: number) {
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog/${catalogId}/productOffering?lifecycleStatus=Launched&limit=${ApiServiceService.PRODUCT_LIMIT}&offset=${page}`
-
-    return lastValueFrom(this.http.get<ProductOffering[]>(url));
-  }
-
-  /** Same as getProductsByCatalog, but returns the real X-Total-Count. */
-  async getProductsByCatalogPaged(catalogId: string, params: PageRequest): Promise<PageResult<ProductOffering>> {
-    const queryParams: QueryParams = {
-      limit: params.limit,
-      offset: params.offset,
-      lifecycleStatus: 'Launched',
-    };
-    applySort(params, queryParams);
-
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog/${catalogId}/productOffering`;
-    const response = await lastValueFrom(this.http.get<ProductOffering[]>(url, { params: queryParams, observe: 'response' }));
-    const items = response.body ?? [];
-    const total = Number(response.headers.get('X-Total-Count') ?? items.length);
-    return { items, total };
-  }
-
-  catalogHasLaunchedOffers(catalogId: string): Promise<boolean> {
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog/${catalogId}/productOffering?lifecycleStatus=Launched&limit=1`;
-
-    return lastValueFrom(this.http.get<ProductOffering[]>(url))
-      .then(res => Array.isArray(res) && res.length > 0)
-      .catch(() => false);
-  }
-
-  getProductsByCategoryAndCatalog(ids: Category[], catalogId: string, page: number) {
-    let id_str = '';
-    for (let i = 0; i < ids.length; i++) {
-      if (i == 0) {
-        id_str = 'category.id=' + ids[i].id
-      } else {
-        id_str = id_str + ',' + ids[i].id
-      }
-    }
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog/${catalogId}/productOffering?lifecycleStatus=Launched&${id_str}&limit=${ApiServiceService.PRODUCT_LIMIT}&offset=${page}`;
-
-    return lastValueFrom(this.http.get<ProductOffering[]>(url));
-  }
-
-  /** Same as getProductsByCategoryAndCatalog, but returns the real X-Total-Count. */
-  async getProductsByCategoryAndCatalogPaged(ids: Category[], catalogId: string, params: PageRequest): Promise<PageResult<ProductOffering>> {
-    const queryParams: QueryParams = {
-      limit: params.limit,
-      offset: params.offset,
-      lifecycleStatus: 'Launched',
-    };
-    applySort(params, queryParams);
-    if (ids.length > 0) {
-      queryParams['category.id'] = ids.map(category => category.id).join(',');
-    }
-
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog/${catalogId}/productOffering`;
-    const response = await lastValueFrom(this.http.get<ProductOffering[]>(url, { params: queryParams, observe: 'response' }));
-    const items = response.body ?? [];
-    const total = Number(response.headers.get('X-Total-Count') ?? items.length);
-    return { items, total };
-  }
-
   getProductById(id: string) {
     const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/productOffering/${id}`;
 
     return lastValueFrom(this.http.get<ProductOffering>(url));
-  }
-
-  getProductOfferByOwner(page: number, status: string[], partyId: string, sort?: string, isBundle?: boolean) {
-    let url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/productOffering?limit=${ApiServiceService.PRODUCT_LIMIT}&offset=${page}&relatedParty.id=${partyId}`;
-
-    if (sort != undefined) {
-      url = url + '&sort=' + sort
-    }
-    if (isBundle != undefined) {
-      url = url + '&isBundle=' + isBundle
-    }
-    let lifeStatus = ''
-    if (status.length > 0) {
-      for (let i = 0; i < status.length; i++) {
-        if (i == status.length - 1) {
-          lifeStatus = lifeStatus + status[i]
-        } else {
-          lifeStatus = lifeStatus + status[i] + ','
-        }
-      }
-      url = url + '&lifecycleStatus=' + lifeStatus;
-    }
-
-    return lastValueFrom(this.http.get<ProductOffering[]>(url));
-  }
-
-  getLaunchedProductOffersByOwnerAndCategory(page: number, keywords: string | undefined, categories: Category[], partyId: string) {
-    let url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/productOffering?limit=${ApiServiceService.PRODUCT_LIMIT}&offset=${page}&relatedParty.id=${partyId}&lifecycleStatus=Launched`;
-
-    const categoryIds = (categories ?? [])
-      .map(category => category?.id)
-      .filter(id => id != null && id !== '');
-
-    if (categoryIds.length > 0) {
-      url = url + '&category.id=' + categoryIds.join(',');
-    }
-    if (keywords != undefined) {
-      url = url + '&keyword=' + keywords;
-    }
-
-    return lastValueFrom(this.http.get<ProductOffering[]>(url));
   }
 
   async getProductOfferByOwnerPaged(params: PageRequest, filter: Record<string, string> | undefined, status: string[], partyId: string, isBundle?: boolean): Promise<PageResult<ProductOffering>> {
@@ -516,30 +381,6 @@ export class ApiServiceService {
     return { items, total };
   }
 
-  getCategories(status: string[]) {
-    let url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/category?limit=${ApiServiceService.CATEGORY_LIMIT}`;
-    let lifeStatus = ''
-    if (status.length > 0) {
-      for (let i = 0; i < status.length; i++) {
-        if (i == status.length - 1) {
-          lifeStatus = lifeStatus + status[i]
-        } else {
-          lifeStatus = lifeStatus + status[i] + ','
-        }
-      }
-      url = url + '&lifecycleStatus=' + lifeStatus;
-    }
-
-    return lastValueFrom(
-      this.http.get<Category[]>(url).pipe(
-        catchError(error => {
-          console.error("Error getting categories:", error);
-          return of([]);
-        })
-      )
-    );
-  }
-
   async getDefaultCategories() {
     let categories: Category[] = [];
     if (environment.DFT_CATALOG_ID && environment.DFT_CATALOG_ID !== '') {
@@ -582,19 +423,6 @@ export class ApiServiceService {
     const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/category/${id}`;
 
     return this.http.patch<Category>(url, category);
-  }
-
-  getCatalogs(page: number, filter?: string): Promise<Catalog[]> {
-    return this.getCatalogsWithLimit(page, filter, ApiServiceService.CATALOG_LIMIT);
-  }
-
-  getCatalogsWithLimit(page: number, filter: string | undefined, limit: number): Promise<Catalog[]> {
-    let url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog?limit=${limit}&offset=${page}&lifecycleStatus=Launched`;
-    if (filter != undefined) {
-      url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog?limit=${limit}&offset=${page}&lifecycleStatus=Launched&body=${filter}`;
-    }
-
-    return lastValueFrom(this.http.get<Catalog[]>(url));
   }
 
   /** Launched catalogs with the real X-Total-Count, meant for use with `fetchAllPages` to
@@ -705,12 +533,6 @@ export class ApiServiceService {
     return this.http.post<Catalog>(url, catalog);
   }
 
-  postAdminCatalog(catalog: Catalog_Create) {
-    const url = `${ApiServiceService.BASE_URL}/admin/catalog/catalog`;
-
-    return this.http.post<Catalog>(url, catalog);
-  }
-
   updateCatalog(catalog: Catalog_Update, id: string) {
     const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog/${id}`;
 
@@ -779,18 +601,6 @@ export class ApiServiceService {
     return this.http.delete<void>(url);
   }
 
-  postSLA(sla: object) {
-    //POST - El item va en el body de la petición
-    const url = `${ApiServiceService.BASE_URL}/SLAManagement/sla`;
-    return this.http.post<unknown>(url, sla);
-  }
-
-  getSLA(id: string) {
-    //POST - El item va en el body de la petición
-    const url = `${ApiServiceService.BASE_URL}/SLAManagement/sla/${id}`;
-    return lastValueFrom(this.http.get<unknown>(url));
-  }
-
   getComplianceLevel(prodSpec: ProductSpecification) {
     let level = 'NL';
 
@@ -809,52 +619,6 @@ export class ApiServiceService {
     //return 'BL'
     //return 'P'
     //return 'PP'
-  }
-
-  getSoftwareResourceByUser(page: number, filter: string | undefined, status: ResourceStatusType[], partyId: string): Promise<SoftwareResource[]> {
-    const params: QueryParams = {
-      limit: ApiServiceService.CATALOG_LIMIT,
-      offset: page,
-      'relatedParty.id': partyId,
-      '@type': 'SoftwareSupportPackage'
-    };
-
-    if (status?.length > 0) {
-      params['resourceStatus'] = status.join(',');
-    }
-
-    if (filter != undefined) {
-      params['body'] = filter;
-    }
-
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_SOFTWARE}/resource`;
-    return lastValueFrom(this.http.get<SoftwareResource[]>(url, { params }));
-  }
-
-  async getSoftwareResourceByUserPaged(params: PageRequest, filter: Record<string, string> | undefined, status: ResourceStatusType[], partyId: string): Promise<PageResult<SoftwareResource>> {
-    const codeParams: QueryParams = {
-      limit: params.limit,
-      offset: params.offset,
-      'relatedParty.id': partyId,
-      '@type': 'SoftwareSupportPackage'
-    };
-    if (status?.length > 0) {
-      codeParams['resourceStatus'] = status.join(',');
-    }
-    applySort(params, codeParams);
-    const queryParams = { ...filter, ...codeParams };
-
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_SOFTWARE}/resource`;
-    const response = await lastValueFrom(this.http.get<SoftwareResource[]>(url, { params: queryParams, observe: 'response' }));
-    const items = response.body ?? [];
-    const total = Number(response.headers.get('X-Total-Count') ?? items.length);
-    return { items, total };
-  }
-
-  postSoftware(software: object) {
-
-    const url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_SOFTWARE}/resource`;
-    return this.http.post<unknown>(url, software);
   }
 
   /** Offerings whose price plans bundle a price component metered by this usage spec. */

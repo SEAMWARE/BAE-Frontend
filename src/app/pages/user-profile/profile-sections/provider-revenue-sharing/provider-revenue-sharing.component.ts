@@ -25,12 +25,6 @@ export class ProviderRevenueSharingComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   loading = false;
-  subscription: unknown;
-  billing: unknown;
-  revenue: unknown;
-  revenueSummary: unknown;
-  referral: unknown;
-  support: unknown;
   errorMessage = '';
   showError = false;
 

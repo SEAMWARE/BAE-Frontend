@@ -6,6 +6,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { LocaleService } from 'src/app/services/locale.service';
 import { HeaderComponent } from './header.component';
+import { environment } from 'src/environments/environment';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('HeaderComponent', () => {
@@ -27,14 +28,6 @@ describe('HeaderComponent', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
-    });
-
-    it('should not render a usage specs link in the navigation: it lives in my offerings', () => {
-        component.is_logged = true;
-        component.roles = [component.sellerRole];
-        fixture.detectChanges();
-
-        expect(fixture.nativeElement.querySelector('#usageSpecs')).toBeNull();
     });
 
     it('should swap the logo in dark mode when the theme has one for it', () => {
@@ -169,5 +162,13 @@ describe('HeaderComponent', () => {
         component.goTo('/browse');
 
         expect(navigateSpy).toHaveBeenCalledWith(['/browse']);
+    });
+
+    it('should not render a usage specs link in the navigation: it lives in my offerings', () => {
+        component.is_logged = true;
+        component.roles = [environment.SELLER_ROLE];
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('#usageSpecs')).toBeNull();
     });
 });

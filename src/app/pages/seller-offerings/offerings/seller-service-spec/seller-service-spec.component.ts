@@ -133,10 +133,6 @@ export class SellerServiceSpecComponent implements OnInit, OnDestroy {
     this.router.navigate([SellerOfferingsPaths.serviceSpecs.new()])
   }
 
-  goToUpdate(servId: string) {
-    this.router.navigate([SellerOfferingsPaths.serviceSpecs.edit(servId)])
-  }
-
   initServices() {
     const aux = this.localStorage.getObject('login_items') as LoginInfo;
     if (aux.logged_as == aux.id) {

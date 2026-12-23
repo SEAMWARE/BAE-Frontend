@@ -1,18 +1,13 @@
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { BillingAccountFormComponent } from 'src/app/shared/billing-account-form/billing-account-form.component';
-import { FormControl } from '@angular/forms';
-import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { countries } from 'src/app/models/country.const';
 import { billingAccountCart } from 'src/app/models/interfaces';
 import { TableColumn } from 'src/app/models/table-column.model';
 import { AccountServiceService } from 'src/app/services/account-service.service';
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { NotificationService } from 'src/app/services/notification.service';
-import { ProductOrderService } from 'src/app/services/product-order-service.service';
-import { ApiServiceService } from 'src/app/services/product-service.service';
 import { environment } from 'src/environments/environment';
 import { LoadingSpinnerComponent } from '../../../../shared/loading-spinner/loading-spinner.component';
 import { ContentCardComponent } from '../../../../shared/content-card/content-card.component';
@@ -32,18 +27,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class BillingInfoComponent implements OnInit, OnDestroy {
   private localStorage = inject(LocalStorageService);
-  private api = inject(ApiServiceService);
   private cdr = inject(ChangeDetectorRef);
-  private router = inject(Router);
   private accountService = inject(AccountServiceService);
-  private orderService = inject(ProductOrderService);
   private eventMessage = inject(EventMessageService);
   private notificationService = inject(NotificationService);
 
 
   loading = false;
-  orders: unknown[] = [];
-  profile: unknown;
   partyId = '';
   partyInfo: { id: string; name?: string; href: string; role?: string } = {
     id: '',
@@ -57,10 +47,7 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
   showDiscardConfirm = false;
   @ViewChild('billingAccountForm') billingAccountFormRef?: BillingAccountFormComponent;
   showOrderDetails = false;
-  orderToShow: unknown;
-  dateRange = new FormControl();
   selectedDate: string | undefined;
-  countries = countries;
   preferred = false;
   isReadOnly = false;
   billingColumns: TableColumn<billingAccountCart>[] = this.buildBillingColumns();

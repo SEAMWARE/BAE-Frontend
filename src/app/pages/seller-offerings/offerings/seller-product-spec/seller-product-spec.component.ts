@@ -151,10 +151,6 @@ export class SellerProductSpecComponent implements OnInit, OnDestroy {
     this.router.navigate([productSpecPathsOf(this.kind).new()])
   }
 
-  goToUpdate(prodId: string) {
-    this.router.navigate([productSpecPathsOf(this.kind).edit(prodId)])
-  }
-
   /** In the list of all of them, the kinds a spec can be made as: the main button makes a plain one. */
   readonly createActions: SplitButtonAction[];
   readonly hasCreateActions: boolean;
@@ -182,17 +178,6 @@ export class SellerProductSpecComponent implements OnInit, OnDestroy {
     const status = this.tabState.statuses;
     const filter = this.kind ? { ...nameQuery(filters), ...productSpecKindFilter(this.kind) } : nameQuery(filters);
     return this.prodSpecService.getProdSpecByUserPaged(params, filter, status, this.partyId, this.isBundle);
-  }
-
-  onTypeChange(event: Event) {
-    if ((event.target as HTMLSelectElement).value == 'simple') {
-      this.isBundle = false;
-    } else if ((event.target as HTMLSelectElement).value == 'bundle') {
-      this.isBundle = true;
-    } else {
-      this.isBundle = undefined;
-    }
-    this.paginatedTable?.refresh(true);
   }
 
   hasLongWord(str: string | undefined, threshold = 20) {

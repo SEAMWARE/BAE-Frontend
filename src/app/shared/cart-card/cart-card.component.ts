@@ -1,10 +1,6 @@
-import { Component, Input, OnInit, ElementRef, ChangeDetectorRef, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { ApiServiceService } from 'src/app/services/product-service.service';
+import { Component, Input, OnInit, ChangeDetectorRef, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
 import type { AttachmentRefOrValue, ProductOffering, ProductOfferingPrice, ProductOfferingTerm, ProductSpecification, CharacteristicValueSpecification } from 'src/app/models/tmf/product-catalog';
-import { PriceServiceService } from 'src/app/services/price-service.service';
 type Product = ProductOffering;
-import { LocalStorageService } from 'src/app/services/local-storage.service';
 import { cartProduct, productSpecCharacteristicValueCart } from '../../models/interfaces';
 import { ShoppingCartServiceService } from 'src/app/services/shopping-cart-service.service';
 import {EventMessageService} from "../../services/event-message.service";
@@ -26,12 +22,6 @@ import { ActivateDirective } from 'src/app/shared/activate/activate.directive';
 })
 export class CartCardComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
-  private route = inject(ActivatedRoute);
-  private api = inject(ApiServiceService);
-  private priceService = inject(PriceServiceService);
-  private router = inject(Router);
-  private elementRef = inject(ElementRef);
-  private localStorage = inject(LocalStorageService);
   private cartService = inject(ShoppingCartServiceService);
   private eventMessage = inject(EventMessageService);
   private notificationService = inject(NotificationService);

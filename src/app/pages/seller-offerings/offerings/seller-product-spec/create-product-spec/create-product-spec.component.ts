@@ -23,7 +23,7 @@ import { NotificationService } from 'src/app/services/notification.service';
 import { PaginationService } from 'src/app/services/pagination.service';
 import { ProductSpecServiceService } from 'src/app/services/product-spec-service.service';
 import { ResourceSpecServiceService } from 'src/app/services/resource-spec-service.service';
-import { BadgeStatus, lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
+import { lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
 import { ButtonComponent } from 'src/app/shared/button/button.component';
 import { ConfirmModalComponent } from 'src/app/shared/confirm-modal/confirm-modal.component';
 import { UnsavedChangesModalComponent } from 'src/app/shared/unsaved-changes-modal/unsaved-changes-modal.component';
@@ -156,7 +156,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   PROD_SPEC_LIMIT: number = environment.PROD_SPEC_LIMIT;
   BUNDLE_ENABLED: boolean = environment.BUNDLE_ENABLED;
   DATA_SPACE_ENABLED: boolean = environment.DATA_SPACE_ENABLED;
-  MAX_FILE_SIZE: number = environment.MAX_FILE_SIZE;
 
   currentStepId: ProductSpecFormStep = 'general';
   showDspConfigStep = false;
@@ -1386,33 +1385,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     } else {
       return false
     }
-  }
-
-  statusBadgeVariant(status: string): BadgeStatus {
-    return lifecycleStatusBadgeVariant(status);
-  }
-
-  statusLabel(status: string): string {
-    return lifecycleStatusLabel(status);
-  }
-
-  getValuePreview(value: unknown, maxLength = 80): string {
-    if (value === null || value === undefined) {
-      return '';
-    }
-
-    let rawValue: string;
-    if (typeof value === 'string') {
-      rawValue = value;
-    } else {
-      try {
-        rawValue = JSON.stringify(value);
-      } catch {
-        rawValue = String(value);
-      }
-    }
-
-    return rawValue.length > maxLength ? `${rawValue.slice(0, maxLength)}...` : rawValue;
   }
 
   normalizeName(name?: string): string {

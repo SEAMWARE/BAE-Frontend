@@ -12,7 +12,6 @@ const root = DashboardPaths.offerings();
 const segments = {
   catalogues: 'catalogues',
   offers: 'offers',
-  softwares: 'softwares',
   datasets: 'datasets',
   apis: 'apis',
   blueprints: 'blueprints',
@@ -50,7 +49,6 @@ export const SellerOfferingsPaths = {
     ...group(segments.offers),
     custom: () => `${root}/${segments.offers}/${segments.custom}`,
   },
-  softwares: group(segments.softwares),
   datasets: group(segments.datasets),
   apis: group(segments.apis),
   blueprints: group(segments.blueprints),

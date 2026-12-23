@@ -329,19 +329,6 @@ export class EntryFormComponent implements OnInit, LeaveConfirmable {
     return this.isFaqEntry() ? 'BLOG_ENTRY._answer' : 'BLOG_ENTRY._content';
   }
 
-  getUrlPreviewBase(): string {
-    const contentType = this.getSelectedContentType();
-    if (contentType === 'news') {
-      return '/news';
-    }
-
-    if (contentType === 'faq') {
-      return '/faq';
-    }
-
-    return '/blog';
-  }
-
   getFeaturedImageUrl(): string {
     return this.extractFeaturedImageUrl(this.entryForm.controls['featuredImage'].value);
   }

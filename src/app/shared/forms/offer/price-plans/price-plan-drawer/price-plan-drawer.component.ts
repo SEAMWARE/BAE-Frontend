@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output, OnInit, HostListener, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {MarkdownTextareaComponent} from "../../../markdown-textarea/markdown-textarea.component";
 import {TranslatePipe} from "@ngx-translate/core";
 import { NgClass } from "@angular/common";
@@ -60,7 +60,6 @@ interface RangeCoverage {
     styleUrl: './price-plan-drawer.component.css'
 })
 export class PricePlanDrawerComponent implements OnInit, OnDestroy {
-  private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
 
 
@@ -77,7 +76,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
   showTierPricingDrawer = false;
   showPricePlanCharacteristicsDrawer = false;
   editingComponent: PriceComponent | null = null;
-  protected readonly currencies = currencies;
   protected readonly currencyOptions: SelectOption[] = currencies.map(curr => ({
     value: curr.code,
     label: `(${curr.code}) ${curr.name}`
@@ -310,15 +308,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
     this.formGroup.get('priceComponents')?.setValue(
       components.filter(c => c.id !== componentId)
     );
-  }
-
-  checkPriceCompChars(): boolean {
-    const priceComponents = this.formGroup.get('priceComponents')?.value ?? [];
-
-    const hasSelectedCharacteristic = priceComponents.some(
-      (item: PriceComponent) => item.selectedCharacteristic != null
-    );
-    return hasSelectedCharacteristic;
   }
 
   get pricePlanTranslationKey(): string {

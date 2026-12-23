@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { HttpParams } from '@angular/common/http';
 import { lastValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import {LocalStorageService} from "./local-storage.service";
 
 export type DomeBlogContentType = 'blog' | 'news' | 'faq';
 
@@ -34,7 +33,6 @@ export interface DomeBlogEntryQuery {
 })
 export class DomeBlogServiceService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
   public static BASE_URL: string = environment.BASE_URL;
 
