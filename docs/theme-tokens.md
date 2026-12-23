@@ -178,6 +178,8 @@ These remain as fixed colors because they are part of the component's design rat
 
 ## Themes
 
+This page is for developers of the portal. Operators who write a theme need [docs/themes](themes/README.md).
+
 A theme only changes token values: `tokens` in its `theme.json`, and its stylesheet for what those do not cover. Components and templates never contain theme-specific colors or classes: if a page needs a different look in DOME, the token changes in [dome/theme.json](../src/themes/dome/theme.json), not the markup. DOME overrides the brand palette and its light-mode neutrals (`default-text`, `text-secondary`, `form-hint-text`, `surface-muted`).
 
 The tokens of `tokens` are a contract with the operators who write themes: do not rename or remove one without raising `schemaVersion`. To add one, add it to [theme-tokens.ts](../src/app/themes/theme-tokens.ts) and to the schema.
