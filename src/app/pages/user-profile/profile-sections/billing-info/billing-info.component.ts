@@ -52,12 +52,10 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
   }
   billing_accounts: billingAccountCart[] = [];
   selectedBilling: Partial<billingAccountCart> | undefined;
-  billToDelete: billingAccountCart | undefined;
   billToUpdate: billingAccountCart | undefined;
   showBillingModal = false;
   showDiscardConfirm = false;
   @ViewChild('billingAccountForm') billingAccountFormRef?: BillingAccountFormComponent;
-  deleteBill = false;
   showOrderDetails = false;
   orderToShow: unknown;
   dateRange = new FormControl();
@@ -85,10 +83,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
 
   @HostListener('document:click')
   onClick() {
-    if (this.deleteBill == true) {
-      this.deleteBill = false;
-      this.cdr.detectChanges();
-    }
     if (this.showOrderDetails == true) {
       this.showOrderDetails = false;
       this.cdr.detectChanges();
@@ -284,13 +278,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
       }
     });
   }
-
-  onDeletedBill(_baddr: billingAccountCart) {
-    //this.accountService.deleteBillingAccount(baddr.id).subscribe(() => this.getBilling());
-    this.deleteBill = false;
-    this.cdr.detectChanges();
-  }
-
   toggleEditBill(bill: billingAccountCart) {
     this.billToUpdate = bill;
     this.showBillingModal = true;
@@ -324,12 +311,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
   cancelDiscardBillingModal(): void {
     this.showDiscardConfirm = false;
   }
-
-  toggleDeleteBill(bill: billingAccountCart) {
-    this.deleteBill = true;
-    this.billToDelete = bill;
-  }
-
   hasLongWord(str: string | undefined, threshold = 20) {
     if (str) {
       return str.split(/\s+/).some(word => word.length > threshold);

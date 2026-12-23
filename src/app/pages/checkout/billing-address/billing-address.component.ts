@@ -46,7 +46,6 @@ export class BillingAddressComponent implements OnDestroy {
     selected: false
   };
   @Output() selectedEvent= new EventEmitter<billingAccountCart>();
-  @Output() deletedEvent= new EventEmitter<billingAccountCart>();
   private destroy$ = new Subject<void>();
 
   constructor() {
@@ -64,9 +63,6 @@ export class BillingAddressComponent implements OnDestroy {
   onClick() {
     if(this.editBill==true){
       this.requestCloseEditBill();
-    }
-    if(this.deleteBill==true){
-      this.deleteBill=false;
     }
   }
 
@@ -90,7 +86,6 @@ export class BillingAddressComponent implements OnDestroy {
   }
 
   editBill = false;
-  deleteBill = false;
   showDiscardConfirm = false;
   @ViewChild('billingAccountForm') billingAccountFormRef?: BillingAccountFormComponent;
 
@@ -98,19 +93,6 @@ export class BillingAddressComponent implements OnDestroy {
     this.selectedEvent.emit(this.data)
     this.data.selected = true;
   }
-
-  deleteBAddr(){
-    this.deletedEvent.emit(this.data)
-  }
-
-  onDeletedBill(_baddr: billingAccountCart) {
-    /*this.accountService.deleteBillingAccount(baddr.id).subscribe(() => {
-      this.eventMessage.emitBillAccChange(true);
-      this.deleteBill=false;
-    });*/
-    this.deleteBill=false;
-  }
-
   hasLongWord(str: string | undefined, threshold = 20) {
     if(str){
       return str.split(/\s+/).some(word => word.length > threshold);

@@ -614,26 +614,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     return result;
   }
-
-  onDeleted(_baddr: billingAccountCart) {
-    /*this.account.deleteBillingAccount(baddr).subscribe({
-        next: result => {
-          console.log('--- DELETE BILLING ADDRESS ---')
-          console.log(baddr.id)
-          this.billingAddresses.filter(item => item.id != baddr.id)
-        },
-        error: error => {
-          console.log('--- ERROR WHILE DELETING BILLING ADDRESS ---')
-          this.errorMessage='There was an error while deleting the billing addresss!';
-          this.showError=true;
-          setTimeout(() => {
-            this.showError = false;
-          }, 3000);
-        }
-      }
-    )*/
-  }
-
   async deleteProduct(product: cartProduct) {
     try {
       await this.cartService.removeItemShoppingCart(product.id)

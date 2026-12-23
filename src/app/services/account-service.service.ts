@@ -87,12 +87,6 @@ export class AccountServiceService {
     const url = `${AccountServiceService.BASE_URL}${AccountServiceService.API_ACCOUNT}/billingAccount/${id}`;
     return this.http.patch<BillingAccount>(url, item).pipe(tap(() => this.billingAccountCache.delete(String(id))));
   }
-
-  deleteBillingAccount(id: string | number){
-    const url = `${AccountServiceService.BASE_URL}${AccountServiceService.API_ACCOUNT}/billingAccount/${id}`;
-    return this.http.delete<unknown>(url).pipe(tap(() => this.billingAccountCache.delete(String(id))));
-  }
-
   getUserInfo(partyId: string): Promise<Individual>{
     const url = `${AccountServiceService.BASE_URL}/party/individual/${partyId}`;
     return lastValueFrom(this.http.get<Individual>(url));
