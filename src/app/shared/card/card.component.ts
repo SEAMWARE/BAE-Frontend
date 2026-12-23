@@ -302,7 +302,6 @@ export class CardComponent implements OnInit, OnDestroy, AfterViewInit {
     try {
       // Añadir producto al carrito
       await this.cartService.addItemShoppingCart(prodOptions);
-      console.log('Update successful');
 
       this.notificationService.showSuccess('CARD._added_card');
 
@@ -354,7 +353,6 @@ async deleteProduct(product: Product | undefined){
       try {
         //this.localStorage.removeCartItem(product);
         await this.cartService.removeItemShoppingCart(product.id);
-        console.log('removed');
         this.eventMessage.emitRemovedCartItem(product as Product);
         this.notificationService.showSuccess('SHOPPING_CART._remove_item_success');
       } catch (error: unknown) {
@@ -372,7 +370,6 @@ async deleteProduct(product: Product | undefined){
   }
 
   toggleCartSelection(){
-    console.log('Add to cart...')
     if (this.productOff?.productOfferingPrice != undefined){
       if(this.productOff?.productOfferingPrice.length > 1){
         this.check_prices=true;
@@ -423,8 +420,6 @@ async deleteProduct(product: Product | undefined){
           }
         }
       }
-      console.log('Calculando characteristics...')
-      console.log(this.selected_chars)
     }
   }
 
@@ -464,8 +459,6 @@ async deleteProduct(product: Product | undefined){
           this.accService.getOrgInfo(item.id).then(org => {
             this.orgInfo=org;
             this.cdr.markForCheck();
-            console.log('orginfo')
-            console.log(this.orgInfo)
           })
         }
       }
@@ -473,14 +466,12 @@ async deleteProduct(product: Product | undefined){
   }
 
   onPricePlanSelected(pricePlan: ProductOfferingPrice) {
-    console.log(pricePlan.id);
     this.selectedPricePlanId = pricePlan.id!;
     this.selectedPricePlan = pricePlan;
   }
 
-  onValueChange(event: CharacteristicChange): void {
+  onValueChange(_event: CharacteristicChange): void {
     //this.form.get(event.characteristicId)?.setValue(event.selectedValue);
-    console.log('Selected Value:', event);
   }
 
   isDrawerOpen = false;

@@ -59,7 +59,6 @@ export class CategoriesPanelComponent implements OnInit, OnDestroy {
   }
 
   notifyDismiss(cat: Category) {
-    console.log('Category dismissed: '+ JSON.stringify(cat));
     this.localStorage.removeCategoryFilter(cat);
     this.eventMessage.emitRemovedFilter(cat);
     this.eventMessage.emitFiltersCommitted();

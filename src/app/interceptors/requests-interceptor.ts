@@ -60,7 +60,6 @@ export class RequestInterceptor implements HttpInterceptor {
                 catchError(error => this.handleAuthError(error))
             );
         } else {
-            console.log('not logged')
             return next.handle(request);
         }
     }

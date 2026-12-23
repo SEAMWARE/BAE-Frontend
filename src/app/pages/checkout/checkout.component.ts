@@ -120,16 +120,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       }
       if (ev.type === 'ChangedSession') {
-        console.log('changing session...')
         await this.initCheckoutData();
       }
       if(ev.type === 'AddedCartItem') {
         this.loadingItems=true;
         this.cdr.markForCheck();
-        console.log('Elemento añadido')
         this.cartService.getShoppingCart().then(async data => {
-          console.log('---CARRITO API---')
-          console.log(data)
           this.items=data as CheckoutItem[];
           if(this.providerId){
             await this.getProviderInfo();
@@ -139,15 +135,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           this.getTotalPrice();
           this.loadingItems=false;
           this.cdr.markForCheck();
-          console.log('------------------')
         })
       }
       if(ev.type === 'RemovedCartItem') {
         this.loadingItems=true;
         this.cdr.markForCheck();
         this.cartService.getShoppingCart().then(async data => {
-          console.log('---CARRITO API---')
-          console.log(data)
           this.items=data as CheckoutItem[];
           if(this.providerId){
             await this.getProviderInfo();
@@ -157,7 +150,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           this.getTotalPrice();
           this.loadingItems=false;
           this.cdr.markForCheck();
-          console.log('------------------')
         })
       }
     })
@@ -219,14 +211,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
     let priceInfo: TotalPriceLine | null = {};
     for (const element of this.items) {
-      console.log('totalprice')
-      console.log(element)
       insertCheck = false;
       if (this.totalPrice.length == 0) {
         priceInfo = this.getPrice(element);
         if (priceInfo != null) {
           this.totalPrice.push(priceInfo);
-          console.log('Añade primero')
         }
       } else {
         for (const entry of this.totalPrice) {
@@ -235,19 +224,14 @@ export class CheckoutComponent implements OnInit, OnDestroy {
             if (priceInfo.priceType == entry.priceType && priceInfo.unit == entry.unit && priceInfo.text == entry.text) {
               entry.price = entry.price! + priceInfo.price!;
               insertCheck = true;
-              console.log('suma')
             }
-            console.log('precio segundo')
-            console.log(priceInfo)
           }
         }
         if (insertCheck == false && priceInfo != null) {
           this.totalPrice.push(priceInfo);
-          console.log('añade segundo')
         }
       }
     }
-    console.log(this.totalPrice)
   }
 
   goToInventory() {
@@ -256,7 +240,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   async orderProduct() {
-    console.log('buying');
 
     this.loading_purchase = true;
     this.cdr.markForCheck();
@@ -265,26 +248,18 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       .filter(item => item.options.pricing)
       .map(item => this.createProductPayload(item));
 
-    console.log('Productos creados:', products);
 
     try {
       const productOrder = this.createProductOrder(products);
-      console.log('--- order ---');
-      console.log(productOrder);
 
       const response = await firstValueFrom(this.orderService.postProductOrder(productOrder));
       const redirectUrl = response.headers.get('X-Redirect-URL');
 
-      console.log(response.headers)
-      console.log(redirectUrl);
-      console.log('PROD ORDER DONE');
 
       if (redirectUrl) {
-        console.log('redirectURL')
         // Going to the payment gateway
         window.location.href = redirectUrl;
       } else {
-        console.log('non-redirectURL')
         // we clear the shopping cart only if no redirection is applied
         await this.emptyShoppingCart();
         this.notificationService.showSuccess('SHOPPING_CART._order_success');
@@ -360,9 +335,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   private async emptyShoppingCart() {
     try {
-      const response = await this.cartService.emptyShoppingCart();
-      console.log(response);
-      console.log('EMPTY');
+      await this.cartService.emptyShoppingCart();
     } catch (error) {
       this.handleError(error, 'There was an error while emptying the cart!');
     }
@@ -395,8 +368,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
 
     // Method 1: Get query params once
-    console.log('--- Query Params ---');
-    console.log(this.route.snapshot.queryParams);
 
     // Check if we are comming from a purchase
     const qParams = this.route.snapshot.queryParams as PaymentConfirmationParams;
@@ -416,8 +387,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.loading_purchase = false;
         this.cdr.markForCheck();
 
-        console.log('--- Payment Response ---')
-        console.log(response)
 
         if (qParams.action == 'accept' && response.status == 200) {
           // Success request
@@ -431,8 +400,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       }).catch((error) => {
         this.loading_purchase = true;
         this.cdr.markForCheck();
-        console.log('--- Payment Error ---')
-        console.log(error)
+        console.error('Payment error', error)
         this.initCheckoutData();
       });
 
@@ -460,13 +428,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.relatedParty = loggedOrg.partyId
     }
 
-    console.log('--- Login Info ---')
-    console.log(aux)
 
     const data = await this.cartService.getShoppingCart();
     //this.cartService.getShoppingCart().then(async data => {
-      console.log('---CARRITO API---')
-      console.log(data)
       this.items = data as CheckoutItem[];
       if(this.providerId){
         await this.getProviderInfo();
@@ -475,10 +439,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.loadingItems=false;
       this.cdr.markForCheck();
       this.getTotalPrice();
-      console.log('------------------')
     //})
-    console.log('--- ITEMS ---')
-    console.log(this.items)
 
     this.loading_baddrs = true;
     this.cdr.markForCheck();
@@ -489,7 +450,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     for (const item of this.items) {
       const offer = await this.api.getProductById(item.id!);
       const product = await this.api.getProductSpecification(offer.productSpecification!.id!)
-      console.log(product)
       item.relatedParty=product.relatedParty
     }
   }
@@ -500,7 +460,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       return owner === ownerId;
     });
   
-    console.log(itemsForOwner);
     this.items = itemsForOwner; // replace with only this owner's items
   }
   
@@ -561,8 +520,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         }
       }
-      console.log('billing account...')
-      console.log(this.billingAddresses)
       
       this.loading_baddrs = false;
       if (this.billingAddresses.length > 0) {
@@ -583,13 +540,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         ba.selected = false;
       }
       this.selectedBillingAddress = baddr;
-      console.log('billing addr selected....')
-      console.log(this.selectedBillingAddress)
       const updatedItems: CheckoutItem[] = JSON.parse(JSON.stringify(this.items)); // we need a deep clone isntead of shallow clone
 
       for (const cartItem of updatedItems){
-        console.log('---- cart item ----')
-        console.log(cartItem)
           const response = await lastValueFrom( this.priceService.calculatePrice({
                 "productOrder":{
                     "id": crypto.randomUUID(),
@@ -663,7 +616,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   onDeleted(_baddr: billingAccountCart) {
-    console.log('Deleting billing account')
     /*this.account.deleteBillingAccount(baddr).subscribe({
         next: result => {
           console.log('--- DELETE BILLING ADDRESS ---')

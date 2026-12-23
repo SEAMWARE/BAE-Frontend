@@ -109,10 +109,8 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
 
   async loadOfferData() {
     const offer = this.offer!;
-    console.log('Loading offer into form...', offer);
 
     if (offer.productOfferingTerm) {
-      console.log('Found productOfferingTerm:', offer.productOfferingTerm);
 
       //PROCUREMENT
       const procurementTerm = offer.productOfferingTerm.find(
@@ -123,7 +121,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
           id: procurementTerm.description,
           name: procurementTerm.description
         };
-        console.log('Setting procurement value:', procurementValue);
         this.productOfferForm.patchValue({
           procurementMode: procurementValue
         });
@@ -322,8 +319,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
   }
 
   private async createPriceComponent(component: ComponentInput, currency: string): Promise<PriceRelationship> {
-    console.log('component format')
-    console.log(component)
     const priceComp: StoredProductOfferingPrice = {
       name: component.name,
       isBundle: false,
@@ -345,7 +340,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
     }
 
     if (priceType === 'usage') {
-      console.log(component.newValue)
       priceComp.unitOfMeasure = {
         amount: 1,
         units: component.usageUnit ?? component.newValue?.usageUnit
@@ -355,8 +349,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
       priceComp.usageSpecId = component.usageSpecId ?? component?.newValue?.usageSpecId;
 
 
-      console.log('-- here')
-      console.log(priceComp)
     }
 
     if (component?.selectedCharacteristic || component?.newValue?.selectedCharacteristic) {
@@ -367,8 +359,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
       const discount = await this.createPriceAlteration(component, currency);
       priceComp.popRelationship = [{ id: discount.id, href: discount.id, name: discount.name }];
     }
-    console.log('create price comp')
-    console.log(priceComp)
     const created = await lastValueFrom(this.api.postOfferingPrice(priceComp));
     return { id: created.id, href: created.id, name: created.name };
   }
@@ -430,7 +420,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
       }));
     }
 
-    console.log(price.prodSpecCharValueUse)
 
     return price;
   }
@@ -462,8 +451,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
   }
 
   validateCurrentStep(): boolean {
-    console.log('--- party')
-    console.log(this.productOfferForm.get('partyInfo')?.value)
     switch (this.currentStep) {
       case 0: { // Party Info
         const value = this.productOfferForm.get('partyInfo')?.value;

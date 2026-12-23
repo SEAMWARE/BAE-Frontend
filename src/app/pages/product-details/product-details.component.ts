@@ -337,8 +337,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
     this.cdr.markForCheck();
 
     this.id = id;
-    console.log('--- Details ID:')
-    console.log(this.id)
     let prod;
     try {
       prod = await this.api.getProductById(this.id!);
@@ -389,8 +387,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
       isBundle: prod.isBundle,
       bundledProductOffering: prod.bundledProductOffering
     }
-    console.log('-------- producto')
-    console.log(this.productOff)
     this.cdr.detectChanges();
     this.applyProductOffDerivedState();
     await this.loadBundledProducts();
@@ -873,7 +869,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
   }
 
   toggleCartSelection() {
-    console.log('Add to cart...')
     if (this.productOff?.productOfferingPrice != undefined) {
       if (this.productOff?.productOfferingPrice.length > 1) {
         this.check_prices = true;
@@ -909,7 +904,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
           }
         }
       }
-      console.log(this.selected_chars)
     }
 
     if (this.check_prices == false && this.check_char == false && this.check_terms == false) {
@@ -1045,7 +1039,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
     try {
       // Añadir el producto al carrito
       await this.cartService.addItemShoppingCart(prodOptions);
-      console.log('Update successful');
       this.showToast();
 
       // Emitir evento de producto añadido
@@ -1120,7 +1113,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
     if (product !== undefined) {
       //this.localStorage.removeCartItem(product);
       await this.cartService.removeItemShoppingCart(product.id);
-      console.log('removed');
       this.eventMessage.emitRemovedCartItem(product as Product);
     }
     this.toastVisibility = false;

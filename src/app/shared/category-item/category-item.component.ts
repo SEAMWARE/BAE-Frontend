@@ -67,7 +67,6 @@ export class CategoryItemComponent implements OnInit, OnDestroy {
           this.checkedCategories.splice(index, 1);
           this.cdr.detectChanges();
         }
-        console.log(this.isCheckedCategory(cat))
       }
       // Filters are added and removed by messages from other components
       this.cdr.markForCheck();
@@ -75,8 +74,6 @@ export class CategoryItemComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    //console.log(this.data)
-    //console.log(this.isParent)
     if(this.data?.id){
       if (this.data.sanitizedId) {
         this.simplifiedId = this.data.sanitizedId;

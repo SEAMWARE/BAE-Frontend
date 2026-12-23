@@ -120,7 +120,6 @@ export class SellerCatalogsComponent implements OnInit, OnDestroy {
     if (input != undefined) {
       input.addEventListener('input', () => {
         // Easy way to get the value of the element who trigger the current `e` event
-        console.log(`Input updated`)
         if (this.searchField.value == '') {
           this.filter = undefined;
           this.paginatedTable?.refresh(true);

@@ -884,22 +884,17 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
     this.formSubscription = this.eventMessage.messages$
       .pipe(takeUntil(this.destroy$))
       .subscribe(message => {
-        console.log('subform changed-----')
         if (message.type === 'SubformChange') {
           const changeState = message.value as FormChangeState;
-          console.log('Received subform change:', changeState);
           this.handleSubformChange(changeState);
         }
       });
   }
 
   handleSubformChange(change: FormChangeState) {
-    console.log('📝 Subform change received:', change);
     this.formChanges[change.subformType] = change;
     this.hasChanges = Object.keys(this.formChanges).length > 0;
     this.cdr.markForCheck();
-    console.log('📝 Has changes:', this.hasChanges);
-    console.log(this.formChanges[change.subformType])
   }
 
   ngOnDestroy() {
@@ -1235,7 +1230,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
     }
   }
   async loadOfferData() {
-    console.log('Loading offer into form...', this.offer);
 
     // Product Specification
     if (this.offer.productSpecification) {
@@ -1261,7 +1255,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
 
     //LICENSE
     if (this.offer.productOfferingTerm) {
-      console.log('Found productOfferingTerm:', this.offer.productOfferingTerm);
 
       // Mantener el primer término (licencia) incluso si está vacío
       //const licenseTerm = this.offer.productOfferingTerm[0];
@@ -1304,7 +1297,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
           id: procurementTerm.description,
           name: procurementTerm.description
         };
-        console.log('Setting procurement value:', procurementValue);
         this.productOfferForm.patchValue({
           procurementMode: procurementValue
         });
@@ -1353,8 +1345,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
       for (const pop of this.offer.productOfferingPrice) {
         const relatedPrices: LoadedPriceComponent[] = [];
         const pricePlan = await this.api.getOfferingPrice(pop.id!);
-        console.log('-- price plan ----')
-        console.log(pricePlan)
         const configProfileCheck = !!(pricePlan?.prodSpecCharValueUse && pricePlan?.prodSpecCharValueUse.length > 0);
 
         const constraintPrice = await this.getRelatedOfferingPriceByType(pricePlan, CONSTRAINT_PRICE_TYPE);
@@ -1401,8 +1391,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
 
             if (data?.popRelationship) {
               const alter = await this.getRelatedOfferingPriceByType(data, DISCOUNT_PRICE_TYPE);
-              console.log('----- alter')
-              console.log(alter)
               if (alter?.percentage !== undefined && alter?.percentage !== null) {
                 priceComp.discountValue = alter?.percentage
                 priceComp.discountUnit = 'percentage'
@@ -1419,13 +1407,10 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
           }
         }
 
-        console.log(priceInfo)
         //}
 
         this.pricePlans = [...this.pricePlans, priceInfo];
-        console.log(this.pricePlans)
       }
-      console.log('Price Plans existentes: ', this.pricePlans);
 
       this.productOfferForm.patchValue({
         pricePlans: this.pricePlans // Cargar si existe, o dejar en null
@@ -1574,8 +1559,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
   }
 
   private async createPriceComponent(component: ComponentInput, currency: string): Promise<PriceRelationship> {
-    console.log('component format')
-    console.log(component)
     const priceComp: StoredProductOfferingPrice = {
       name: component.name,
       isBundle: false,
@@ -1597,7 +1580,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
     }
 
     if (priceType === 'usage') {
-      console.log(component.newValue)
       priceComp.unitOfMeasure = {
         amount: 1,
         units: component.usageUnit ?? component.newValue?.usageUnit
@@ -1607,8 +1589,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
       priceComp.usageSpecId = component.usageSpecId ?? component?.newValue?.usageSpecId;
 
 
-      console.log('-- here')
-      console.log(priceComp)
     }
 
     if (component?.selectedCharacteristic || component?.newValue?.selectedCharacteristic) {
@@ -1619,17 +1599,11 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
       const discount = await this.createPriceAlteration(component, currency);
       priceComp.popRelationship = [{ id: discount.id, href: discount.id, name: discount.name }];
     }
-    console.log('create price comp')
-    console.log(priceComp)
     const created = await lastValueFrom(this.api.postOfferingPrice(priceComp));
     return { id: created.id, href: created.id, name: created.name };
   }
 
   private async updatePriceComponent(component: ComponentInput, currency: string): Promise<PriceRelationship> {
-    console.log('update function')
-    console.log(component)
-    console.log(currency)
-    console.log('------')
     const next = component.newValue!;
     const priceComp: StoredProductOfferingPrice = {
       name: next.name,
@@ -1646,7 +1620,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
     }
 
     if (next.priceType === 'usage') {
-      console.log(next)
       priceComp.unitOfMeasure = {
         amount: 1,
         units: next.usageUnit
@@ -1654,8 +1627,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
 
       priceComp.usageSpecId = next.usageSpecId;
 
-      console.log('----- here')
-      console.log(priceComp)
     }
 
     if (next.selectedCharacteristic) {
@@ -1678,8 +1649,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
       const discount = await this.createPriceAlteration(discountMock, currency);
       priceComp.popRelationship = [{ id: discount.id, href: discount.id, name: discount.name }];
     }
-    console.log('update price comp')
-    console.log(priceComp)
     const updated = await lastValueFrom(this.api.updateOfferingPrice(priceComp, component.id));
     return { id: updated.id, href: updated.id, name: updated.name };
   }
@@ -1727,17 +1696,12 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
       }));
     }
 
-    console.log(price.prodSpecCharValueUse)
 
     return price;
   }
 
   async updatePricePlan(plan: PlanInput, compRel: PriceRelationship[], modifiedFields: string[]): Promise<ProductOfferingPrice> {
 
-    console.log('plan info')
-    console.log(plan)
-    console.log(plan.id)
-    console.log(compRel)
     // Keep the plan's bundle kind: a non-bundle plan has no bundled components to send.
     const next = plan.newValue!;
     const isBundle = plan?.oldValue?.isBundle ?? plan?.newValue?.isBundle;
@@ -2131,9 +2095,7 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
       : this.api.updateProductOffering(offer, this.offer.id!);
 
     request$.subscribe({
-      next: (data) => {
-        console.log('product offer created:');
-        console.log(data);
+      next: () => {
         this.loading = false;
         this.cdr.markForCheck();
         const fileUrl = this.formType === 'create' && this.createdDataset?.fileId ? this.createdDataset.url : undefined;
@@ -2336,8 +2298,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
     if (this.apiChanged && !(await this.saveApi())) return;
     if (this.softwareChanged && !(await this.saveSoftware())) return;
     if ((this.datasetProduct || this.apiProduct) && this.soldImageChanged && !(await this.saveSoldImage())) return;
-    console.log('🔄 Starting offer update process...');
-    console.log('📝 Current form changes:', this.formChanges);
 
     // Preparar el payload base con los datos que no han cambiado
     const basePayload: OfferUpdatePayload = {
@@ -2361,7 +2321,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
 
     // Procesar cada cambio emitido por los subformularios
     for (const [subformType, change] of Object.entries(this.formChanges)) {
-      console.log(`📝 Processing changes for ${subformType}:`, change);
 
       switch (subformType) {
         case 'generalInfo': {
@@ -2426,9 +2385,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
             id: plan.id,
             href: plan.id
           }));
-          console.log('Cambio en el plan de precios')
-          console.log(basePayload.productOfferingPrice)
-          console.log((change as PricePlanChangeState).modifiedPricePlans)
           const pricePlanChangeInfo = (change as PricePlanChangeState).modifiedPricePlans;
           for (const entry of pricePlanChangeInfo) {
             const finalPriceComps: PriceRelationship[] = [];
@@ -2439,20 +2395,12 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
                 const compCreated = await this.createPriceComponent(item, entry?.newValue!.currency)
                 finalPriceComps.push(compCreated)
               }
-              console.log('The following price comps has been created:')
-              console.log(finalPriceComps)
             }
             if (entry.priceComponents.modified.length > 0) {
               //Modificar price comp
               for (const item of entry.priceComponents.modified) {
                 //Revisar que en el caso de actualizar un componente que tenga el mismo id que el price plan (que antes no fuese bundle) ahora hay que crear el componente
-                console.log('antes del check')
-                console.log(entry)
-                console.log(entry?.oldValue!.isBundle)
-                console.log((!entry?.oldValue!.isBundle && entry.priceComponents.added.length > 0))
-                console.log(item.id == entry.id)
                 if ((item.id == entry.id) && (!entry?.oldValue!.isBundle && entry.priceComponents.added.length > 0)) {
-                  console.log('Si entra en el check')
                   const compUpdated = await this.createPriceComponent(item, entry?.newValue!.currency)
                   finalPriceComps.push(compUpdated)
                 } else if (item.id != entry.id) {
@@ -2460,16 +2408,12 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
                   finalPriceComps.push(compUpdated)
                 }
 
-                console.log('The following price comp has been updated:')
-                console.log(item)
               }
             }
             //Modificar el plan
             if (!entry.id.startsWith('temp-id')) {
-              const updatedPricePlan = await this.updatePricePlan(entry, finalPriceComps, entry.modifiedFields);
+              await this.updatePricePlan(entry, finalPriceComps, entry.modifiedFields);
 
-              console.log('Modified price plan')
-              console.log(updatedPricePlan)
             } else {
               const constraintPopRelationship = await this.persistPricePlanConstraint(entry);
               const createdPricePlan = await this.createBundledPricePlan(entry, finalPriceComps, constraintPopRelationship);
@@ -2479,8 +2423,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
               );
               basePayload.productOfferingPrice![index].id = created.id;
               basePayload.productOfferingPrice![index].href = created.id;
-              console.log('New price plan')
-              console.log(createdPricePlan)
             }
           }
           break;
@@ -2567,12 +2509,10 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
       basePayload.productOfferingTerm = [licenseTerm, ...otherTerms];
     }*/
 
-    console.log('📝 Final update payload:', basePayload);
 
     try {
       // Llamar a la API para actualizar la oferta
       await lastValueFrom(this.api.updateProductOffering(basePayload, this.offer.id!));
-      console.log('✅ Offer updated successfully');
       this.loading = false;
       this.notificationService.showSuccess('UPDATE_OFFER._update_success');
       this.leaveAllowed = true;

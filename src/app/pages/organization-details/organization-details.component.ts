@@ -302,7 +302,6 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
     return this.accService.getOrgInfo(ownerId).then(org => {
       if (this.currentRequestKey() !== requestKey) { return; }
       this.orgInfo = org;
-      console.log(this.orgInfo)
       const chars = this.orgInfo?.partyCharacteristic ?? [];
       for (const item of chars) {
         if (item.name == 'logo') {

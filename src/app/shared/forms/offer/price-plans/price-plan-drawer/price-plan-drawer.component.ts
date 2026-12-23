@@ -92,9 +92,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    console.log('--- PROD PROF ----')
-    console.log(this.formGroup?.get('productProfile')?.value)
-    console.log(' --- --- ')
     setTimeout(() => {
       this.isOpen = true;
       document.body.style.overflow = 'hidden';
@@ -162,7 +159,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
 
     // Validate range characteristics coverage
     if (!this.validateRangeCharacteristicsCoverage()) {
-      console.log('Range characteristics validation failed');
       return;
     }
 
@@ -229,8 +225,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
       if (!this.hasCompletePathDFS(data, totalRange.from, totalRange.to)) {
         const charName = rangeCharMap[charId] || charId;
         this.rangeValidationError = `The range characteristic "${charName}" does not have complete coverage from ${totalRange.from} to ${totalRange.to}. Please ensure all ranges are continuous and cover the full specification range.`;
-        console.log(`Range characteristic with ID "${charId}" does not have complete coverage`);
-        console.log('   Range data:', data);
         return false;
       }
     }
@@ -302,7 +296,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
         components.push(updatedComponent);
       }
       this.formGroup.get('priceComponents')?.setValue(components);
-      console.log(this.formGroup.get('priceComponents')?.value)
     }
     this.showPriceComponentDrawer = false;
     this.editingComponent = null;
@@ -508,7 +501,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
       const components: PriceComponent[] = [...(this.formGroup.get('priceComponents')?.value || [])];
       components.push(...priceComponents);
       this.formGroup.get('priceComponents')?.setValue(components);
-      console.log('Tier pricing components added:', priceComponents);
     }
     this.showTierPricingDrawer = false;
   }

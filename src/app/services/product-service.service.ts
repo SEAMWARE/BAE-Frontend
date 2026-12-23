@@ -593,8 +593,6 @@ export class ApiServiceService {
     if (filter != undefined) {
       url = `${ApiServiceService.BASE_URL}${ApiServiceService.API_PRODUCT}/catalog?limit=${limit}&offset=${page}&lifecycleStatus=Launched&body=${filter}`;
     }
-    console.log('getcatalogs')
-    console.log(this)
 
     return lastValueFrom(this.http.get<Catalog[]>(url));
   }

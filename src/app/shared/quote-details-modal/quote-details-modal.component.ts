@@ -142,7 +142,6 @@ export class QuoteDetailsModalComponent implements OnInit, OnChanges {
             next: (coordinatorQuote) => {
               this.cdr.markForCheck();
               this.coordinatorQuote = coordinatorQuote;
-              console.log('Loaded coordinator quote:', coordinatorQuote);
               this.isLoading = false;
               this.enrichQuoteData();
             },
@@ -682,7 +681,6 @@ export class QuoteDetailsModalComponent implements OnInit, OnChanges {
     this.quoteService.getTenderingQuotesByExternalId(this.currentUserId, coordinatorId, API_ROLES.BUYER).subscribe({
       next: (relatedQuotes) => {
         this.cdr.markForCheck();
-        console.log(`Found ${relatedQuotes.length} related tendering quotes to cancel`);
 
         // Step 2: Cancel all related tendering quotes in parallel
         const cancelRelatedObservables = relatedQuotes.map(relatedQuote =>

@@ -54,22 +54,8 @@ export class LoginServiceService {
     return lastValueFrom(this.loginRequest$);
   }
 
-  doLogin() {
-    const url = `${LoginServiceService.BASE_URL}/login`;
-    console.log('-- login --')
-    this.http
-      .get<unknown>(url, { observe: "response" })
-      .subscribe({
-        next: (v) => console.log(v),
-        error: (e) => console.error(e),
-        complete: () => console.info('complete')
-      })
-
-  }
-
   logout() {
     const url = `${LoginServiceService.BASE_URL}/logout`;
-    console.log('-- logout --')
     return lastValueFrom(this.http.get<unknown>(url));
   }
 }

@@ -36,8 +36,6 @@ export class ShoppingCartServiceService {
     return this.pendingCartRequest;
   }
   async addItemShoppingCart(item: object){
-    console.log('adding to cart')
-    console.log(item)
     //POST - El item va en el body de la petición
     const url = `${ShoppingCartServiceService.BASE_URL}${ShoppingCartServiceService.API_CART}/item/`;
 
@@ -56,7 +54,6 @@ export class ShoppingCartServiceService {
   }
 
   async emptyShoppingCart(){
-    console.log('removing cart')
     //POST - El item va en el body de la petición
     const url = `${ShoppingCartServiceService.BASE_URL}${ShoppingCartServiceService.API_CART}/empty/`;
     await lastValueFrom(this.http.post<unknown>(url, {}));

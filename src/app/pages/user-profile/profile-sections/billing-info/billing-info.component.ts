@@ -114,8 +114,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
       if (aux.logged_as !== aux.id) {
         const loggedOrg = aux.organizations.find(element => element.id == aux.logged_as)!
         this.partyId = loggedOrg.partyId;
-        console.log('loggedOrg info')
-        console.log(loggedOrg)
         this.partyInfo = {
           id: this.partyId,
           name: loggedOrg.name,
@@ -131,8 +129,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
         }
       } else {
         this.partyId = aux.partyId;
-        console.log('init party info')
-        console.log(aux)
         this.partyInfo = {
           id: this.partyId,
           name: aux.user,
@@ -181,7 +177,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
             isBillSelected = true;
           }
         }
-        console.log(entry)
         this.billing_accounts.push({
           "id": entry.id,
           "href": entry.href,
@@ -210,7 +205,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
       } else {
         this.preferred = true;
       }
-      console.log(this.billing_accounts)
       this.cdr.detectChanges();
     })
 
@@ -292,7 +286,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
   }
 
   onDeletedBill(_baddr: billingAccountCart) {
-    console.log('--- DELETE BILLING ADDRESS ---')
     //this.accountService.deleteBillingAccount(baddr.id).subscribe(() => this.getBilling());
     this.deleteBill = false;
     this.cdr.detectChanges();

@@ -100,12 +100,10 @@ export class BillingAddressComponent implements OnDestroy {
   }
 
   deleteBAddr(){
-    console.log("deleting " + this.data.id)
     this.deletedEvent.emit(this.data)
   }
 
   onDeletedBill(_baddr: billingAccountCart) {
-    console.log('--- DELETE BILLING ADDRESS ---')
     /*this.accountService.deleteBillingAccount(baddr.id).subscribe(() => {
       this.eventMessage.emitBillAccChange(true);
       this.deleteBill=false;

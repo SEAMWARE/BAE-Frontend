@@ -52,17 +52,12 @@ export class InvoicesService {
   }
 
   updateInvoice(patchData: object, invoiceId: string) {
-    console.log('updatingInvoice...');
-    console.log(invoiceId);
-    console.log(patchData);
     const url = `${InvoicesService.BASE_URL}${InvoicesService.BASE_PATCH}${InvoicesService.API_ORDERING}/${invoiceId}`;
     return this.http.patch(url, patchData)
   }
 
   getAppliedCustomerBillingRates(billId: string) {
-    console.log('Reading applied customer billing rates for bill:', billId);
     const url = `${InvoicesService.BASE_URL}${InvoicesService.BASE_PATCH}/appliedCustomerBillingRate?bill.id=${billId}`;
-    console.log(url);
     return lastValueFrom(this.http.get<AppliedCustomerBillingRate[]>(url));
   }
 }

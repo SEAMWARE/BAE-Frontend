@@ -61,8 +61,6 @@ export class CartCardComponent implements OnInit {
   }
 
   toggleCartSelection(){
-    console.log('Add to cart...')
-    console.log(this.productOff)
     if (this.productOff?.productOfferingPrice != undefined){
       if(this.productOff?.productOfferingPrice.length > 1){
         this.check_prices=true;
@@ -76,8 +74,6 @@ export class CartCardComponent implements OnInit {
     }
 
     if(this.productOff?.productOfferingTerm != undefined){
-      console.log('terms')
-      console.log(this.productOff?.productOfferingTerm)
       this.check_terms=true;
       this.cdr.detectChanges();
       /*if(this.productOff.productOfferingTerm.length == 1 && this.productOff.productOfferingTerm[0].name == undefined){
@@ -105,7 +101,6 @@ export class CartCardComponent implements OnInit {
           }
         }
       }
-      console.log(this.selected_chars)
     }
   }
 
@@ -119,7 +114,6 @@ export class CartCardComponent implements OnInit {
 
       // Añadir el producto al carrito
       await this.cartService.addItemShoppingCart(prodOptions);
-      console.log('Update successful');
 
       // Emitir eventos
       this.eventMessage.emitAddedCartItem(productOff as cartProduct);
@@ -183,8 +177,6 @@ export class CartCardComponent implements OnInit {
 
   onPriceChange(price: ProductOfferingPrice){
     this.selected_price=price;
-    console.log('change price')
-    console.log(this.selected_price)
     this.cdr.detectChanges();
   }
 
@@ -202,8 +194,6 @@ export class CartCardComponent implements OnInit {
       }
     }
 
-    console.log('change char')
-    console.log(this.selected_chars)
     this.cdr.detectChanges();
   }
 
@@ -220,17 +210,13 @@ export class CartCardComponent implements OnInit {
     if(elem != null){
       if(elem.className.match(cls)){
         this.removeClass(elem,cls)
-      } else {
-        console.log('already unselected')
       }
     }
   }
 
   selectTag(elem:HTMLElement| null,cls:string){
     if(elem != null){
-      if(elem.className.match(cls)){
-        console.log('already selected')
-      } else {
+      if(!elem.className.match(cls)){
         this.addClass(elem,cls)
       }
     }

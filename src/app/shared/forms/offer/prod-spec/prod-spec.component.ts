@@ -86,12 +86,10 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
   ];
 
   ngOnInit() {
-    console.log('📝 Initializing form in', this.formType, 'mode');
     this.isEditMode = this.formType === 'update';
   }
 
   ngOnDestroy() {
-    console.log('🗑️ Destroying ProdSpecComponent');
     if (this.formSubscription) {
       this.formSubscription.unsubscribe();
     }
@@ -108,13 +106,8 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
           currentValue: this.selectedProdSpecInternal
         };
 
-        console.log('🚀 Emitting final change state:', changeState);
         this.formChange.emit(changeState);
-      } else {
-        console.log('📝 No real changes detected, skipping emission');
       }
-    } else if (!this.isEditMode) {
-      console.log('📝 Not in edit mode, skipping change detection');
     }
   }
 
@@ -166,7 +159,6 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
   onTouched: () => void = () => { };
 
   writeValue(prodSpec: ProductSpecification): void {
-    console.log('📝 Writing value:', prodSpec);
     this.selectedProdSpecInternal = prodSpec;
     if (this.isEditMode) {
       this.originalValue = prodSpec;

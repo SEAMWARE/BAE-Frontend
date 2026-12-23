@@ -177,8 +177,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     document.addEventListener('keydown', this.boundHandleEscape);
     this.toggleBodyScroll(this.isOpen);
     // Configurar los términos y condiciones
-    console.log('---- producto')
-    console.log(this.productOff)
     this.setTermsAcceptance();
     this.checkBuyerCountry();
 
@@ -190,8 +188,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     this.applyCharacteristicsSource();
 
     const profile = this.productOff?.attachment?.filter(item => item.name === 'Profile Picture') ?? [];
-    console.log('profile...')
-    console.log(profile)
     if(profile.length==0){
       this.images = this.productOff?.attachment?.filter(item => item.attachmentType === 'Picture') ?? [];
     } else {
@@ -213,8 +209,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       this.checkBuyerCountry();
     }
     if (changes['productOff'] && changes['productOff'].currentValue) {
-      console.log('Changes...')
-      console.log(this.productOff)
 
       this.isFree = this.productOff?.productOfferingPrice?.length === 0;
 
@@ -602,8 +596,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       return;
     }
     this.metrics=[];
-    console.log('precio')
-    console.log(pricePlan)
     this.form.get('selectedPricePlan')?.setValue(pricePlan);
 
     // Set chars based on selected price plan
@@ -639,7 +631,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     this.selectedPricePlan = pricePlan;
     this.cdr.markForCheck();
     await this.refreshAppliedMetrics();
-    console.log(this.selectedPricePlan);
     await this.calculatePrice();
   }
 
@@ -680,8 +671,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
   onMetricChange(event: Event, metric: AppliedMetric) {
     const input = event.target as HTMLInputElement;
     metric.value = input.valueAsNumber; // update the metric's value with the new input
-    console.log('Metric changed:', metric.unitOfMeasure, 'Value:', metric.value);
-    console.log(this.metrics)
     this.calculatePrice();
   }
 
@@ -851,17 +840,10 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
   updateOrderChars() {
     const selectedCharacteristics = this.form.get('characteristics')?.value;
 
-    console.log('chars....')
-    console.log(selectedCharacteristics)
-    console.log('general chars...')
-    console.log(this.filteredCharacteristics)
-    console.log('keys of selected chars...')
-    console.log(this.getKeys(selectedCharacteristics))
 
     this.orderChars = [];
     for(let i=0; i<this.getKeys(selectedCharacteristics).length;i++){
       const idx = this.filteredCharacteristics.findIndex(item => item.id === this.getKeys(selectedCharacteristics)[i]);
-      console.log(this.filteredCharacteristics[idx])
       if(!this.disabledCharacteristics.includes(this.filteredCharacteristics[idx].id)){
         let value = this.getValues(selectedCharacteristics)[i]
         const characteristic = this.filteredCharacteristics[idx];
@@ -923,8 +905,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
 
       }
     }
-    console.log('Calculating the price with...')
-    console.log(this.orderChars)
   }
 
   // Método para calcular el precio usando el servicio
@@ -994,17 +974,12 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       usage: usage
     }
 
-    console.log('--- prod ---')
-    console.log(prod)
-    console.log('--- prod ---')
 
     this.isLoading = true;
     this.cdr.markForCheck();
 
     try {
       const response = await lastValueFrom(this.priceService.calculatePrice(previewReq));
-      console.log('calculate price...')
-      console.log(response.orderTotalPrice)
       this.price = response.orderTotalPrice as PriceLine[]; // Updates the price
       this.price = this.price.map((item) => ({
         ...item,
@@ -1087,12 +1062,10 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     try {
       // Añadir producto al carrito
       await this.cartService.addItemShoppingCart(prodOptions);
-      console.log('Update successful');
 
       // Emitir eventos
       this.eventMessage.emitAddedCartItem(prodOptions);
 
-      console.log('Order Payload:', orderPayload);
     } catch (error) {
       console.error('There was an error while updating the cart:', error);
     }

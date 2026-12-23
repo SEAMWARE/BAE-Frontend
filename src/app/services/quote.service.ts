@@ -72,7 +72,6 @@ export class QuoteService {
     
     // URL encode the ID to handle special characters like colons
     const encodedId = encodeURIComponent(id);
-    console.log('Retrieving quote with URL:', `${this.apiUrl}/quoteById/${encodedId}`);
     return this.http.get<Quote>(`${this.apiUrl}/quoteById/${encodedId}`, { params });
   }
 
@@ -82,7 +81,6 @@ export class QuoteService {
    */
   patchQuote(id: string, quote: Quote_Update): Observable<Quote> {
     const encodedId = encodeURIComponent(id);
-    console.log('Updating quote with URL:', `${this.apiUrl}/updateQuoteStatus/${encodedId}`);
     return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteStatus/${encodedId}`, quote);
   }
 
@@ -92,7 +90,6 @@ export class QuoteService {
    */
   deleteQuote(id: string): Observable<void> {
     const encodedId = encodeURIComponent(id);
-    console.log('Deleting quote with URL:', `${this.apiUrl}/quote/${encodedId}`);
     return this.http.delete<void>(`${this.apiUrl}/quote/${encodedId}`);
   }
 
@@ -136,7 +133,6 @@ export class QuoteService {
     params = params.set('messageContent', noteText);
     
     const encodedId = encodeURIComponent(id);
-    console.log('Adding note to quote with URL:', `${this.apiUrl}/addNoteToQuote/${encodedId}`);
     return this.http.patch<Quote>(`${this.apiUrl}/addNoteToQuote/${encodedId}`, null, { params });
   }
 
@@ -166,7 +162,6 @@ export class QuoteService {
     params = params.set('role', apiRole);
     
     const encodedUserId = encodeURIComponent(userId);
-    console.log('Getting quotes by user with URL:', `${this.apiUrl}/quoteByUser/${encodedUserId}`);
     return this.http.get<Quote[]>(`${this.apiUrl}/quoteByUser/${encodedUserId}`, { params });
   }
 
@@ -219,8 +214,6 @@ export class QuoteService {
     params = params.set('statusValue', status);
     
     const encodedId = encodeURIComponent(id);
-    console.log('Updating quote status with URL:', `${this.apiUrl}/updateQuoteStatus/${encodedId}`);
-    console.log('Status value:', status);
     
     return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteStatus/${encodedId}`, null, { params });
   }
@@ -235,8 +228,6 @@ export class QuoteService {
     params = params.set('dateType', dateType);
     
     const encodedId = encodeURIComponent(id);
-    console.log('Updating quote date with URL:', `${this.apiUrl}/updateQuoteDate/${encodedId}`);
-    console.log('Date:', date, 'DateType:', dateType);
     
     return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteDate/${encodedId}`, null, { params });
   }
@@ -259,7 +250,6 @@ export class QuoteService {
     }
     
     const encodedId = encodeURIComponent(id);
-    console.log('Adding attachment to quote with URL:', `${this.apiUrl}/addAttachmentToQuote/${encodedId}`);
     return this.http.patch<Quote>(`${this.apiUrl}/addAttachmentToQuote/${encodedId}`, formData);
   }
 
@@ -277,7 +267,6 @@ export class QuoteService {
     const downloadUrl = this.getAttachmentDownloadUrl(attachment);
     if (downloadUrl) {
       this.startAttachmentDownload(downloadUrl, filename);
-      console.log(`Started attachment download: ${filename}`);
       return of(void 0);
     }
 
@@ -298,7 +287,6 @@ export class QuoteService {
         const documentFilename = documentAttachment.name || documentSpecification.name || filename;
         const mimeType = documentAttachment.mimeType || attachment.mimeType || 'application/octet-stream';
         this.downloadBase64Attachment(documentAttachment.content, mimeType, documentFilename);
-        console.log(`Downloaded document attachment: ${documentFilename}`);
       })
     );
   }

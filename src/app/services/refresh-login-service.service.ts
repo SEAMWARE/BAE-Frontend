@@ -31,13 +31,10 @@ export class RefreshLoginServiceService {
     // non-positive duration; refresh right away instead of scheduling a
     // timer that would fire immediately anyway, just less directly.
     const delay = Math.max(intervalDuration, 0);
-    console.debug(`Refresh token in ${delay}ms`)
 
     this.intervalSubscription = timer(delay).subscribe(() => {
       const aux = this.localStorage.getObject('login_items') as LoginInfo;
       this.api.getLogin(aux['token']).then(refreshed => {
-        console.debug("Token refreshed", refreshed);
-        console.log(`Expire: ${new Date(refreshed.expire * 1000)}`,)
 
         const info = {
           "id": refreshed.id,

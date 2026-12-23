@@ -95,7 +95,6 @@ export class QuoteService {
 
     // URL encode the ID to handle special characters like colons
     const encodedId = encodeURIComponent(id);
-    console.log('Retrieving quote with URL:', `${this.apiUrl}/quoteById/${encodedId}`);
     return this.http.get<Quote>(`${this.apiUrl}/quoteById/${encodedId}`, { params, ...this.httpOptions });
   }
 
@@ -105,7 +104,6 @@ export class QuoteService {
    */
   patchQuote(id: string, quote: Quote_Update): Observable<Quote> {
     const encodedId = encodeURIComponent(id);
-    console.log('Updating quote with URL:', `${this.apiUrl}/updateQuoteStatus/${encodedId}`);
     return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteStatus/${encodedId}`, quote, this.httpOptions);
   }
 
@@ -115,7 +113,6 @@ export class QuoteService {
    */
   deleteQuote(id: string): Observable<void> {
     const encodedId = encodeURIComponent(id);
-    console.log('Deleting quote with URL:', `${this.apiUrl}/quote/${encodedId}`);
     return this.http.delete<void>(`${this.apiUrl}/quote/${encodedId}`, this.httpOptions);
   }
 
@@ -159,7 +156,6 @@ export class QuoteService {
     params = params.set('messageContent', noteText);
 
     const encodedId = encodeURIComponent(id);
-    console.log('Adding note to quote with URL:', `${this.apiUrl}/addNoteToQuote/${encodedId}`);
     return this.http.patch<Quote>(`${this.apiUrl}/addNoteToQuote/${encodedId}`, null, { params, ...this.httpOptions });
   }
 
@@ -188,7 +184,6 @@ export class QuoteService {
     params = params.set('role', apiRole);
 
     const encodedUserId = encodeURIComponent(userId);
-    console.log('Getting quotes by user with URL:', `${this.apiUrl}/quoteByUser/${encodedUserId}`);
     return this.http.get<Quote[]>(`${this.apiUrl}/quoteByUser/${encodedUserId}`, { params, ...this.httpOptions });
   }
 
@@ -241,8 +236,6 @@ export class QuoteService {
     params = params.set('statusValue', status);
 
     const encodedId = encodeURIComponent(id);
-    console.log('Updating quote status with URL:', `${this.apiUrl}/updateQuoteStatus/${encodedId}`);
-    console.log('Status value:', status);
 
     return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteStatus/${encodedId}`, null, { params, ...this.httpOptions });
   }
@@ -263,8 +256,6 @@ export class QuoteService {
     params = params.set('dateType', dateType);
 
     const encodedId = encodeURIComponent(id);
-    console.log('Updating quote date with URL:', `${this.apiUrl}/updateQuoteDate/${encodedId}`);
-    console.log('Date:', date, 'DateType:', dateType);
 
     return this.http.patch<Quote>(`${this.apiUrl}/updateQuoteDate/${encodedId}`, null, { params, ...this.httpOptions });
   }
@@ -310,7 +301,6 @@ export class QuoteService {
     const downloadUrl = this.getAttachmentDownloadUrl(attachment);
     if (downloadUrl) {
       this.startAttachmentDownload(downloadUrl, filename);
-      console.log(`Started attachment download: ${filename}`);
       return of(void 0);
     }
 
@@ -332,7 +322,6 @@ export class QuoteService {
         const documentFilename = documentAttachment.name || documentSpecification.name || filename;
         const mimeType = documentAttachment.mimeType || attachment.mimeType || 'application/octet-stream';
         this.downloadBase64Attachment(documentAttachment.content, mimeType, documentFilename);
-        console.log(`Downloaded document attachment: ${documentFilename}`);
       })
     );
   }
@@ -512,7 +501,6 @@ export class QuoteService {
    */
   getCoordinatorQuotesByUser(userId: string): Observable<Tender[]> {
     const encodedUserId = encodeURIComponent(userId);
-    console.log('Getting coordinator quotes for user:', encodedUserId);
     return this.http.get<Quote[]>(`${this.apiUrl}/tendering/coordinatorQuotes/${encodedUserId}`, this.httpOptions).pipe(
       map(quotes => quotes.map(quote => this.mapQuoteToTender(quote)))
     );
@@ -534,7 +522,6 @@ export class QuoteService {
       params = params.set('externalId', externalId);
     }
 
-    console.log('Getting tendering quotes for user:', encodedUserId, 'role:', role, 'externalId:', externalId);
     return this.http.get<Quote[]>(`${this.apiUrl}/tendering/quotes/${encodedUserId}`, { params, ...this.httpOptions }).pipe(
       map(quotes => quotes.map(quote => this.mapQuoteToTender(quote)))
     );
@@ -550,7 +537,6 @@ export class QuoteService {
       .set('role', role)
       .set('externalId', externalId);
 
-    console.log('Getting tendering quotes by external ID:', externalId);
     return this.http.get<Quote[]>(`${this.apiUrl}/tendering/quotes/${encodedUserId}`, { params, ...this.httpOptions });
   }
 
@@ -565,7 +551,6 @@ export class QuoteService {
       messageContent
     };
 
-    console.log('Broadcasting message to external ID:', externalId);
     return this.http.post<unknown>(`${this.apiUrl}/tendering/broadcastMessage`, payload, this.httpOptions);
   }
 

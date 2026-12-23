@@ -24,7 +24,6 @@ export class ProductOrderService {
   }
 
   getProductOrders(partyId: string, page: number, filters: unknown[], role: string, actionFilters: string[] = []) {
-    console.log('getProductOrders');
     let url = `${ProductOrderService.BASE_URL}${ProductOrderService.API_ORDERING}/productOrder?limit=${ProductOrderService.ORDER_LIMIT}&offset=${page}&relatedParty.id=${partyId}&relatedParty.role=${role}`;
 
     //let url = `${ProductOrderService.BASE_URL}${ProductOrderService.API_ORDERING}/productOrder?limit=${ProductOrderService.ORDER_LIMIT}&offset=${page}&relatedParty.id=${partyId}&relatedParty.role=Seller`;
@@ -75,9 +74,6 @@ export class ProductOrderService {
   }
 
   updateOrder(orderId: string, patchData: object) {
-    console.log('updatingOrder...');
-    console.log(orderId);
-    console.log(patchData);
 
     const url = `${ProductOrderService.BASE_URL}${ProductOrderService.API_ORDERING}/productOrder/${orderId}`;
     return lastValueFrom(this.http.patch(url, patchData))

@@ -116,7 +116,6 @@ export class CreateCategoryComponent implements OnInit, OnDestroy {
   }
 
   async getCategories(){
-    console.log('Getting categories...')
     this.loading = true;
     this.categories = [];
     this.unformattedCategories = [];

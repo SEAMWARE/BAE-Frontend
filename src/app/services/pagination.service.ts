@@ -44,8 +44,6 @@ export class PaginationService {
   async getItemsPaginated<T, P extends unknown[]>(page: number, pageSize: number, next: boolean, items: T[], nextItems: T[], options: object,
     handler: (...params: P) => Promise<T[]>): Promise<{ page: number; items: T[]; nextItems: T[]; page_check: boolean }> {
 
-    console.log('options')
-    console.log(options)
 
     try {
       const params: unknown[] = [page];
@@ -87,8 +85,6 @@ export class PaginationService {
         page = 0;
         params[0] = page;
 
-        console.log('------ Calling handler')
-        console.log(params)
         const data = await handler(...(params as P))
         items = data;
         page = page + pageSize;
@@ -105,7 +101,7 @@ export class PaginationService {
       page = page + pageSize;
 
     } catch (err) {
-      console.log(err)
+      console.error(err)
     }
 
     const page_check = nextItems.some(item => item != null);
@@ -122,7 +118,6 @@ export class PaginationService {
 
   async getProducts(page: number, keywords?: string, filters?: Category[], sort?: string): Promise<ProductOffering[]> {
     try {
-      console.log('-------------------------- getProducts ----------------------------');
       // Get data from API
       const productOfferings: ProductOffering[] = filters && filters.length > 0
         ? await this.api.getProductsByCategory(filters, page, keywords, sort)
@@ -137,8 +132,6 @@ export class PaginationService {
 
   async getProductsByCatalog(page: number, keywords?: string, filters?: Category[], id?: string): Promise<ProductOffering[]> {
     try {
-      console.log('-------------------------- getProductsByCatalog ----------------------------');
-      console.log(page)
       // Get data from API
       const productOfferings: ProductOffering[] = filters && filters.length > 0
         ? await this.api.getProductsByCategoryAndCatalog(filters, id!, page)
@@ -271,11 +264,9 @@ export class PaginationService {
 
   async getInventory(page: number, keywords: string | undefined, filters: Category[], partyId: string): Promise<InventoryItem[]> {
     try {
-      console.log('Fetching inventory...');
 
       // Obtener inventario desde el servicio
       const data = await this.inventoryService.getInventory(page, partyId, filters, keywords);
-      console.log('Inventory received:', data);
 
       // Obtener ofertas del inventario
       return await this.getOffers(data);
