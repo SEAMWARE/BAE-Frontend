@@ -44,3 +44,6 @@ Thumbs.db
 # Per-developer tool configuration, not part of the project
 .claude/
 .impeccable/
+
+# Files Vitest writes while the tests run
+/.vitest/
