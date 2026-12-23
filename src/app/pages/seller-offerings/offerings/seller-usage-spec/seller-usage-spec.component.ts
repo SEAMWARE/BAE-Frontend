@@ -144,10 +144,6 @@ export class SellerUsageSpecComponent implements OnInit, OnDestroy {
     this.router.navigate([SellerOfferingsPaths.usageSpecs.new()])
   }
 
-  goToUpdate(usageSpecId: string) {
-    this.router.navigate([SellerOfferingsPaths.usageSpecs.edit(usageSpecId)])
-  }
-
   hasLongWord(str: string | undefined, threshold = 20) {
     if (str) {
       return str.split(/\s+/).some(word => word.length > threshold);

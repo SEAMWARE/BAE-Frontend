@@ -112,19 +112,15 @@ export class UsageSpecComponent implements OnInit, OnDestroy, LeaveConfirmable {
       .subscribe(message => {
         if (message.type === 'SubformChange') {
           const changeState = message.value as FormChangeState;
-          console.log('Received subform change:', changeState);
           this.handleSubformChange(changeState);
         }
       });
   }
 
   handleSubformChange(change: FormChangeState) {
-    console.log('📝 Subform change received:', change);
     this.formChanges[change.subformType] = change;
     this.hasChanges = Object.keys(this.formChanges).length > 0;
     this.cdr.markForCheck();
-    console.log('📝 Has changes:', this.hasChanges);
-    console.log(this.formChanges[change.subformType])
   }
 
   ngOnDestroy() {
@@ -255,12 +251,9 @@ export class UsageSpecComponent implements OnInit, OnDestroy, LeaveConfirmable {
         }
       ],
     }
-    console.log(usageSpec)
 
     this.usageSpecService.postUsageSpec(usageSpec).subscribe({
-      next: data => {
-        console.log('usageSpec created:')
-        console.log(data)
+      next: () => {
         this.cdr.markForCheck();
         this.notificationService.showSuccess('USAGE_SPECS._create_success');
         this.leaveAllowed = true;
@@ -290,12 +283,10 @@ export class UsageSpecComponent implements OnInit, OnDestroy, LeaveConfirmable {
       specCharacteristic: this.metricsForPayload()
     };
 
-    console.log('📝 Final update payload:', basePayload);
 
     try {
       // Llamar a la API para actualizar la oferta
       await lastValueFrom(this.usageSpecService.updateUsageSpec(basePayload, this.usageSpec.id!));
-      console.log('✅ Usage Spec updated successfully');
       this.notificationService.showSuccess('USAGE_SPECS._update_success');
       this.leaveAllowed = true;
       this.goBack(this.usageSpec?.lifecycleStatus);

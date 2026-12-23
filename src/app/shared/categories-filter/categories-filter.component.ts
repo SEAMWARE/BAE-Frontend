@@ -34,12 +34,9 @@ export class CategoriesFilterComponent implements OnInit, OnDestroy, OnChanges {
   classListLastChecked = 'flex items-center justify-between w-full p-5 font-medium rtl:text-right text-content-muted border border-2 border-primary-50 focus:ring-4 focus:ring-focus dark:border-primary-50 hover:bg-surface-muted gap-3';
   classListChecked = 'flex items-center justify-between w-full p-5 font-medium rtl:text-right text-content-muted border border-2 border-primary-50 focus:ring-4 focus:ring-focus dark:border-primary-50 hover:bg-surface-muted gap-3';
 
-  labelClass = "text-content-muted bg-surface border-2 rounded-lg cursor-pointer border-line peer-checked:border-primary-50 hover:text-content-secondary dark:peer-checked:bg-primary-50 dark:peer-checked:text-secondary-100 peer-checked:text-content-secondary hover:bg-surface-muted dark:bg-tertiary-100 dark:hover:bg-primary-50";
   categories: Category[] = [];
   checkedCategories: (string | undefined)[] = [];
   selected: Category[] = [];
-  dismissSubject = new Subject<Category>();
-  cs: Category[] = [];
   @Output() selectedCategories = new EventEmitter<Category[]>();
   @Input() catalogId: string | null | undefined = undefined;
   @Input() showTitle = true;
@@ -141,50 +138,6 @@ export class CategoriesFilterComponent implements OnInit, OnDestroy, OnChanges {
         this.saveChildren(children, parent)
       }
     }
-  }
-
-  notifyDismiss(cat: Category) {
-    this.dismissSubject.next(cat);
-    this.removeCategory(cat);
-  }
-
-  addCategory(cat: Category) {
-    const index = this.selected.indexOf(cat, 0);
-    if (index == -1) {
-      this.selected.push(cat);
-      this.checkedCategories.push(cat.id);
-      this.selectedCategories.emit(this.selected);
-      this.localStorage.setObject('selected_categories', this.selected);
-      this.eventMessage.emitAddedFilter(cat);
-      this.eventMessage.emitFiltersCommitted();
-    }
-  }
-
-  removeCategory(cat: Category) {
-    const index = this.selected.indexOf(cat, 0);
-    if (index > -1) {
-      this.selected.splice(index, 1);
-      this.selectedCategories.emit(this.selected);
-      this.localStorage.setObject('selected_categories', this.selected);
-      this.eventMessage.emitRemovedFilter(cat);
-      const checkId = this.checkedCategories.findIndex(item => item === cat.id);
-      if (checkId !== -1) {
-        this.checkedCategories.splice(checkId, 1);
-      }
-      this.eventMessage.emitFiltersCommitted();
-    }
-  }
-
-  isRoot(cat: Category, _idx: number) {
-    const index = this.categories.indexOf(cat, 0);
-    const children = this.categories[index].children;
-
-    if (children != undefined && children.length > 0) {
-      return children
-    } else {
-      return []
-    }
-
   }
 
   onClick(cat: Category) {

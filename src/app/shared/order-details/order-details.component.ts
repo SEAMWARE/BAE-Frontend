@@ -262,7 +262,6 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
       return;
     }
 
-    console.log('Transitioning to...', state, item);
     // Kept for anything relying on "the last item touched" (e.g. the confirm
     // modal's copy), but everything below reads/writes `item` directly instead —
     // this method can run concurrently for different items (bulk actions), and
@@ -283,7 +282,6 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
 
       // Llamar al servicio para actualizar solo el estado
       const stateResponse = await this.orderService.updateOrder(this.orderToShow.id!, statePatchData) as ProductOrder;
-      console.log("Order state updated successfully:", stateResponse);
 
       this.orderToShow.state = stateResponse.state;
       // orderToShow is a separate (enriched) object from the row the host keeps, so its state change
@@ -531,7 +529,6 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
       // The server keeps the notes it has and gets the new one appended to them
       await this.appendNote(this.selectedOrder!, newNote);
       this.scrollToBottom();
-      console.log('Order notes updated successfully');
       this.notificationService.showSuccess('PRODUCT_ORDERS._add_note_success');
     } catch (error: unknown) {
       const detail = errorDetail(error);
@@ -612,10 +609,4 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
-  formatDate(dateString: string): string {
-    const date = new Date(dateString);
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
-  }
-
-  protected readonly JSON = JSON;
 }

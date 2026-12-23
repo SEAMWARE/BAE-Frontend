@@ -37,7 +37,6 @@ export class RequestInterceptor implements HttpInterceptor {
 
     public static BASE_URL: string = environment.BASE_URL;
     public static API_ORDERING: string = environment.PRODUCT_ORDER;
-    public static ORDER_LIMIT: number = environment.ORDER_LIMIT;
 
     intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
         const aux = this.localStorage.getValidLoginInfo();
@@ -60,7 +59,6 @@ export class RequestInterceptor implements HttpInterceptor {
                 catchError(error => this.handleAuthError(error))
             );
         } else {
-            console.log('not logged')
             return next.handle(request);
         }
     }

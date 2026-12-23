@@ -136,10 +136,8 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   //PAGE SIZES:
   PROD_SPEC_LIMIT: number = environment.PROD_SPEC_LIMIT;
-  DOME_TRUST_LINK: string = environment.DOME_TRUST_LINK;
   BUNDLE_ENABLED: boolean = environment.BUNDLE_ENABLED;
   DATA_SPACE_ENABLED: boolean = environment.DATA_SPACE_ENABLED;
-  MAX_FILE_SIZE: number = environment.MAX_FILE_SIZE;
 
   currentStepId: ProductSpecFormStep = 'general';
   showDspConfigStep = false;
@@ -258,7 +256,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   private readonly attachmentService = inject(AttachmentServiceService);
   /** The compliance files that were picked and are uploaded when the product is saved. */
   private readonly pendingCompliance = new PendingFiles();
-  verifiedISO: string[] = [];
   complianceLevel = 'NL';
   complianceVC: unknown = null;
   complianceVCId = '';
@@ -274,11 +271,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   private leaveAllowed = false;
   /** Everything editable outside generalForm, as loaded, to tell an edit apart from an untouched spec. */
   private initialEditSignature = '';
-
-  /** The API the product sells, shown and not edited. */
-  apiColumns: TableColumn<{ id?: string; name?: string }>[] = [
-    { header: 'CREATE_PROD_SPEC._name', getValue: item => item.name ?? item.id ?? '-' },
-  ];
 
   //RESOURCE INFO:
   defaultResSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
@@ -906,20 +898,15 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     }
     //BUNDLE
     if (prod.isBundle == true) {
-      //this.bundleChecked=true;
       this.toggleBundleCheck();
       //Ver como añadir los productos al bundle
       this.prodSpecsBundle = prod.bundledProductSpecification ?? [];
       //prod.bundledProductSpecification
 
-      console.log('is bundle')
     }
 
     //COMPLIANCE PROFILE
     if (prod.productSpecCharacteristic) {
-      console.log(certifications)
-      console.log('--')
-      console.log(prod.productSpecCharacteristic)
       for (const entry of prod.productSpecCharacteristic) {
         // Check if this is a VC
         if (entry.name == 'Compliance:VC') {
@@ -929,21 +916,15 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           try {
             this.applyComplianceDataFromVcToken(this.complianceVC);
           } catch (e) {
-            console.log(e)
+            console.error(e)
           }
 
           // Add verified certifcates
 
-          //let cert = certifications.find(item => `${item.name}:VC` === entry.name)
-          //if (cert) {
-          //  const val = entry.productSpecCharacteristicValue[0].value
-          //this.verifiedISO[cert.name] = val
-          //}
           continue
         }
 
 
-        //const index = this.availableISOS.findIndex(item => item.name === entry.name);
         const entryName = entry.name ?? '';
         const cleanedName = entryName
           .replace('Compliance:', '')
@@ -954,7 +935,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         );
 
         if (index !== -1) {
-          console.log('adding sel iso')
           this.selectedISOS.push({
             id: entry.id,
             name: entryName,
@@ -967,8 +947,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           this.selfAtt = JSON.parse(JSON.stringify(entry));
           this.checkExistingSelfAtt = true;
         } else if (entryName.startsWith('Compliance:')) {
-          console.log('--- additional isos')
-          console.log(entry)
           this.additionalISOS.push({
             id: entry.id,
             name: entryName,
@@ -976,12 +954,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           })
         }
       }
-      console.log('selected isos')
-      console.log(this.selectedISOS)
-      console.log('available')
-      console.log(this.availableISOS)
-      console.log('API PROD ISOS')
-      console.log(prod.productSpecCharacteristic)
     }
     // Baseline must reflect the loaded form representation to avoid false positives.
     this.initialComplianceEvidenceSignature = this.getCurrentComplianceEvidenceSignature();
@@ -1026,8 +998,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     }
 
     //RELATIONSHIPS
-    console.log('----- RELACIONES')
-    console.log(prod.productSpecificationRelationship)
     if (prod.productSpecificationRelationship) {
       for (const entry of prod.productSpecificationRelationship) {
         this.prodSpecService.getResSpecById(entry.id!).then(data => {
@@ -1109,16 +1079,11 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       .trim();
     const index = this.selectedISOS.findIndex(item => item.name === iso.name);
     if (index !== -1) {
-      console.log('seleccionar')
       this.selectedISOS = this.selectedISOS.filter((_, i) => i !== index);
       this.availableISOS = [...this.availableISOS, { name: cleanedName, mandatory: iso.mandatory, domesupported: iso.domesupported }];
 
-      //if (iso.name in this.verifiedISO) {
-      //  delete this.verifiedISO[iso.name]
-      //}
     }
     this.cdr.markForCheck();
-    console.log(this.prodSpecsBundle)
   }
 
   checkValidISOS(): boolean {
@@ -1178,10 +1143,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   hasUnsavedComplianceProfileChanges(): boolean {
     return this.getCurrentComplianceEvidenceSignature() !== this.initialComplianceEvidenceSignature;
-  }
-
-  isVerified(sel: ComplianceEvidence) {
-    return this.verifiedISO.indexOf(sel.name) > -1
   }
 
   /** Backing value for the self-attestation app-attachment-upload field. */
@@ -1247,8 +1208,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     const options = {
       "filters": ['Active', 'Launched'],
       "partyId": this.partyId,
-      //"sort": undefined,
-      //"isBundle": false
     }
 
     this.paginationService.getItemsPaginated(this.prodSpecRelPage, this.PROD_SPEC_LIMIT, next, this.prodSpecRels, this.nextProdSpecRels, options,
@@ -1383,18 +1342,12 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     this.characteristicItems = this.buildCharacteristicItems();
   }
 
-  checkInput(value: string): boolean {
-    return value.trim().length === 0;
-  }
-
   showFinish() {
     this.setProductData();
   }
 
   setProductData() {
     this.finishChars = [];
-    console.log('--- set product data')
-    console.log(this.prodChars)
     for (const entry of this.prodChars) {
       const index = this.finishChars.findIndex(item => item.name === entry.name);
       if (index == -1) {
@@ -1407,8 +1360,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         );
         if (checkIso == -1) {
           if (entry.name != 'Compliance:SelfAtt') {
-            console.log('--- check if deleted additional cert')
-            console.log(entry.name)
             const checkAdditional = this.additionalISOS.findIndex(
               item => item.name === cleanedName
             );
@@ -1443,10 +1394,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     }
 
     for (const entry of this.additionalISOS) {
-      console.log('- finish chars antes')
-      console.log(this.finishChars)
-      console.log('añadiendo additional a finish chars')
-      console.log(this.additionalISOS)
       const index = this.finishChars.findIndex(item => item.name === entry.name);
       if (index == -1) {
         this.finishChars.push({
@@ -1458,7 +1405,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           }]
         })
       }
-      console.log(this.finishChars)
     }
 
     // Always merge latest self attestation from compliance step state.
@@ -1594,8 +1540,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         brand: this.generalForm.value.brand,
         productNumber: this.generalForm.value.number != null ? this.generalForm.value.number : '',
         lifecycleStatus: this.generalForm.value.lifecycleStatus ?? 'Active',
-        //isBundle: this.bundleChecked,
-        //bundledProductSpecification: this.prodSpecsBundle,
         productSpecCharacteristic: this.withDatasetPolicyEdited(this.withDatasetCredentials(this.withApiCharacteristics(this.finishChars))),
         productSpecificationRelationship: rels,
         attachment: this.buildAttachments(),
@@ -1752,25 +1696,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   statusLabel(status: string): string {
     return lifecycleStatusLabel(status);
-  }
-
-  getValuePreview(value: unknown, maxLength = 80): string {
-    if (value === null || value === undefined) {
-      return '';
-    }
-
-    let rawValue: string;
-    if (typeof value === 'string') {
-      rawValue = value;
-    } else {
-      try {
-        rawValue = JSON.stringify(value);
-      } catch {
-        rawValue = String(value);
-      }
-    }
-
-    return rawValue.length > maxLength ? `${rawValue.slice(0, maxLength)}...` : rawValue;
   }
 
   normalizeName(name?: string): string {

@@ -69,7 +69,6 @@ export class ChatModalComponent implements OnInit, OnDestroy, OnChanges {
         this.currentUserId = loggedOrg.partyId
       }
 
-      //this.currentUserId = this.loginService.getUserId();
       this.loadMessages();
       this.startPolling();
     } else if (!this.isOpen) {

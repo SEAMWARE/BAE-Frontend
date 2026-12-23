@@ -54,10 +54,6 @@ export class EventMessageService {
     this.eventMessageSubject.next({ type: 'BillAccChanged', value: changed });
   }
 
-  emitSellerProductSpec(show: boolean) {
-    this.eventMessageSubject.next({ type: 'SellerProductSpec', value: show });
-  }
-
   emitCategoryAdded(cat: Category) {
     this.eventMessageSubject.next({ type: 'CategoryAdded', value: cat });
   }
@@ -66,21 +62,8 @@ export class EventMessageService {
     this.eventMessageSubject.next({ type: 'ChangedSession', value: session });
   }
 
-  /** An organization's profile was changed outside the profile page (e.g. by the incomplete-profile notice). */
-  emitOrganizationProfileUpdated(partyId: string): void {
-    this.eventMessageSubject.next({ type: 'OrganizationProfileUpdated', value: { partyId } });
-  }
-
   emitCloseCartCard(val: cartProduct | undefined) {
     this.eventMessageSubject.next({ type: 'CloseCartCard', value: val })
-  }
-
-  emitSavePricePlan(pricePlan: object) {
-    this.eventMessageSubject.next({ type: 'SavePricePlan', value: pricePlan })
-  }
-
-  emitUpdatePricePlan(pricePlan: object) {
-    this.eventMessageSubject.next({ type: 'UpdatePricePlan', value: pricePlan })
   }
 
   emitSubformChange(changeState: FormChangeState | PricePlanChangeState) {

@@ -230,7 +230,6 @@ export const local_items = {
 export const checkHeaderPreLogin = () => {
     // Mocks
     cy.intercept( {method:'GET', url: '**/stats*'}, init_stat).as('stats')
-    //cy.intercept( {method: 'GET', url: 'http://proxy.docker:8004/catalog/productOffering?*'}, product_offering).as('productOffering')
     cy.intercept( {method: 'GET', url: '**/config*'}, init_config).as('config')
     cy.intercept({method: 'GET', pathname: '/catalog/productOffering'}, {
       statusCode: 200,
@@ -240,7 +239,6 @@ export const checkHeaderPreLogin = () => {
       statusCode: 200,
       body: [],
     })
-    //cy.intercept('GET', '**/catalog/category/urn:ngsi-ld:category:*', category_dft).as('category');
     cy.intercept({method: 'GET', url: '**/catalog/catalog*'}, default_catalog).as('catalog')
     // The default catalog is read by its id (/catalog/catalog/<id>): a `*` does not cross a slash, so it needs its own pattern
     cy.intercept({method: 'GET', url: '**/catalog/catalog/**'}, default_catalog).as('catalogById')
@@ -255,8 +253,6 @@ export const checkHeaderPreLogin = () => {
     cy.get('@stats.all').its('length').should('be.gte', 1)
     cy.wait('@config')
     cy.get('@config.all').its('length').should('be.gte', 1)
-    //cy.wait('@productOffering')
-    //cy.get('@productOffering.all').should('have.length', 1)
     // Catalog/category calls are theme/flow dependent in the new landing page.
     // Keep intercepts for specs that need them, but do not block shared login on them.
     // Verify header interactive elemements are displayed and work as expected
@@ -330,8 +326,6 @@ export const loginAcc = () => {
 
     cy.get('@stats.all').its('length').should('be.gte', 1)
     cy.get('@config.all').its('length').should('be.gte', 1)
-    //cy.wait('@productOffering')
-    //cy.get('@productOffering.all').should('have.length', 2)
     // Do not require catalog/category calls here; they are not guaranteed in every flow.
     cy.wait('@login_token', { timeout: 20000 }).then((interception) => {
       expect(interception.response?.statusCode).to.eq(200)

@@ -135,7 +135,6 @@ export class OrderInfoComponent implements OnInit, OnDestroy {
           this.isSeller = true;
         }
       }
-      //this.partyId = aux.partyId;
       const requestedRole = this.route.snapshot.queryParamMap.get('role');
       this.role = (requestedRole === this.sellerRole && this.isSeller) ? this.sellerRole : this.buyerRole;
       this.paginatedTable?.refresh(true);

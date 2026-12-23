@@ -1,18 +1,13 @@
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { BillingAccountFormComponent } from 'src/app/shared/billing-account-form/billing-account-form.component';
-import { FormControl } from '@angular/forms';
-import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { countries } from 'src/app/models/country.const';
 import { billingAccountCart } from 'src/app/models/interfaces';
 import { TableColumn } from 'src/app/models/table-column.model';
 import { AccountServiceService } from 'src/app/services/account-service.service';
 import { EventMessageService } from "src/app/services/event-message.service";
 import { LocalStorageService } from "src/app/services/local-storage.service";
 import { NotificationService } from 'src/app/services/notification.service';
-import { ProductOrderService } from 'src/app/services/product-order-service.service';
-import { ApiServiceService } from 'src/app/services/product-service.service';
 import { environment } from 'src/environments/environment';
 import { LoadingSpinnerComponent } from '../../../../shared/loading-spinner/loading-spinner.component';
 import { ContentCardComponent } from '../../../../shared/content-card/content-card.component';
@@ -32,18 +27,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class BillingInfoComponent implements OnInit, OnDestroy {
   private localStorage = inject(LocalStorageService);
-  private api = inject(ApiServiceService);
   private cdr = inject(ChangeDetectorRef);
-  private router = inject(Router);
   private accountService = inject(AccountServiceService);
-  private orderService = inject(ProductOrderService);
   private eventMessage = inject(EventMessageService);
   private notificationService = inject(NotificationService);
 
 
   loading = false;
-  orders: unknown[] = [];
-  profile: unknown;
   partyId = '';
   partyInfo: { id: string; name?: string; href: string; role?: string } = {
     id: '',
@@ -52,17 +42,12 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
   }
   billing_accounts: billingAccountCart[] = [];
   selectedBilling: Partial<billingAccountCart> | undefined;
-  billToDelete: billingAccountCart | undefined;
   billToUpdate: billingAccountCart | undefined;
   showBillingModal = false;
   showDiscardConfirm = false;
   @ViewChild('billingAccountForm') billingAccountFormRef?: BillingAccountFormComponent;
-  deleteBill = false;
   showOrderDetails = false;
-  orderToShow: unknown;
-  dateRange = new FormControl();
   selectedDate: string | undefined;
-  countries = countries;
   preferred = false;
   isReadOnly = false;
   billingColumns: TableColumn<billingAccountCart>[] = this.buildBillingColumns();
@@ -85,10 +70,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
 
   @HostListener('document:click')
   onClick() {
-    if (this.deleteBill == true) {
-      this.deleteBill = false;
-      this.cdr.detectChanges();
-    }
     if (this.showOrderDetails == true) {
       this.showOrderDetails = false;
       this.cdr.detectChanges();
@@ -114,8 +95,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
       if (aux.logged_as !== aux.id) {
         const loggedOrg = aux.organizations.find(element => element.id == aux.logged_as)!
         this.partyId = loggedOrg.partyId;
-        console.log('loggedOrg info')
-        console.log(loggedOrg)
         this.partyInfo = {
           id: this.partyId,
           name: loggedOrg.name,
@@ -131,8 +110,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
         }
       } else {
         this.partyId = aux.partyId;
-        console.log('init party info')
-        console.log(aux)
         this.partyInfo = {
           id: this.partyId,
           name: aux.user,
@@ -181,7 +158,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
             isBillSelected = true;
           }
         }
-        console.log(entry)
         this.billing_accounts.push({
           "id": entry.id,
           "href": entry.href,
@@ -210,7 +186,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
       } else {
         this.preferred = true;
       }
-      console.log(this.billing_accounts)
       this.cdr.detectChanges();
     })
 
@@ -290,14 +265,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
       }
     });
   }
-
-  onDeletedBill(_baddr: billingAccountCart) {
-    console.log('--- DELETE BILLING ADDRESS ---')
-    //this.accountService.deleteBillingAccount(baddr.id).subscribe(() => this.getBilling());
-    this.deleteBill = false;
-    this.cdr.detectChanges();
-  }
-
   toggleEditBill(bill: billingAccountCart) {
     this.billToUpdate = bill;
     this.showBillingModal = true;
@@ -331,12 +298,6 @@ export class BillingInfoComponent implements OnInit, OnDestroy {
   cancelDiscardBillingModal(): void {
     this.showDiscardConfirm = false;
   }
-
-  toggleDeleteBill(bill: billingAccountCart) {
-    this.deleteBill = true;
-    this.billToDelete = bill;
-  }
-
   hasLongWord(str: string | undefined, threshold = 20) {
     if (str) {
       return str.split(/\s+/).some(word => word.length > threshold);

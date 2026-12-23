@@ -113,14 +113,8 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
   isCustom = false;
   isFree = false;
   images: AttachmentRefOrValue[]  = [];
-  toastVisibility = false;
   orderChars: OrderCharacteristic[]=[];
-  selectedPriceComponents: unknown[]=[];
-  selectedMetric: unknown;
-  selectedUsageSpecId: string | null = null;
-  selectedUnitOfMeasure: string | null = null;
   metrics: AppliedMetric[]=[];
-  groupedMetrics: Record<string, { usageSpecId: string; name: string; unitOfMeasure: string }[]> = {};
 
   characteristics: ProductSpecificationCharacteristic[] = []; // Características dinámicas
   /** A "flexible" price plan can be a bundle wrapper (isBundle: true) whose
@@ -177,8 +171,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     document.addEventListener('keydown', this.boundHandleEscape);
     this.toggleBodyScroll(this.isOpen);
     // Configurar los términos y condiciones
-    console.log('---- producto')
-    console.log(this.productOff)
     this.setTermsAcceptance();
     this.checkBuyerCountry();
 
@@ -190,8 +182,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     this.applyCharacteristicsSource();
 
     const profile = this.productOff?.attachment?.filter(item => item.name === 'Profile Picture') ?? [];
-    console.log('profile...')
-    console.log(profile)
     if(profile.length==0){
       this.images = this.productOff?.attachment?.filter(item => item.attachmentType === 'Picture') ?? [];
     } else {
@@ -213,8 +203,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       this.checkBuyerCountry();
     }
     if (changes['productOff'] && changes['productOff'].currentValue) {
-      console.log('Changes...')
-      console.log(this.productOff)
 
       this.isFree = this.productOff?.productOfferingPrice?.length === 0;
 
@@ -345,11 +333,7 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       const isCertification = certifications.some(cert => cert.name === char.name);
       const iscredentialConfig = char.valueType === 'credentialsConfiguration';
       const isAuthPolicy = char.valueType === 'authorizationPolicy';
-      //const isSelfAtt = char.name === 'Compliance:SelfAtt';
       const isCompliance = char?.name?.startsWith('Compliance:')
-      /*const isDisabledByPrefix = disabledPrefixes.some(prefix =>
-        char.name === prefix || char.name === `${prefix} - enabled`
-      );*/
 
       return !isCertification && !isCompliance && !iscredentialConfig && !isAuthPolicy;
     });
@@ -508,7 +492,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     const disabledChar = this.filteredCharacteristics.find(
       item => item.name === cleanName
     );
-    //const isSelected = event.selectedValue === true || event.selectedValue === 'true';
     if (disabledChar) {
       if (!isChecked) {
         // Add it if it's not already in the array
@@ -602,8 +585,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       return;
     }
     this.metrics=[];
-    console.log('precio')
-    console.log(pricePlan)
     this.form.get('selectedPricePlan')?.setValue(pricePlan);
 
     // Set chars based on selected price plan
@@ -639,7 +620,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     this.selectedPricePlan = pricePlan;
     this.cdr.markForCheck();
     await this.refreshAppliedMetrics();
-    console.log(this.selectedPricePlan);
     await this.calculatePrice();
   }
 
@@ -671,22 +651,10 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     return [];
   }
 
-  onUsageSpecChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.selectedUsageSpecId = target.value;
-    this.selectedUnitOfMeasure = null;
-  }
-
   onMetricChange(event: Event, metric: AppliedMetric) {
     const input = event.target as HTMLInputElement;
     metric.value = input.valueAsNumber; // update the metric's value with the new input
-    console.log('Metric changed:', metric.unitOfMeasure, 'Value:', metric.value);
-    console.log(this.metrics)
     this.calculatePrice();
-  }
-
-  get usageSpecIds(): string[] {
-    return Object.keys(this.groupedMetrics);
   }
 
 
@@ -723,29 +691,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       }
     }
 
-    /*let char = this.filteredCharacteristics.find(item => item.id === event.characteristicId);
-    if (char?.name?.endsWith('- enabled')) {
-      const cleanName = char.name.replace(/- enabled$/, '').trim();
-      const disabledChar = this.filteredCharacteristics.find(
-        item => item.name === cleanName
-      );
-      const isSelected = event.selectedValue === true || event.selectedValue === 'true';
-      if (disabledChar) {
-        if (!isSelected) {
-          // Add it if it's not already in the array
-          if (!this.disabledCharacteristics.includes(disabledChar.id)) {
-            this.disabledCharacteristics.push(disabledChar.id);
-          }
-        } else {
-          // Remove it if it exists
-          this.disabledCharacteristics = this.disabledCharacteristics.filter(
-            id => id !== disabledChar.id
-          );
-          console.log(this.disabledCharacteristics)
-        }
-      }
-    }
-    console.log(char)*/
     this.cdr.markForCheck();
     await this.refreshAppliedMetrics();
     await this.calculatePrice();
@@ -825,9 +770,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     return this.form.valid;
   }
 
-  get objectKeys() {
-    return Object.keys;
-  }
   hasKey(obj: object, key: string): boolean {
     return key in obj;
   }
@@ -851,17 +793,10 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
   updateOrderChars() {
     const selectedCharacteristics = this.form.get('characteristics')?.value;
 
-    console.log('chars....')
-    console.log(selectedCharacteristics)
-    console.log('general chars...')
-    console.log(this.filteredCharacteristics)
-    console.log('keys of selected chars...')
-    console.log(this.getKeys(selectedCharacteristics))
 
     this.orderChars = [];
     for(let i=0; i<this.getKeys(selectedCharacteristics).length;i++){
       const idx = this.filteredCharacteristics.findIndex(item => item.id === this.getKeys(selectedCharacteristics)[i]);
-      console.log(this.filteredCharacteristics[idx])
       if(!this.disabledCharacteristics.includes(this.filteredCharacteristics[idx].id)){
         let value = this.getValues(selectedCharacteristics)[i]
         const characteristic = this.filteredCharacteristics[idx];
@@ -923,8 +858,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
 
       }
     }
-    console.log('Calculating the price with...')
-    console.log(this.orderChars)
   }
 
   // Método para calcular el precio usando el servicio
@@ -994,17 +927,12 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       usage: usage
     }
 
-    console.log('--- prod ---')
-    console.log(prod)
-    console.log('--- prod ---')
 
     this.isLoading = true;
     this.cdr.markForCheck();
 
     try {
       const response = await lastValueFrom(this.priceService.calculatePrice(previewReq));
-      console.log('calculate price...')
-      console.log(response.orderTotalPrice)
       this.price = response.orderTotalPrice as PriceLine[]; // Updates the price
       this.price = this.price.map((item) => ({
         ...item,
@@ -1087,12 +1015,10 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     try {
       // Añadir producto al carrito
       await this.cartService.addItemShoppingCart(prodOptions);
-      console.log('Update successful');
 
       // Emitir eventos
       this.eventMessage.emitAddedCartItem(prodOptions);
 
-      console.log('Order Payload:', orderPayload);
     } catch (error) {
       console.error('There was an error while updating the cart:', error);
     }

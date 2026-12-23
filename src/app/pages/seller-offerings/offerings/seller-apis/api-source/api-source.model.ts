@@ -31,10 +31,6 @@ export class ApiSourceModel {
     return this.sourceForm.value.source === 'existing';
   }
 
-  get credentialsForm(): FormGroup {
-    return this.credentials.form;
-  }
-
   get credentialsText(): string {
     return this.credentials.text;
   }

@@ -41,30 +41,6 @@ describe('SellerProductSpecComponent', () => {
         expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.productSpecs.new()]);
     });
 
-    it('goToUpdate should emit seller update product spec event', () => {
-        const prod = { id: 'prod-1' };
-        vi.spyOn(router, 'navigate').mockReturnValue(undefined as never);
-
-        component.goToUpdate(prod.id);
-
-        expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.productSpecs.edit(prod.id)]);
-    });
-
-    it('onTypeChange should map bundle filters and reload product specs', () => {
-        const refreshSpy = vi.fn().mockName('refresh');
-        component.paginatedTable = { refresh: refreshSpy } as any;
-
-        component.onTypeChange({ target: { value: 'simple' } } as unknown as Event);
-        expect(component.isBundle).toBe(false);
-        expect(refreshSpy).toHaveBeenCalledWith(true);
-
-        component.onTypeChange({ target: { value: 'bundle' } } as unknown as Event);
-        expect(component.isBundle).toBe(true);
-
-        component.onTypeChange({ target: { value: 'all' } } as unknown as Event);
-        expect(component.isBundle).toBeUndefined();
-    });
-
     it('lists the items of the active tab only, Deleted including the legacy Obsolete', async () => {
         const service = TestBed.inject(ProductSpecServiceService);
         const spy = vi.spyOn(service, 'getProdSpecByUserPaged' as any).mockResolvedValue({ items: [], total: 0 });
@@ -95,18 +71,6 @@ describe('SellerProductSpecComponent', () => {
             });
             router = TestBed.inject(Router);
             kinded = TestBed.createComponent(SellerProductSpecComponent).componentInstance;
-        });
-
-        it('creates and opens the specs inside its own section, with no Type column', () => {
-            vi.spyOn(router, 'navigate').mockReturnValue(undefined as never);
-
-            kinded.goToCreate();
-            kinded.goToUpdate('prod-1');
-
-            expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.apiSpecs.new()]);
-            expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.apiSpecs.edit('prod-1')]);
-            expect(kinded.prodSpecColumns.map(c => c.header)).not.toContain('OFFERINGS._type');
-            expect(kinded.hasCreateActions).toBe(false);
         });
 
         it('is told to the server as the filter of the kind', () => {

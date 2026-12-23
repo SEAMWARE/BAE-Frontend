@@ -3,7 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { lastValueFrom, map, Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { applySort, fetchAllPages, nameEqualsPattern, PageRequest, PageResult } from '../models/pagination.model';
-import { LocalStorageService } from "./local-storage.service";
 
 /** A usage specification: the TMForum fields the portal reads, and whatever else the API sends. */
 export interface UsageSpecification {
@@ -20,11 +19,9 @@ export interface UsageSpecification {
 })
 export class UsageServiceService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
 
   public static BASE_URL: string = environment.BASE_URL;
-  public static USAGE_SPEC_LIMIT: number = environment.USAGE_SPEC_LIMIT;
 
   getUsageSpec(id: string, partyId?: string) {
 

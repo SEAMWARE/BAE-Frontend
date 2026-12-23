@@ -177,7 +177,6 @@ export class DatasetFilePanelComponent {
   get external(): boolean { return !!this.dataset && isExternalDataset(this.dataset); }
 
   get visibility(): DatasetVisibility { return this.dataset ? datasetVisibility(this.dataset) : 'private'; }
-  get fileName(): string { return datasetFileName(this.dataset); }
   get format(): string { return this.dataset ? datasetFormat(this.dataset) : '-'; }
   /** The media type the stored file has, for the format shown next to the file. */
   get storedFormat(): string { return this.dataset ? datasetMediaType(this.dataset.format ?? this.dataset.mimeType ?? '') : ''; }

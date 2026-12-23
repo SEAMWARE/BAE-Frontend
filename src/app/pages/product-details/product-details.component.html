@@ -934,7 +934,7 @@
       <app-carousel [items]="moreOfferings" [visible]="moreVisibleItems">
         @for (off of moreOfferings; track off.id) {
         <div class="shrink-0 px-3" [style.width.%]="100 / moreVisibleItems">
-          <bae-off-card [productOff]="off" [cardId]="$index" [viewMode]="'grid'" class="size-full"></bae-off-card>
+          <bae-off-card [productOff]="off" [viewMode]="'grid'" class="size-full"></bae-off-card>
         </div>
         }
       </app-carousel>

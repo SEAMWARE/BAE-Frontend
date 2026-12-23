@@ -23,7 +23,7 @@ import { NotificationService } from 'src/app/services/notification.service';
 import { PaginationService } from 'src/app/services/pagination.service';
 import { ProductSpecServiceService } from 'src/app/services/product-spec-service.service';
 import { ResourceSpecServiceService } from 'src/app/services/resource-spec-service.service';
-import { BadgeStatus, lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
+import { lifecycleStatusBadgeVariant, lifecycleStatusLabel } from 'src/app/shared/badge/badge.component';
 import { ButtonComponent } from 'src/app/shared/button/button.component';
 import { ConfirmModalComponent } from 'src/app/shared/confirm-modal/confirm-modal.component';
 import { UnsavedChangesModalComponent } from 'src/app/shared/unsaved-changes-modal/unsaved-changes-modal.component';
@@ -156,7 +156,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
   PROD_SPEC_LIMIT: number = environment.PROD_SPEC_LIMIT;
   BUNDLE_ENABLED: boolean = environment.BUNDLE_ENABLED;
   DATA_SPACE_ENABLED: boolean = environment.DATA_SPACE_ENABLED;
-  MAX_FILE_SIZE: number = environment.MAX_FILE_SIZE;
 
   currentStepId: ProductSpecFormStep = 'general';
   showDspConfigStep = false;
@@ -899,8 +898,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     const options = {
       "filters": ['Active', 'Launched'],
       "partyId": this.partyId,
-      //"sort": undefined,
-      //"isBundle": false
     }
 
     this.paginationService.getItemsPaginated(this.prodSpecRelPage, this.PROD_SPEC_LIMIT, next, this.prodSpecRels, this.nextProdSpecRels, options,
@@ -930,7 +927,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       productSpec: prodSpec
     }];
     this.relForm.reset({ relType: 'migration', prodSpec: null });
-    console.log(this.prodRelationships)
   }
 
   deleteRel(rel: ProdRelationship) {
@@ -1066,8 +1062,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
   showFinish() {
     this.finishChars = [];
-    console.log('--- set product data')
-    console.log(this.prodChars)
     // A dataset or API product's mark and policy are added below, next to the characteristics the seller edited.
     const editedChars = this.prodChars;
     for (const entry of editedChars) {
@@ -1078,10 +1072,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     }
 
     for (const entry of this.additionalISOS) {
-      console.log('- finish chars antes')
-      console.log(this.finishChars)
-      console.log('añadiendo additional a finish chars')
-      console.log(this.additionalISOS)
       const index = this.finishChars.findIndex(item => item.name === entry.name);
       if (index == -1) {
         this.finishChars.push({
@@ -1093,7 +1083,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
           }]
         })
       }
-      console.log(this.finishChars)
     }
 
     // Keep self attestation from compliance step in final payload.
@@ -1132,8 +1121,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         relationshipType: entry.relationshipType
       })
     }
-    console.log('rels')
-    console.log(rels)
     if (this.generalForm.value.name != null && this.generalForm.value.version != null && this.generalForm.value.brand != null) {
       this.productSpecToCreate = {
         name: this.generalForm.value.name,
@@ -1151,7 +1138,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         relatedParty: [
           {
             id: this.partyId,
-            //href: "http://proxy.docker:8004/party/individual/urn:ngsi-ld:individual:803ee97b-1671-4526-ba3f-74681b22ccf3",
             role: environment.SELLER_ROLE,
             "@referredType": ''
           }
@@ -1253,8 +1239,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         })
       }
     }
-    console.log('PRODUCTO A CREAR:')
-    console.log(this.productSpecToCreate)
   }
 
   /** The product sells the dataset and carries the policy that grants it: the portal's for a private dataset, the seller's, restricted
@@ -1398,33 +1382,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     } else {
       return false
     }
-  }
-
-  statusBadgeVariant(status: string): BadgeStatus {
-    return lifecycleStatusBadgeVariant(status);
-  }
-
-  statusLabel(status: string): string {
-    return lifecycleStatusLabel(status);
-  }
-
-  getValuePreview(value: unknown, maxLength = 80): string {
-    if (value === null || value === undefined) {
-      return '';
-    }
-
-    let rawValue: string;
-    if (typeof value === 'string') {
-      rawValue = value;
-    } else {
-      try {
-        rawValue = JSON.stringify(value);
-      } catch {
-        rawValue = String(value);
-      }
-    }
-
-    return rawValue.length > maxLength ? `${rawValue.slice(0, maxLength)}...` : rawValue;
   }
 
   normalizeName(name?: string): string {

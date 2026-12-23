@@ -3,11 +3,9 @@ import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } 
 import { ActivatedRoute, Router } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { lastValueFrom } from 'rxjs';
-import { QuoteService } from 'src/app/features/quotes/services/quote.service';
 import type { ProductOffering, ProductOfferingPrice, ProductOffering_Create, StoredProductOfferingPrice } from 'src/app/models/tmf/product-catalog';
 import { errorDetail } from 'src/app/pages/seller-offerings/offerings/seller-product-spec/spec-error';
 import { SellerOfferingsPaths } from 'src/app/pages/seller-offerings/seller-offerings.paths';
-import { EventMessageService } from "src/app/services/event-message.service";
 import { NotificationService } from "src/app/services/notification.service";
 import { LoadingSpinnerComponent } from 'src/app/shared/loading-spinner/loading-spinner.component';
 import { UnsavedChangesModalComponent } from 'src/app/shared/unsaved-changes-modal/unsaved-changes-modal.component';
@@ -25,7 +23,7 @@ import { RelatedPartyIdComponent } from "../related-party-id/related-party-id.co
 import type { RelatedParty } from 'src/app/models/product.model';
 import type { ComponentInput, OfferPayload, PlanInput, PreviewProductOffering, PriceRelationship } from '../offer.model';
 import { previewPricesFromPlans } from '../offer-preview.util';
-import type { PriceComponent, PricePlan } from '../price-plans/price-plan.model';
+import type { PriceComponent } from '../price-plans/price-plan.model';
 import { addDuration, DurationUnit } from 'src/app/shared/date-utils';
 @Component({
     selector: 'app-custom-offer',
@@ -46,9 +44,7 @@ import { addDuration, DurationUnit } from 'src/app/shared/date-utils';
 })
 export class CustomOfferComponent implements OnInit, LeaveConfirmable {
   private api = inject(ApiServiceService);
-  private eventMessage = inject(EventMessageService);
   private fb = inject(FormBuilder);
-  private quoteService = inject(QuoteService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private notificationService = inject(NotificationService);
@@ -68,8 +64,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
 
   productOfferForm: FormGroup;
   currentStep = 0;
-  isFormValid = false;
-  pricePlans: PricePlan[] = [];
   loading = false;
   loadingData = false;
   bundleChecked = false;
@@ -109,10 +103,8 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
 
   async loadOfferData() {
     const offer = this.offer!;
-    console.log('Loading offer into form...', offer);
 
     if (offer.productOfferingTerm) {
-      console.log('Found productOfferingTerm:', offer.productOfferingTerm);
 
       //PROCUREMENT
       const procurementTerm = offer.productOfferingTerm.find(
@@ -123,7 +115,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
           id: procurementTerm.description,
           name: procurementTerm.description
         };
-        console.log('Setting procurement value:', procurementValue);
         this.productOfferForm.patchValue({
           procurementMode: procurementValue
         });
@@ -322,8 +313,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
   }
 
   private async createPriceComponent(component: ComponentInput, currency: string): Promise<PriceRelationship> {
-    console.log('component format')
-    console.log(component)
     const priceComp: StoredProductOfferingPrice = {
       name: component.name,
       isBundle: false,
@@ -345,7 +334,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
     }
 
     if (priceType === 'usage') {
-      console.log(component.newValue)
       priceComp.unitOfMeasure = {
         amount: 1,
         units: component.usageUnit ?? component.newValue?.usageUnit
@@ -355,8 +343,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
       priceComp.usageSpecId = component.usageSpecId ?? component?.newValue?.usageSpecId;
 
 
-      console.log('-- here')
-      console.log(priceComp)
     }
 
     if (component?.selectedCharacteristic || component?.newValue?.selectedCharacteristic) {
@@ -367,8 +353,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
       const discount = await this.createPriceAlteration(component, currency);
       priceComp.popRelationship = [{ id: discount.id, href: discount.id, name: discount.name }];
     }
-    console.log('create price comp')
-    console.log(priceComp)
     const created = await lastValueFrom(this.api.postOfferingPrice(priceComp));
     return { id: created.id, href: created.id, name: created.name };
   }
@@ -430,7 +414,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
       }));
     }
 
-    console.log(price.prodSpecCharValueUse)
 
     return price;
   }
@@ -462,8 +445,6 @@ export class CustomOfferComponent implements OnInit, LeaveConfirmable {
   }
 
   validateCurrentStep(): boolean {
-    console.log('--- party')
-    console.log(this.productOfferForm.get('partyInfo')?.value)
     switch (this.currentStep) {
       case 0: { // Party Info
         const value = this.productOfferForm.get('partyInfo')?.value;

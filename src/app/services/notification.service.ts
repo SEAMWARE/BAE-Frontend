@@ -116,8 +116,4 @@ export class NotificationService {
     }, NOTIFICATION_EXIT_MS);
   }
 
-  /** Clears every currently stacked notification (each still plays its exit animation). */
-  clear() {
-    this.notificationsSubject.value.forEach(n => this.dismiss(n.id));
-  }
 }

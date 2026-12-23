@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output, OnInit, HostListener, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {MarkdownTextareaComponent} from "../../../markdown-textarea/markdown-textarea.component";
 import {TranslatePipe} from "@ngx-translate/core";
 import { NgClass } from "@angular/common";
@@ -60,7 +60,6 @@ interface RangeCoverage {
     styleUrl: './price-plan-drawer.component.css'
 })
 export class PricePlanDrawerComponent implements OnInit, OnDestroy {
-  private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
 
 
@@ -77,7 +76,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
   showTierPricingDrawer = false;
   showPricePlanCharacteristicsDrawer = false;
   editingComponent: PriceComponent | null = null;
-  protected readonly currencies = currencies;
   protected readonly currencyOptions: SelectOption[] = currencies.map(curr => ({
     value: curr.code,
     label: `(${curr.code}) ${curr.name}`
@@ -92,9 +90,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    console.log('--- PROD PROF ----')
-    console.log(this.formGroup?.get('productProfile')?.value)
-    console.log(' --- --- ')
     setTimeout(() => {
       this.isOpen = true;
       document.body.style.overflow = 'hidden';
@@ -162,7 +157,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
 
     // Validate range characteristics coverage
     if (!this.validateRangeCharacteristicsCoverage()) {
-      console.log('Range characteristics validation failed');
       return;
     }
 
@@ -229,8 +223,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
       if (!this.hasCompletePathDFS(data, totalRange.from, totalRange.to)) {
         const charName = rangeCharMap[charId] || charId;
         this.rangeValidationError = `The range characteristic "${charName}" does not have complete coverage from ${totalRange.from} to ${totalRange.to}. Please ensure all ranges are continuous and cover the full specification range.`;
-        console.log(`Range characteristic with ID "${charId}" does not have complete coverage`);
-        console.log('   Range data:', data);
         return false;
       }
     }
@@ -302,7 +294,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
         components.push(updatedComponent);
       }
       this.formGroup.get('priceComponents')?.setValue(components);
-      console.log(this.formGroup.get('priceComponents')?.value)
     }
     this.showPriceComponentDrawer = false;
     this.editingComponent = null;
@@ -317,15 +308,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
     this.formGroup.get('priceComponents')?.setValue(
       components.filter(c => c.id !== componentId)
     );
-  }
-
-  checkPriceCompChars(): boolean {
-    const priceComponents = this.formGroup.get('priceComponents')?.value ?? [];
-
-    const hasSelectedCharacteristic = priceComponents.some(
-      (item: PriceComponent) => item.selectedCharacteristic != null
-    );
-    return hasSelectedCharacteristic;
   }
 
   get pricePlanTranslationKey(): string {
@@ -508,7 +490,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy {
       const components: PriceComponent[] = [...(this.formGroup.get('priceComponents')?.value || [])];
       components.push(...priceComponents);
       this.formGroup.get('priceComponents')?.setValue(components);
-      console.log('Tier pricing components added:', priceComponents);
     }
     this.showTierPricingDrawer = false;
   }

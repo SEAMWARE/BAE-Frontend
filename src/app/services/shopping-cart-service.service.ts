@@ -36,14 +36,11 @@ export class ShoppingCartServiceService {
     return this.pendingCartRequest;
   }
   async addItemShoppingCart(item: object){
-    console.log('adding to cart')
-    console.log(item)
     //POST - El item va en el body de la petición
     const url = `${ShoppingCartServiceService.BASE_URL}${ShoppingCartServiceService.API_CART}/item/`;
 
     await lastValueFrom(this.http.post<unknown>(url, item));
     await this.refreshCart(); // Updates cart after operation
-    // return this.http.post<any>(url, item);
   }
 
   async removeItemShoppingCart(id: string | undefined){
@@ -52,16 +49,13 @@ export class ShoppingCartServiceService {
     await lastValueFrom(this.http.delete<unknown>(url));
     await this.refreshCart(); // Actualiza el carrito tras la operación
 
-    //return this.http.delete<any>(url);
   }
 
   async emptyShoppingCart(){
-    console.log('removing cart')
     //POST - El item va en el body de la petición
     const url = `${ShoppingCartServiceService.BASE_URL}${ShoppingCartServiceService.API_CART}/empty/`;
     await lastValueFrom(this.http.post<unknown>(url, {}));
     await this.refreshCart(); // Actualiza el carrito tras la operación
-    //return this.http.post<any>(url, {});
   }
 
   // Refreshes the shopping cart from the API

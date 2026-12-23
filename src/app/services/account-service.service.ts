@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { lastValueFrom, tap } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import {LocalStorageService} from "./local-storage.service";
 import type { Characteristic as PartyCharacteristic, ContactMedium, Individual, Organization } from 'src/app/models/tmf/party-catalog';
 
 /** A billing account as the account API returns it (shape not covered by a generated type). */
@@ -36,7 +35,6 @@ interface OrgPatch { partyCharacteristic?: PartyCharacteristic[]; contactMedium?
 })
 export class AccountServiceService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
   public static BASE_URL: string = environment.BASE_URL;
   public static API_ACCOUNT: string = environment.ACCOUNT;
@@ -87,12 +85,6 @@ export class AccountServiceService {
     const url = `${AccountServiceService.BASE_URL}${AccountServiceService.API_ACCOUNT}/billingAccount/${id}`;
     return this.http.patch<BillingAccount>(url, item).pipe(tap(() => this.billingAccountCache.delete(String(id))));
   }
-
-  deleteBillingAccount(id: string | number){
-    const url = `${AccountServiceService.BASE_URL}${AccountServiceService.API_ACCOUNT}/billingAccount/${id}`;
-    return this.http.delete<unknown>(url).pipe(tap(() => this.billingAccountCache.delete(String(id))));
-  }
-
   getUserInfo(partyId: string): Promise<Individual>{
     const url = `${AccountServiceService.BASE_URL}/party/individual/${partyId}`;
     return lastValueFrom(this.http.get<Individual>(url));
@@ -201,8 +193,4 @@ export class AccountServiceService {
     return this.completeOrgProfile(partyId, { country: countryCode });
   }
 
-  /** The seller's payment gateway info: how many gateways it has and the link to its dashboard. */
-  getPaymentInfo(): Promise<{ gatewaysCount?: number | string | null; providerUrl?: string | null }> {
-    return lastValueFrom(this.http.get<{ gatewaysCount?: number | string | null; providerUrl?: string | null }>(`${environment.BASE_URL}/paymentInfo`));
-  }
 }

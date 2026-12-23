@@ -3,8 +3,6 @@ export const environment = {
   isProduction: false,
   PAYMENT_URL: '/revenue',
   LEGACY_PREFIX: '',
-  //API_PORT: 8632,
-  //API_PORT: 8004,
   //API ENDPOINTS
   PRODUCT_CATALOG: '/catalog',
   SERVICE: '/service',

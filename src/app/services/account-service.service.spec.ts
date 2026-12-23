@@ -113,13 +113,12 @@ describe('AccountServiceService', () => {
             await expect(retry).resolves.toEqual({ id: 'ba-1' } as BillingAccount);
         });
 
-        it('drops the cached account when it is edited or deleted from the app', async () => {
+        it('drops the cached account when it is edited from the app', async () => {
             const changes: [
                 string,
                 () => any
             ][] = [
                 ['ba-edited', () => service.updateBillingAccount('ba-edited', { name: 'new' })],
-                ['ba-deleted', () => service.deleteBillingAccount('ba-deleted')],
             ];
             for (const [id, change] of changes) {
                 const read = service.getBillingAccountById(id);
@@ -164,20 +163,6 @@ describe('AccountServiceService', () => {
         expect(req.request.body).toEqual(payload);
         req.flush(responseBody);
     });
-
-    it('deleteBillingAccount should perform DELETE by id', () => {
-        const id = 'ba-123';
-        const responseBody = { deleted: true };
-
-        service.deleteBillingAccount(id).subscribe((response) => {
-            expect(response).toEqual(responseBody);
-        });
-
-        const req = httpMock.expectOne(`${environment.BASE_URL}${environment.ACCOUNT}/billingAccount/${id}`);
-        expect(req.request.method).toBe('DELETE');
-        req.flush(responseBody);
-    });
-
     it('getUserInfo should perform GET on party individual endpoint', async () => {
         const partyId = 'individual-1';
         const responseBody = { id: partyId };

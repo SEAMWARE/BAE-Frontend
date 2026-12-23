@@ -329,7 +329,7 @@
         <div
           [ngClass]="activeCategoryName ? 'grid grid-cols-1 sm:grid-cols-2 gap-[24px]' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[24px]'">
           @for (off of services; track off.id) {
-          <bae-off-card [productOff]="off" [cardId]="$index" [viewMode]="'grid'" class="size-full"></bae-off-card>
+          <bae-off-card [productOff]="off" [viewMode]="'grid'" class="size-full"></bae-off-card>
           }
         </div>
         @if (!loading_more) {

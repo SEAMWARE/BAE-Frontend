@@ -33,9 +33,7 @@ export class AppComponent implements OnInit {
 
 
   title = 'BAE Marketplace';
-  showPanel = false;
   isProduction:boolean = environment.isProduction;
-  showHeaderAndFooter = false;
   isWorkspaceRoute = false;
   private workspaceRoutes = ['/dashboard'];
 
@@ -43,13 +41,6 @@ export class AppComponent implements OnInit {
     this.localeService.init().subscribe();
     if(!this.localStorage.getObject('selected_categories'))
       this.localStorage.setObject('selected_categories', []);
-
-    /*this.eventMessage.messages$.subscribe(ev => {
-      if(ev.type === 'AddedFilter' || ev.type === 'RemovedFilter') {
-        this.checkPanel();
-      }
-
-    })*/
 
   }
   get showChatbot(): boolean {
@@ -65,7 +56,6 @@ export class AppComponent implements OnInit {
       this.localStorage.setObject('login_items', {});
     if(!this.localStorage.getObject('feedback'))
       this.localStorage.setObject('feedback', {});
-    //this.checkPanel();
     this.eventMessage.messages$.subscribe(ev => {
       if(ev.type === 'LoginProcess') {
         this.refreshApi.stopInterval();
@@ -108,15 +98,4 @@ export class AppComponent implements OnInit {
 
   }
 
-  /*checkPanel() {
-    const filters = this.localStorage.getObject('selected_categories') as Category[] || [] ;
-    const oldState = this.showPanel;
-    this.showPanel = filters.length > 0;
-    if(this.showPanel != oldState) {
-      this.eventMessage.emitFilterShown(this.showPanel);
-      this.localStorage.setItem('is_filter_panel_shown', this.showPanel.toString())
-    }
-  }*/
-
- 
 }

@@ -45,7 +45,7 @@
           @if (billingAddresses.length > 0) {
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" role="none">
               @for(baddr of billingAddresses; track baddr.id; let pos = $index) {
-                <app-billing-address [data]="baddr" [position]="pos" (selectedEvent)="onSelected($event)" (deletedEvent)="onDeleted($event)"></app-billing-address>
+                <app-billing-address [data]="baddr" [position]="pos" (selectedEvent)="onSelected($event)"></app-billing-address>
               }
             </div>
           } @else {
@@ -122,28 +122,6 @@
           }
         }
         </div>
-        <!--
-        <div class="mt-4 space-y-2">
-          <div class="flex justify-between text-primary-100 font-bold">
-            <p class="text-sm text-body dark:text-content-secondary">{{ 'SHOPPING_CART._subtotal' | translate }}</p>
-            <div class="flex flex-col items-end">
-            @for (price of totalPrice; track price) {
-              <p class="text-sm text-body dark:text-content-secondary">{{ formatter.format(price.price)}} {{price.text ? price.text : 'single'}}</p>
-            } @empty {
-              @if(check_custom){
-                <span class="text-sm text-body dark:text-content-secondary">{{ 'SHOPPING_CART._calculated' | translate }}</span>
-              } @else {
-                <span class="text-sm text-body dark:text-content-secondary">{{ 'SHOPPING_CART._free' | translate }}</span>
-              }              
-            }
-            </div>
-          </div>
-          <div class="flex justify-between"><p class="text-sm text-body dark:text-content-secondary">Tax</p><span class="text-sm text-body dark:text-content-secondary">{{ 'SHOPPING_CART._calculated' | translate }}</span>
-          </div>
-          <div class="flex justify-between"><p class="text-sm text-body dark:text-content-secondary">{{ 'SHOPPING_CART._fee' | translate }}</p><span
-            class="text-sm text-body dark:text-content-secondary">{{ 'SHOPPING_CART._calculated' | translate }}</span></div>
-        </div>
-        -->
         @if(!validBillAddr){
           <div class="flex items-center p-4 text-sm text-primary-50" role="alert">
             <svg class="shrink-0 inline size-4 me-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">

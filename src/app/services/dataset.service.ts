@@ -470,11 +470,6 @@ export class DatasetService {
     })()));
   }
 
-  /** Only the address changes: it is the one thing of a dataset that is not uploaded that can, with its format. */
-  updateUrl(id: string, url: string): Observable<Dataset> {
-    return this.updateExternal(id, { url });
-  }
-
   /** The new file or the new address, in the shape of an upload so that one handler shows the progress of both. */
   replace(id: string, replacement: DatasetReplacement): Observable<HttpEvent<Dataset>> {
     if (replacement.file) {

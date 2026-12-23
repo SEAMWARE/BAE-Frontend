@@ -102,21 +102,6 @@ export class PriceServiceService {
     return result;
   }
 
-  getFormattedPriceList(prod:ProductOffering|undefined){
-    const result = [];
-    if(prod != undefined && prod.productOfferingPrice != undefined) {
-      for(let i = 0; i< prod.productOfferingPrice?.length; i++){
-        result.push({
-          'priceType': prod.productOfferingPrice[i]?.priceType,
-          'price': prod.productOfferingPrice[i]?.price?.value,
-          'unit': prod.productOfferingPrice[i]?.price?.unit,
-          'text': prod.productOfferingPrice[i]?.priceType?.toLocaleLowerCase() == TYPES.PRICE.RECURRING ? prod.productOfferingPrice[i]?.recurringChargePeriodType : prod.productOfferingPrice[i]?.priceType?.toLocaleLowerCase() == TYPES.PRICE.USAGE ? '/ '+ prod.productOfferingPrice[i]?.unitOfMeasure?.units : ''
-        })
-      }
-    }
-    return result;
-  }
-
   getProductPrice(id: string) {
     const url = `${PriceServiceService.BASE_URL}${PriceServiceService.API_CATALOG}/productOfferingPrice/${id}`
 
@@ -144,7 +129,6 @@ export class PriceServiceService {
   }
 
   calculatePrice(prod: unknown) {
-    console.log('Simulating HTTP call with payload:', prod);
     const url = `${PriceServiceService.BASE_URL}/billing/order/`;
 
     return this.http.post<CalculatedPrice>(url,prod);

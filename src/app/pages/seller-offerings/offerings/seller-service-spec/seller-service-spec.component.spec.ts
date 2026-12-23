@@ -39,15 +39,6 @@ describe('SellerServiceSpecComponent', () => {
         expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.serviceSpecs.new()]);
     });
 
-    it('goToUpdate should emit seller update service spec event', () => {
-        const serv = { id: 'serv-1' };
-        vi.spyOn(router, 'navigate').mockReturnValue(undefined as never);
-
-        component.goToUpdate(serv.id);
-
-        expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.serviceSpecs.edit(serv.id)]);
-    });
-
     it('hasLongWord should detect long words and handle undefined', () => {
         expect(component.hasLongWord('short text', 20)).toBe(false);
         expect(component.hasLongWord('averyveryverylongword', 10)).toBe(true);

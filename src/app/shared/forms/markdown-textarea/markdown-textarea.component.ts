@@ -75,31 +75,6 @@ export class MarkdownTextareaComponent implements ControlValueAccessor {
     this.showPreview = !this.showPreview;
   }
 
-  //Markdown actions:
-  addList(){
-      this.value += '\n- First item\n- Second item'
-  }
-
-  addOrderedList(){
-      this.value += '\n1. First item\n2. Second item'
-  }
-
-  addCode(){
-      this.value += '\n`code`'
-  }
-
-  addCodeBlock(){
-      this.value += '\n```\ncode\n```'
-  }
-
-  addBlockquote(){
-      this.value += '\n> blockquote'
-  }
-
-  addTable(){
-      this.value += '\n| Syntax | Description |\n| ----------- | ----------- |\n| Header | Title |\n| Paragraph | Text |'
-  }
-
   addEmoji(event: { emoji: { native: string } }){
       this.showEmoji=false;
       this.value += event.emoji.native

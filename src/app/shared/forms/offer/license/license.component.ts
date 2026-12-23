@@ -61,17 +61,13 @@ export class LicenseComponent implements OnInit, OnDestroy {
               currentValue
             };
     
-            console.log('🚀 Emitting final change state:', changeState);
             this.formChange.emit(changeState);
-          } else {
-            console.log('📝 No real changes detected, skipping emission');
           }
         }
       }
     })
   } 
 
-  freeLicenseSelected = false;
   private originalValue: License | null = null;
   private hasBeenModified = false;
   private isEditMode = false;
@@ -91,12 +87,9 @@ export class LicenseComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    console.log('🔄 Initializing LicenseComponent');
-    console.log('📝 Initializing form in', this.formType, 'mode');
     this.isEditMode = this.formType === 'update';
 
     if (this.isEditMode && this.data) {
-      console.log('📝 Data received:', this.data);
       //LICENSE
       const terms = Array.isArray(this.data.productOfferingTerm) ? this.data.productOfferingTerm : [];
       const license = terms.find(element => element.name == 'License');
@@ -116,7 +109,6 @@ export class LicenseComponent implements OnInit, OnDestroy {
           description: license.description,
           termsFile: termsFileValue
         };
-        console.log('📝 Original value stored:', this.originalValue);
       }
     } else {
       this.formGroup.addControl('treatment', new FormControl<string>('License'));
@@ -135,7 +127,6 @@ export class LicenseComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    console.log('🗑️ Destroying LicenseComponent');
     
     // Solo emitir cambios si estamos en modo edición y hay cambios reales
     if (this.isEditMode && this.hasBeenModified && this.originalValue) {
@@ -156,13 +147,8 @@ export class LicenseComponent implements OnInit, OnDestroy {
           currentValue
         };
 
-        console.log('🚀 Emitting final change state:', changeState);
         this.formChange.emit(changeState);
-      } else {
-        console.log('📝 No real changes detected, skipping emission');
       }
-    } else if (!this.isEditMode) {
-      console.log('📝 Not in edit mode, skipping change detection');
     }
     this.destroy$.next();
     this.destroy$.complete();

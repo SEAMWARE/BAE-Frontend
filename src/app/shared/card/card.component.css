@@ -1,8 +1,3 @@
-.fade {
-    transition: all linear 500ms;
-    opacity: 1;
-}
-
 /* Offer card colors: tokens live in styles.css (light/dark); templates use these classes. */
 .oc-heading { color: var(--offer-card-heading-text); }
 .oc-muted { color: var(--offer-card-muted-text); }

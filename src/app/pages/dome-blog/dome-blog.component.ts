@@ -73,8 +73,6 @@ export class DomeBlogComponent implements OnInit, OnDestroy {
   initPartyInfo(){
     const aux = this.localStorage.getValidLoginInfo();
     if (aux) {
-      console.log('user info ---')
-      console.log(aux)
       if(aux.logged_as==aux.id){
         this.partyId = aux.partyId;
       } else {

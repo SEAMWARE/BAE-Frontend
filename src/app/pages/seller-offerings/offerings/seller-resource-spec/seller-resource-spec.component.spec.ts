@@ -39,15 +39,6 @@ describe('SellerResourceSpecComponent', () => {
         expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.resourceSpecs.new()]);
     });
 
-    it('goToUpdate should emit seller update resource spec event', () => {
-        const res = { id: 'res-1' };
-        vi.spyOn(router, 'navigate').mockReturnValue(undefined as never);
-
-        component.goToUpdate(res.id);
-
-        expect(router.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.resourceSpecs.edit(res.id)]);
-    });
-
     it('shows the dataset kind as the type of a dataset resource spec and the @type of the rest', () => {
         const type = component.resSpecColumns.find(c => c.header === 'OFFERINGS._type')!;
 

@@ -4,7 +4,6 @@ import { lastValueFrom } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { applySort, PageRequest, PageResult } from '../models/pagination.model';
 import type { ProductSpecification, ProductSpecification_Create, ProductSpecification_Update } from 'src/app/models/tmf/product-catalog';
-import { LocalStorageService } from "./local-storage.service";
 
 export interface ComplianceValidationStatus {
   specId: string;
@@ -17,7 +16,6 @@ export interface ComplianceValidationStatus {
 })
 export class ProductSpecServiceService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
 
   public static BASE_URL: string = environment.BASE_URL;

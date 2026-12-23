@@ -5,7 +5,6 @@ import { environment } from 'src/environments/environment';
 import { applySort, PageRequest, PageResult } from '../models/pagination.model';
 import { AssetType } from '../models/asset-type.model';
 import type { ServiceSpecification, ServiceSpecification_Create, ServiceSpecification_Update } from 'src/app/models/tmf/service-catalog';
-import { LocalStorageService } from "./local-storage.service";
 
 export type ProductSpecType = 'ProductSpecification' | 'BlueprintProductSpecification'
 
@@ -14,34 +13,11 @@ export type ProductSpecType = 'ProductSpecification' | 'BlueprintProductSpecific
 })
 export class ServiceSpecServiceService {
   private http = inject(HttpClient);
-  private localStorage = inject(LocalStorageService);
 
 
   public static BASE_URL: string = environment.BASE_URL;
   public static SERVICE: string = environment.SERVICE;
   public static API_SERVICE_SPEC: string = environment.SERVICE_SPEC;
-  public static SERV_SPEC_LIMIT: number = environment.SERV_SPEC_LIMIT;
-
-  getServiceSpecByUser(page: number, status: string[], partyId: string, sort: string | undefined) {
-    let url = `${ServiceSpecServiceService.BASE_URL}${ServiceSpecServiceService.SERVICE}${ServiceSpecServiceService.API_SERVICE_SPEC}?limit=${ServiceSpecServiceService.SERV_SPEC_LIMIT}&offset=${page}&relatedParty.id=${partyId}`;
-
-    if (sort != undefined) {
-      url = url + '&sort=' + sort
-    }
-    let lifeStatus = ''
-    if (status.length > 0) {
-      for (let i = 0; i < status.length; i++) {
-        if (i == status.length - 1) {
-          lifeStatus = lifeStatus + status[i]
-        } else {
-          lifeStatus = lifeStatus + status[i] + ','
-        }
-      }
-      url = url + '&lifecycleStatus=' + lifeStatus;
-    }
-
-    return lastValueFrom(this.http.get<ServiceSpecification[]>(url));
-  }
 
   async getServiceSpecByUserPaged(params: PageRequest, filter: Record<string, string> | undefined, status: string[], partyId: string): Promise<PageResult<ServiceSpecification>> {
     const codeParams: Record<string, string | number> = {
@@ -71,10 +47,6 @@ export class ServiceSpecServiceService {
   /** The types of asset (plugins) that a service can be of. */
   getAssetTypes() {
     return this.http.get<AssetType[]>(`${ServiceSpecServiceService.BASE_URL}${environment.CHARGING}/api/assetManagement/assetTypes`, { params: { type: 'service' } });
-  }
-
-  getAssetType(id: string) {
-    return this.http.get<AssetType>(`${ServiceSpecServiceService.BASE_URL}${environment.CHARGING}/api/assetManagement/assetTypes/${encodeURIComponent(id)}`);
   }
 
   postServSpec(body: ServiceSpecification_Create | Record<string, unknown>) {

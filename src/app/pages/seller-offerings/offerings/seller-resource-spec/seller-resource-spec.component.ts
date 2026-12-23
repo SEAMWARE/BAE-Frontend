@@ -42,7 +42,6 @@ export class SellerResourceSpecComponent implements OnInit, OnDestroy {
   @ViewChild('rowMenu', { static: true }) private rowMenu?: TemplateRef<{ $implicit: ResourceSpecification }>;
   @ViewChild(FilteredPaginatedTableComponent) paginatedTable?: FilteredPaginatedTableComponent<ResourceSpecification>;
 
-  sort: TableSort | undefined = undefined;
   partyId = '';
   private destroy$ = new Subject<void>();
 
@@ -132,10 +131,6 @@ export class SellerResourceSpecComponent implements OnInit, OnDestroy {
 
   goToCreate() {
     this.router.navigate([SellerOfferingsPaths.resourceSpecs.new()])
-  }
-
-  goToUpdate(resId: string) {
-    this.router.navigate([SellerOfferingsPaths.resourceSpecs.edit(resId)])
   }
 
   initResources() {

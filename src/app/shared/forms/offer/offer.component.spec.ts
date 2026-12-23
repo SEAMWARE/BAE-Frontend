@@ -1199,17 +1199,6 @@ describe('OfferComponent', () => {
         });
     });
 
-    describe('addToISOString', () => {
-        it('should add the given duration to the current time for known units', () => {
-            const iso = component.addToISOString(1, 'month');
-            expect(new Date(iso).getTime()).toBeGreaterThan(Date.now());
-        });
-
-        it('should throw for an unrecognized unit', () => {
-            expect(() => component.addToISOString(1, 'decade')).toThrowError(/Invalid unit/);
-        });
-    });
-
     describe('onCatalogCreated', () => {
         it('should add the new catalogue and reload the categories, since creating it also creates its category', () => {
             const loadSpy = vi.spyOn(component, 'loadCategories').mockResolvedValue();
@@ -1258,14 +1247,6 @@ describe('OfferComponent', () => {
             const sent = vi.mocked(updateSpy).mock.lastCall![0] as PlanBody;
             expect(sent.isBundle).toBe(true);
             expect(sent.bundledPopRelationship).toEqual(compRel);
-        });
-    });
-
-    describe('calculateDiscountDuration', () => {
-        it('should compute the difference between two dates in the given unit', () => {
-            const duration = component.calculateDiscountDuration({ startDateTime: '2026-01-01T00:00:00.000Z', endDateTime: '2026-01-31T00:00:00.000Z' }, 'days');
-
-            expect(duration).toBe(30);
         });
     });
 

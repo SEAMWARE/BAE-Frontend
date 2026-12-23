@@ -75,10 +75,6 @@ export class ThemeService {
     return this.currentThemeSubject.value;
   }
 
-  get currentThemeMode(): ThemeMode {
-    return this.themeModeSubject.value;
-  }
-
   /**
    * Selects the color scheme (dark, light, or follow the OS setting) and updates the `<html>`
    * element's `dark` class accordingly. Persisted so it survives a reload.

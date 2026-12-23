@@ -3,8 +3,6 @@ import {billingAccountCart} from "../../../models/interfaces";
 import { TranslatePipe } from "@ngx-translate/core";
 import {NgClass} from "@angular/common";
 import {BillingAccountFormComponent} from "../../../shared/billing-account-form/billing-account-form.component";
-import { AccountServiceService } from 'src/app/services/account-service.service';
-import { LocalStorageService } from 'src/app/services/local-storage.service';
 import {EventMessageService} from "../../../services/event-message.service";
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -21,8 +19,6 @@ import { IconComponent } from 'src/app/shared/icon/icon.component';
     imports: [IconComponent, ItemCardComponent, NgClass, ButtonComponent, ModalComponent, BillingAccountFormComponent, ConfirmModalComponent, TranslatePipe]
 })
 export class BillingAddressComponent implements OnDestroy {
-  private localStorage = inject(LocalStorageService);
-  private accountService = inject(AccountServiceService);
   private eventMessage = inject(EventMessageService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -46,7 +42,6 @@ export class BillingAddressComponent implements OnDestroy {
     selected: false
   };
   @Output() selectedEvent= new EventEmitter<billingAccountCart>();
-  @Output() deletedEvent= new EventEmitter<billingAccountCart>();
   private destroy$ = new Subject<void>();
 
   constructor() {
@@ -64,9 +59,6 @@ export class BillingAddressComponent implements OnDestroy {
   onClick() {
     if(this.editBill==true){
       this.requestCloseEditBill();
-    }
-    if(this.deleteBill==true){
-      this.deleteBill=false;
     }
   }
 
@@ -90,7 +82,6 @@ export class BillingAddressComponent implements OnDestroy {
   }
 
   editBill = false;
-  deleteBill = false;
   showDiscardConfirm = false;
   @ViewChild('billingAccountForm') billingAccountFormRef?: BillingAccountFormComponent;
 
@@ -98,21 +89,6 @@ export class BillingAddressComponent implements OnDestroy {
     this.selectedEvent.emit(this.data)
     this.data.selected = true;
   }
-
-  deleteBAddr(){
-    console.log("deleting " + this.data.id)
-    this.deletedEvent.emit(this.data)
-  }
-
-  onDeletedBill(_baddr: billingAccountCart) {
-    console.log('--- DELETE BILLING ADDRESS ---')
-    /*this.accountService.deleteBillingAccount(baddr.id).subscribe(() => {
-      this.eventMessage.emitBillAccChange(true);
-      this.deleteBill=false;
-    });*/
-    this.deleteBill=false;
-  }
-
   hasLongWord(str: string | undefined, threshold = 20) {
     if(str){
       return str.split(/\s+/).some(word => word.length > threshold);

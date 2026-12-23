@@ -250,18 +250,14 @@ export class QuoteRequestModalComponent {
       const dateObj = new Date(formValue.requestDate);
       const formattedDate = `${dateObj.getDate().toString().padStart(2, '0')}-${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getFullYear()}`;
 
-      console.log('Submitting quote request with data:', requestData);
-      console.log('Request date:', formattedDate);
 
       // Step 1: Create the quote
       this.quoteService.createQuoteFromRequest(requestData).pipe(
         // Step 2: After quote is created, update the request date
         switchMap((response) => {
           const quoteId = response?.id;
-          console.log('Quote created successfully with ID:', quoteId);
 
           if (quoteId) {
-            console.log('Updating quote with request date:', formattedDate);
             return this.quoteService.updateQuoteDate(quoteId, formattedDate, 'requested');
           } else {
             // If no ID returned, just return the original response
@@ -271,7 +267,6 @@ export class QuoteRequestModalComponent {
         })
       ).subscribe({
         next: (response) => {
-          console.log('Quote creation and date update completed:', response);
           this.quoteCreated.emit(response);
           this.submitRequest.emit(requestData);
           this.isSubmitting = false;
@@ -289,11 +284,6 @@ export class QuoteRequestModalComponent {
       });
     } else {
       // Debug information for validation failures
-      console.log('Form validation failed:');
-      console.log('Form valid:', this.quoteForm.valid);
-      console.log('Product:', this.productOff);
-      console.log('Customer ID:', this.customerId);
-      console.log('Is submitting:', this.isSubmitting);
 
       // Mark all fields as touched to show validation errors
       Object.keys(this.quoteForm.controls).forEach(key => {

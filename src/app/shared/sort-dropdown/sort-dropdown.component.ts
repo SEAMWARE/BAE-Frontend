@@ -27,7 +27,6 @@ export class SortDropdownComponent {
   @Output() valueChange = new EventEmitter<string>();
 
   open = false;
-  protected readonly chevron = 'chevron-down';
 
   get selectedLabel(): string {
     return this.options.find(option => option.value === this.value)?.label ?? '';

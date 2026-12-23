@@ -84,7 +84,6 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
   paymentInfoError = false;
 
   constructor() {
-    console.log('🔄 Initializing ProcurementModeComponent');
     this.eventMessage.messages$
       .pipe(takeUntil(this.destroy$))
       .subscribe(ev => {
@@ -99,7 +98,6 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
 
             // Solo emitir si el valor es diferente al original
             if (JSON.stringify(currentValue) !== JSON.stringify(this.originalValue)) {
-              console.log('📝 Emitting changes on destroy');
               this.formChange.emit({
                 subformType: 'procurement',
                 isDirty: true,
@@ -118,14 +116,11 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
   onTouched: () => void = () => { };
 
   writeValue(pmode: ProcurementMode | string | null): void {
-    console.log('📝 writeValue - Input value:', pmode);
     if (pmode) {
       // Si es un objeto, usar el id directamente
       const selectedMode = typeof pmode === 'string' ? pmode : pmode.id;
-      console.log('📝 writeValue - Selected mode:', selectedMode);
       this.procurementMode = selectedMode;
       this.cdr.markForCheck();
-      console.log('📝 writeValue - Updated procurementMode:', this.procurementMode);
 
       // Actualizar el FormGroup si existe
       if (this.formGroup) {
@@ -179,10 +174,7 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
   }
 
   ngOnInit() {
-    console.log('📝 ngOnInit - Form type:', this.formType);
-    console.log('📝 ngOnInit - Form value:', this.data);
     const initialValue = this.getInitialProcurementMode();
-    console.log('📝 ngOnInit - Initial value:', initialValue);
     this.isEditMode = this.formType === 'update';
 
     this.procurementMode = initialValue;
@@ -210,7 +202,6 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
         extBillingEnabled: !!existingPlaSpecId,
         plaSpecId: existingPlaSpecId
       };
-      console.log('📝 Original value stored:', this.originalValue);
     }
 
     this.modeControl?.valueChanges
@@ -370,7 +361,6 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
   ngAfterViewInit() {
     // Forzar la detección de cambios después de que la vista esté lista
     setTimeout(() => {
-      console.log('📝 AfterViewInit - Current procurementMode:', this.procurementMode);
       this.cdr.detectChanges();
     }, 0);
   }
@@ -387,7 +377,6 @@ export class ProcurementModeComponent implements ControlValueAccessor, AfterView
 
       // Solo emitir si el valor es diferente al original
       if (JSON.stringify(currentValue) !== JSON.stringify(this.originalValue)) {
-        console.log('📝 Emitting changes on destroy');
         this.formChange.emit({
           subformType: 'procurement',
           isDirty: true,

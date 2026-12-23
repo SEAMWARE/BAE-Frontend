@@ -559,15 +559,6 @@ describe('CreateProductSpecComponent', () => {
         expect(component.hasLongWord(undefined, 10)).toBe(false);
     });
 
-    it('getValuePreview should truncate long values and keep short ones intact', () => {
-        const shortValue = component.getValuePreview({ key: 'value' }, 80);
-        const longValue = component.getValuePreview('a'.repeat(200), 40);
-        expect(shortValue).toContain('"key":"value"');
-        expect(longValue.endsWith('...')).toBe(true);
-        expect(component.getValuePreview(null)).toBe('');
-        expect(component.getValuePreview(undefined)).toBe('');
-    });
-
     it('normalizeName should strip the compliance prefix and trim whitespace', () => {
         expect(component.normalizeName('Compliance: ISO 27001 ')).toBe('ISO 27001');
         expect(component.normalizeName('compliance:Custom')).toBe('Custom');

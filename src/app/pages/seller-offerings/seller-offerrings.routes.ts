@@ -66,16 +66,6 @@ export const sellerOfferingsRoutes: Routes = [
       { path: segments.id, component: OfferPageComponent, canDeactivate: [unsavedChangesGuard] },
     ],
   },
-  // Software is now managed inside Resources (SoftwareSpecification / SoftwareSupportPackageSpecification baseTemplate).
-  // {
-  //   path: segments.softwares,
-  //   children: [
-  //     { path: '', component: SellerSoftware },
-  //     { path: segments.new, component: CreateSoftwareComponent },
-  //     { path: segments.id, component: UpdateSoftwareComponent },
-  //   ],
-  // },
-  // A dataset is a product spec: the same forms, opened in dataset mode.
   {
     path: segments.datasets,
     children: [

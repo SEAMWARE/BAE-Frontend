@@ -2,9 +2,8 @@ import { DatePipe } from "@angular/common";
 import { Component, EventEmitter, forwardRef, Input, OnDestroy, OnInit, Output, ViewChild, ChangeDetectorRef, inject } from '@angular/core';
 import {
   ControlValueAccessor,
-  FormControl,
   FormsModule,
-  NG_VALUE_ACCESSOR,
+  NG_VALUE_ACCESSOR
 } from "@angular/forms";
 import { TranslatePipe } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
@@ -74,8 +73,6 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
   showProdSpecChangeConfirm = false;
   @ViewChild('prodSpecsTable') private prodSpecsTable?: PaginatedTableComponent;
 
-  protected readonly FormControl = FormControl;
-
   defaultSort: TableSort = { key: 'lastUpdate', direction: 'desc' };
 
   prodColumns: TableColumn<ProductSpecification>[] = [
@@ -86,12 +83,10 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
   ];
 
   ngOnInit() {
-    console.log('📝 Initializing form in', this.formType, 'mode');
     this.isEditMode = this.formType === 'update';
   }
 
   ngOnDestroy() {
-    console.log('🗑️ Destroying ProdSpecComponent');
     if (this.formSubscription) {
       this.formSubscription.unsubscribe();
     }
@@ -108,13 +103,8 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
           currentValue: this.selectedProdSpecInternal
         };
 
-        console.log('🚀 Emitting final change state:', changeState);
         this.formChange.emit(changeState);
-      } else {
-        console.log('📝 No real changes detected, skipping emission');
       }
-    } else if (!this.isEditMode) {
-      console.log('📝 Not in edit mode, skipping change detection');
     }
   }
 
@@ -166,7 +156,6 @@ export class ProdSpecComponent implements ControlValueAccessor, OnInit, OnDestro
   onTouched: () => void = () => { };
 
   writeValue(prodSpec: ProductSpecification): void {
-    console.log('📝 Writing value:', prodSpec);
     this.selectedProdSpecInternal = prodSpec;
     if (this.isEditMode) {
       this.originalValue = prodSpec;

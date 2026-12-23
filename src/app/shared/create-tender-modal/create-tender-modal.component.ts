@@ -5,7 +5,6 @@ import { FormField } from 'src/app/models/formFields/form-field.model';
 import { noWhitespaceValidator } from 'src/app/validators/validators';
 import { DynamicFormComponent } from '../forms/dynamic-form/dynamic-form.component';
 import { UploadedAttachment } from '../forms/attachment-upload/attachment-upload.component';
-import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { QuoteService } from 'src/app/features/quotes/services/quote.service';
@@ -63,7 +62,6 @@ export class CreateTenderModalComponent implements OnInit, OnChanges {
   private providerService = inject(ProviderService);
   private api = inject(ApiServiceService);
   private accountService = inject(AccountServiceService);
-  private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   // Properties for tender creation modal
@@ -382,104 +380,6 @@ export class CreateTenderModalComponent implements OnInit, OnChanges {
     if (!dateString) return '';
     const [year, month, day] = dateString.split('-');
     return `${day}-${month}-${year}`;
-  }
-
-  /**
-   * Step 2: Set expected completion date
-   */
-  setExpectedDate() {
-    if (!this.expectedCompletionDate || !this.createdQuoteId) {
-      this.notificationService.showError('TENDERS.CREATE._date_required');
-      return;
-    }
-
-    this.tenderLoading = true;
-    const formattedDate = this.formatDateForAPI(this.expectedCompletionDate);
-
-    this.quoteService.updateQuoteDate(this.createdQuoteId, formattedDate, 'effective').subscribe({
-      next: () => {
-        this.cdr.markForCheck();
-        this.expectedDateSet = true;
-        this.notificationService.showSuccess('TENDERS.CREATE._end_date_saved');
-        this.tenderLoading = false;
-        // Emit update event so parent can refresh the tender list
-        this.tenderUpdated.emit();
-      },
-      error: (error: Error) => {
-        this.cdr.markForCheck();
-        console.error('Error setting effective date:', error);
-        this.notificationService.showError('TENDERS.CREATE._date_error', { details: error?.message });
-        this.tenderLoading = false;
-      }
-    });
-  }
-
-  /**
-   * Step 2: Set requested completion date
-   */
-  setRequestedDate() {
-    if (!this.requestedCompletionDate || !this.createdQuoteId) {
-      this.notificationService.showError('TENDERS.CREATE._date_required');
-      return;
-    }
-
-    this.tenderLoading = true;
-    const formattedDate = this.formatDateForAPI(this.requestedCompletionDate);
-
-    this.quoteService.updateQuoteDate(this.createdQuoteId, formattedDate, 'expectedFulfillment').subscribe({
-      next: () => {
-        this.cdr.markForCheck();
-        this.requestedDateSet = true;
-        this.notificationService.showSuccess('TENDERS.CREATE._start_date_saved');
-        this.tenderLoading = false;
-        // Emit update event so parent can refresh the tender list
-        this.tenderUpdated.emit();
-      },
-      error: (error: Error) => {
-        this.cdr.markForCheck();
-        console.error('Error setting expected fulfillment date:', error);
-        this.notificationService.showError('TENDERS.CREATE._date_error', { details: error?.message });
-        this.tenderLoading = false;
-      }
-    });
-  }
-
-  /**
-   * Step 2: Handle PDF file selection
-   */
-  /**
-   * Step 2: Upload PDF attachment
-   */
-  setPdfAttachment() {
-    if (!this.selectedPdfFile || !this.createdQuoteId) {
-      this.notificationService.showError('TENDERS.CREATE._pdf_required');
-      return;
-    }
-
-    this.tenderLoading = true;
-
-    this.quoteService.addAttachmentToQuote(this.createdQuoteId, this.selectedPdfFile, '').subscribe({
-      next: (updatedQuote) => {
-        this.cdr.markForCheck();
-        this.setAttachmentFromQuoteOrFile(updatedQuote, this.selectedPdfFile);
-
-        // Reset the file input to show the updated state
-        this.selectedPdfFile = null;
-        const fileInput = document.getElementById('pdfFile') as HTMLInputElement;
-        if (fileInput) {
-          fileInput.value = '';
-        }
-
-        this.notificationService.showSuccess('TENDERS.CREATE._pdf_uploaded');
-        this.tenderLoading = false;
-      },
-      error: (error: Error) => {
-        this.cdr.markForCheck();
-        console.error('Error uploading PDF:', error);
-        this.notificationService.showError('TENDERS.CREATE._pdf_error', { details: error?.message });
-        this.tenderLoading = false;
-      }
-    });
   }
 
   private setAttachmentFromQuoteOrFile(updatedQuote: Quote | null | undefined, fallbackFile: File | null): void {
@@ -1003,13 +903,6 @@ export class CreateTenderModalComponent implements OnInit, OnChanges {
         this.providerSearchLoading = false;
       }
     });
-  }
-
-  /**
-   * Go back from Step 3 to Step 2
-   */
-  backToStep2() {
-    this.tenderCreationStep = 2;
   }
 
   /**

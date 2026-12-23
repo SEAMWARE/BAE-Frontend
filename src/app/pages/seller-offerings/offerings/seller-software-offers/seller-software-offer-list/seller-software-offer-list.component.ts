@@ -126,10 +126,6 @@ export class SellerSoftwareOfferListComponent implements OnInit, OnDestroy {
     this.router.navigate([SellerOfferingsPaths.software.new()]);
   }
 
-  goToUpdate(id: string): void {
-    this.router.navigate([SellerOfferingsPaths.software.edit(id)]);
-  }
-
   private hasLongWord(text: string | undefined, threshold = 20): boolean {
     return !!text && text.split(/\s+/).some(word => word.length > threshold);
   }

@@ -5,7 +5,6 @@ import { ActivatedRoute, NavigationStart, Router, RouterLink } from '@angular/ro
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { FeedbackInfo } from 'src/app/models/interfaces';
-import { LoginServiceService } from "src/app/services/login-service.service";
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { environment } from 'src/environments/environment';
 import { Category } from "../../models/interfaces";
@@ -47,14 +46,11 @@ export class SearchComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private localStorage = inject(LocalStorageService);
   private eventMessage = inject(EventMessageService);
-  private loginService = inject(LoginServiceService);
   private state = inject(SearchStateService);
   private themeService = inject(ThemeService);
 
 
   loading = false;
-  PRODUCT_LIMIT: number = environment.PRODUCT_LIMIT;
-  DFT_CATALOG: string = environment.DFT_CATALOG_ID;
   showDrawer = false;
   keywords: string | undefined = undefined;
   searchField = new FormControl();

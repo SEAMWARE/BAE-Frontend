@@ -65,14 +65,6 @@ export class PricePlanMetricsService {
       }));
   }
 
-  clearCache(pricePlanId?: string): void {
-    if (pricePlanId) {
-      this.usagePriceComponentsCache.delete(pricePlanId);
-      return;
-    }
-    this.usagePriceComponentsCache.clear();
-  }
-
   private async getUsagePriceComponents(pricePlan: MetricPrice | null | undefined): Promise<MetricPrice[]> {
     if (!pricePlan) {
       return [];

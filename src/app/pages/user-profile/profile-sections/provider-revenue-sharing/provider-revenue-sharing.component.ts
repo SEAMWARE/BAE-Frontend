@@ -25,12 +25,6 @@ export class ProviderRevenueSharingComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   loading = false;
-  subscription: unknown;
-  billing: unknown;
-  revenue: unknown;
-  revenueSummary: unknown;
-  referral: unknown;
-  support: unknown;
   errorMessage = '';
   showError = false;
 
@@ -45,8 +39,6 @@ export class ProviderRevenueSharingComponent implements OnInit {
     try {
       const info = await this.revenueService.getRevenue(this.partyId);
       this.loading = false;
-      console.log('------')
-      console.log(info)
       this.report = info;
     } catch (error) {
       this.handleError(error, "There was an error accessing revenue sharing's data, please contact with an administrator.");

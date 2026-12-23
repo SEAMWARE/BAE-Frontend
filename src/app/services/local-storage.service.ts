@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
 import {Category, LoginInfo} from "../models/interfaces";
-import type { ProductOffering } from 'src/app/models/tmf/product-catalog';
 import { nowEpochSeconds } from 'src/app/shared/date-utils';
 
 @Injectable({
@@ -33,11 +32,6 @@ export class LocalStorageService {
     localStorage.removeItem(key);
   }
 
-  // Clear all items from local storage
-  clear(): void {
-    localStorage.clear();
-  }
-
   addCategoryFilter(value: Category): void {
     const filters = JSON.parse(localStorage.getItem('selected_categories') || '[]');
     const index = filters.findIndex((item:Category) => item.id === value.id);
@@ -53,24 +47,6 @@ export class LocalStorageService {
     if(index > -1) {
       filters.splice(index,1);
       localStorage.setItem('selected_categories', JSON.stringify(filters));
-    }
-  }
-
-  addCartItem(value: ProductOffering): void {
-    const products = JSON.parse(localStorage.getItem('cart_items') || '[]');
-    const index = products.findIndex((item:ProductOffering) => item.id === value.id);
-    if(index === -1) {
-      products.push(value);
-      localStorage.setItem('cart_items', JSON.stringify(products));
-    }
-  }
-
-  removeCartItem(value: ProductOffering): void {
-    const products = JSON.parse(localStorage.getItem('cart_items') || '[]') as Category[];
-    const index = products.findIndex((item:ProductOffering) => item.id === value.id);
-    if(index > -1) {
-      products.splice(index,1);
-      localStorage.setItem('cart_items', JSON.stringify(products));
     }
   }
 

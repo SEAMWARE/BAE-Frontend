@@ -160,36 +160,6 @@ describe('DatasetService', () => {
         });
     });
 
-    describe('updateUrl', () => {
-        it('refuses a dataset that has a file: its file is replaced instead', async () => {
-            servSpecs.getServSpecById.mockResolvedValue(fileSpec());
-            await expect(lastValueFrom(service.updateUrl(fileSpec().id, 'https://x.org/a'))).rejects.toEqual(expect.objectContaining({ status: 422 }));
-        });
-
-        it('refuses to change the path while a product that is not retired sells it', async () => {
-            servSpecs.getServSpecById.mockResolvedValue(urlSpec());
-            prodSpecs.getProdSpecsSelling.mockResolvedValue([{ id: 'p-1', lifecycleStatus: 'Launched' }, { id: 'p-2', lifecycleStatus: 'Retired' }]);
-
-            await expect(lastValueFrom(service.updateUrl(urlSpec().id, 'https://dsp.example.org/other'))).rejects.toEqual(expect.objectContaining({ status: 409 }));
-            expect(servSpecs.updateServSpec).not.toHaveBeenCalled();
-        });
-
-        it('changes only the address, and may change the host while the path stays', async () => {
-            servSpecs.getServSpecById.mockResolvedValue(urlSpec());
-            prodSpecs.getProdSpecsSelling.mockResolvedValue([{ id: 'p-1', lifecycleStatus: 'Launched' }]);
-            servSpecs.updateServSpec.mockImplementation((body: any) => of({ ...urlSpec(), ...body }) as any);
-
-            const dataset = await lastValueFrom(service.updateUrl(urlSpec().id, 'https://other.example.org/data/a'));
-
-            const [body, id] = vi.mocked(servSpecs.updateServSpec).mock.lastCall!;
-            expect(Object.keys(body)).toEqual(['specCharacteristic']);
-            expect(charsOf(body).map((c: any) => c.name)).toEqual(['datasetUrl', 'visibility']);
-            expect(id).toBe(urlSpec().id);
-            expect(dataset.url).toBe('https://other.example.org/data/a');
-            expect(prodSpecs.getProdSpecsSelling).not.toHaveBeenCalled();
-        });
-    });
-
     describe('replaceFile', () => {
         it('replaces the content of the file the dataset points at, keeping its id', async () => {
             servSpecs.getServSpecById.mockResolvedValue(fileSpec({ specCharacteristic: [...fileSpec().specCharacteristic, char('datasetFormat', 'CSV')] }));

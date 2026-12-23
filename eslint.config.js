@@ -16,6 +16,8 @@ module.exports = defineConfig([
     ],
     processor: angular.createProcessor(),
     rules: {
+      // What is left of debugging does not get in: errors and warnings are the only messages of the console
+      'no-console': ['error', { allow: ['warn', 'error'] }],
       // An empty arrow function is a normal no-op (ControlValueAccessor onChange/onTouched, spies, callbacks).
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       '@typescript-eslint/no-empty-function': ['error', { allow: ['arrowFunctions'] }],

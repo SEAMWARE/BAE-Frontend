@@ -61,7 +61,6 @@ export class PriceComponentDrawerComponent implements OnInit {
   ];
   showValueSelect=false;
   selectedCharacteristic?: ProductSpecificationCharacteristic;
-  touchedCharCheck=false;
   selectedCharacteristicVal: unknown;
   showDiscount=false;
   filteredChars: ProductSpecificationCharacteristic[]=[];
@@ -168,8 +167,6 @@ export class PriceComponentDrawerComponent implements OnInit {
     if (this.component) {
       this.priceComponentForm.patchValue(this.component);
       this.cdr.detectChanges();
-      console.log('---- Editing the following price component...')
-      console.log(this.priceComponentForm.value)
       
       const selectedCharControl = this.priceComponentForm.get('selectedCharacteristic');
       const selectedCharValue = selectedCharControl?.value;
@@ -194,10 +191,7 @@ export class PriceComponentDrawerComponent implements OnInit {
       const selectedChar = this.priceComponentForm.get('selectedCharacteristic')?.value?.[0];
 
       if (selectedChar) {
-        console.log(selectedChar)
         this.selectedCharacteristic = selectedChar;
-        console.log('selected char')
-        console.log(this.selectedCharacteristic)
       }
     }
     // Subscribed after the edit-mode patchValue above, so loading an existing component keeps
@@ -254,8 +248,6 @@ export class PriceComponentDrawerComponent implements OnInit {
   submitForm() {
     if (this.priceComponentForm.valid) {
       this.save.emit(this.priceComponentForm.value);
-      console.log('----------- SAVED PRICE COMP')
-      console.log(this.priceComponentForm.value)
       this.closeDrawer();
     }
   }
@@ -293,7 +285,6 @@ export class PriceComponentDrawerComponent implements OnInit {
   }
 
   private mapChars(charValue: unknown): ProductSpecificationCharacteristic {
-    console.log(this.selectedCharacteristic)
     const selected = this.selectedCharacteristic!;
     const char: ProductSpecificationCharacteristic = {
       id: selected.id,

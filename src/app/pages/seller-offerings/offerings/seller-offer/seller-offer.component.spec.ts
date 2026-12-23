@@ -142,31 +142,9 @@ describe('SellerOfferComponent', () => {
         expect(result.items).toBe(offers);
     });
 
-    it('onTypeChange should set isBundle and refresh the table', () => {
-        const refreshSpy = vi.fn().mockName('refresh');
-        (component as any).paginatedTable = { refresh: refreshSpy };
-
-        component.onTypeChange({ target: { value: 'simple' } } as unknown as Event);
-        expect(component.isBundle).toBe(false);
-
-        component.onTypeChange({ target: { value: 'bundle' } } as unknown as Event);
-        expect(component.isBundle).toBe(true);
-
-        component.onTypeChange({ target: { value: 'all' } } as unknown as Event);
-        expect(component.isBundle).toBeUndefined();
-
-        expect(refreshSpy).toHaveBeenCalledTimes(3);
-        expect(refreshSpy).toHaveBeenCalledWith(true);
-    });
-
     it('goToCreate should navigate to the new offer route', () => {
         component.goToCreate();
         expect(routerSpy.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.offers.new()]);
-    });
-
-    it('goToUpdate should navigate to the offer edit route', () => {
-        component.goToUpdate('off-1');
-        expect(routerSpy.navigate).toHaveBeenCalledWith([SellerOfferingsPaths.offers.edit('off-1')]);
     });
 
     it('hasLongWord should detect words above threshold', () => {

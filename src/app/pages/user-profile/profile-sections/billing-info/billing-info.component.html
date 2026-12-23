@@ -73,36 +73,3 @@
   message="CONFIRM_MODAL._discard_message" confirmLabel="CONFIRM_MODAL._discard" cancelLabel="CONFIRM_MODAL._keep_editing"
   (resolved)="$event ? confirmDiscardBillingModal() : cancelDiscardBillingModal()"
   (closed)="cancelDiscardBillingModal()" />
-
-<!-- BILL ADDRESS DELETE modal -->
-@if (deleteBill) {
-<app-modal [visible]="true" width="max-w-md" (closed)="deleteBill=false">
-  <div appCardHeader class="flex justify-end">
-    <app-button type="button" (click)="deleteBill=false" variant="ghost" size="sm" prefixIcon="x">
-      <span class="sr-only">{{ 'COMMON._close_modal' | translate }}</span>
-    </app-button>
-  </div>
-  <div class="text-center">
-
-      <svg class="text-content-muted size-12 mb-3.5 mx-auto" aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"
-        xmlns="http://www.w3.org/2000/svg">
-        <path fill-rule="evenodd"
-          d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-          clip-rule="evenodd"></path>
-      </svg>
-
-      <p class="mb-4 text-content-muted">{{ 'BILLING._confirm_delete' | translate }}</p>
-      <p class="mb-4 text-content-muted text-wrap break-all"><b>{{billToDelete?.name}}</b>:
-        {{billToDelete?.postalAddress.street}}, {{billToDelete?.postalAddress.city}},
-        {{billToDelete?.postalAddress.country}}.</p>
-      <div class="flex justify-center items-center space-x-4">
-        <app-button (click)="deleteBill=false;$event.stopPropagation();" type="button" variant="ghost" size="sm">
-          {{ 'BILLING._cancel' | translate }}
-        </app-button>
-        <app-button (click)="onDeletedBill(billToDelete!)" type="submit" variant="danger">
-          {{ 'BILLING._delete' | translate }}
-        </app-button>
-      </div>
-  </div>
-</app-modal>
-}

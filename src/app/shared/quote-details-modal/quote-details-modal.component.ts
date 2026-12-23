@@ -79,7 +79,6 @@ export class QuoteDetailsModalComponent implements OnInit, OnChanges {
 
   // Expose constants to template
   readonly QUOTE_CATEGORIES = QUOTE_CATEGORIES;
-  readonly QUOTE_STATUSES = QUOTE_STATUSES;
   readonly maxAttachmentSize = 10 * 1024 * 1024;
 
   // Services
@@ -142,7 +141,6 @@ export class QuoteDetailsModalComponent implements OnInit, OnChanges {
             next: (coordinatorQuote) => {
               this.cdr.markForCheck();
               this.coordinatorQuote = coordinatorQuote;
-              console.log('Loaded coordinator quote:', coordinatorQuote);
               this.isLoading = false;
               this.enrichQuoteData();
             },
@@ -385,30 +383,12 @@ export class QuoteDetailsModalComponent implements OnInit, OnChanges {
     return !this.isQuoteFinalized() && (state === QUOTE_STATUSES.PENDING || state === QUOTE_STATUSES.IN_PROGRESS || state === QUOTE_STATUSES.APPROVED);
   }
 
-  canRejectOrCancel(): boolean {
-    const state = this.getPrimaryState();
-    if (this.currentUserRole === 'seller') {
-      // Sellers can cancel quotes in pending, inProgress, or approved states
-      return state === QUOTE_STATUSES.PENDING || state === QUOTE_STATUSES.IN_PROGRESS || state === QUOTE_STATUSES.APPROVED;
-    } else {
-      // Customers can reject quotes only in approved state
-      return state === QUOTE_STATUSES.APPROVED;
-    }
-  }
-
   canAcceptQuote(): boolean {
     // Provider can only accept if expected date is set
     if (this.currentUserRole === 'seller') {
       return !!this.quote?.expectedQuoteCompletionDate;
     }
     return true;
-  }
-
-  getAcceptButtonTooltip(): string {
-    if (this.currentUserRole === 'seller' && !this.quote?.expectedQuoteCompletionDate) {
-      return 'QUOTES.DETAILS._expected_date_required';
-    }
-    return '';
   }
 
   /** Provider accepting a pending request (tender invites: only while the tender is running). */
@@ -682,7 +662,6 @@ export class QuoteDetailsModalComponent implements OnInit, OnChanges {
     this.quoteService.getTenderingQuotesByExternalId(this.currentUserId, coordinatorId, API_ROLES.BUYER).subscribe({
       next: (relatedQuotes) => {
         this.cdr.markForCheck();
-        console.log(`Found ${relatedQuotes.length} related tendering quotes to cancel`);
 
         // Step 2: Cancel all related tendering quotes in parallel
         const cancelRelatedObservables = relatedQuotes.map(relatedQuote =>

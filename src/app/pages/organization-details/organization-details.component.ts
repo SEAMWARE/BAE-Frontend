@@ -1,4 +1,4 @@
-import { Location, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, Renderer2, ViewChild, inject } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -65,7 +65,6 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
   private localStorage = inject(LocalStorageService);
   private eventMessage = inject(EventMessageService);
   private accService = inject(AccountServiceService);
-  private location = inject(Location);
   private api = inject(ApiServiceService);
   private renderer = inject(Renderer2);
   private themeService = inject(ThemeService);
@@ -302,7 +301,6 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
     return this.accService.getOrgInfo(ownerId).then(org => {
       if (this.currentRequestKey() !== requestKey) { return; }
       this.orgInfo = org;
-      console.log(this.orgInfo)
       const chars = this.orgInfo?.partyCharacteristic ?? [];
       for (const item of chars) {
         if (item.name == 'logo') {
@@ -413,10 +411,6 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
     }
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  back() {
-    this.location.back();
   }
 
   openDescModal(event: Event) {
@@ -545,12 +539,6 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
     const idx = filter.selectedIds.indexOf(option.id);
     if (idx > -1) filter.selectedIds.splice(idx, 1);
     else filter.selectedIds.push(option.id);
-    this.reloadServices();
-  }
-
-  clearToolbarFilterSelection(filter: ToolbarFilter, event: Event): void {
-    event.stopPropagation();
-    filter.selectedIds = [];
     this.reloadServices();
   }
 
@@ -739,14 +727,6 @@ export class OrganizationDetailsComponent implements OnInit, AfterViewInit, OnDe
     if (this.showServiceSort) { this.showServiceSort = false; changed = true; }
     if (this.showCategoryDropdown) { this.showCategoryDropdown = false; changed = true; }
     if (changed) this.cdr.detectChanges();
-  }
-
-  hasLongWord(str: string | undefined, threshold = 20) {
-    if (str) {
-      return str.split(/\s+/).some(word => word.length > threshold);
-    } else {
-      return false
-    }
   }
 
 }

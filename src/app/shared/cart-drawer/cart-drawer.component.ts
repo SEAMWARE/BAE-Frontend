@@ -1,9 +1,7 @@
 import { Component, Input, OnChanges, OnInit, SimpleChanges, ChangeDetectorRef, OnDestroy, ChangeDetectionStrategy, inject } from '@angular/core';
-import {LocalStorageService} from "../../services/local-storage.service";
 import { ShoppingCartServiceService } from 'src/app/services/shopping-cart-service.service';
 import {EventMessageService} from "../../services/event-message.service";
 import { NotificationService } from '../../services/notification.service';
-import { PriceServiceService } from 'src/app/services/price-service.service';
 import { ApiServiceService } from 'src/app/services/product-service.service';
 import { cartProduct } from '../../models/interfaces';
 import type { PriceLine } from '../price-plan-drawer/price-plan-drawer.component';
@@ -33,9 +31,7 @@ interface CartItem extends Omit<cartProduct, 'options'> {
     imports: [IconComponent, DrawerComponent, ButtonComponent, LoadingSpinnerComponent, NgClass, TranslatePipe]
 })
 export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
-  private localStorage = inject(LocalStorageService);
   private eventMessage = inject(EventMessageService);
-  private priceService = inject(PriceServiceService);
   private cartService = inject(ShoppingCartServiceService);
   private api = inject(ApiServiceService);
   private cdr = inject(ChangeDetectorRef);
@@ -49,7 +45,6 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
   items: CartItem[] = [];
   groupedItems: CartItem[][] = [];
   showBackDrop=true;
-  check_custom=false;
   loading=false;
   errorMessage='';
   showError=false;
@@ -65,7 +60,6 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
     .pipe(takeUntil(this.destroy$))
     .subscribe(ev => {
       if(ev.type === 'AddedCartItem') {
-        console.log('Elemento añadido')
         this.loading=true;
         this.getCart();
       } else if(ev.type === 'RemovedCartItem') {
@@ -75,8 +69,6 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
       // Raised by the header or the cart service, outside this view
       this.cdr.markForCheck();
     })
-    console.log('Elementos en el carrito....')
-    console.log(this.items)
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -91,21 +83,14 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
     this.destroy$.complete();
   }
 
-  get objectKeys() {
-    return Object.keys;
-  }
-
   getCart(){
     try {
       this.cartService.getShoppingCart().then(async data => {
-        console.log('---CARRITO API---')
-        console.log(data)
         this.items=data as unknown as CartItem[];
         await this.getProviderInfo();
         this.groupItemsByOwner();
         this.loading=false;
         this.cdr.detectChanges();
-        console.log('------------------')
       })
     } catch (error) {
       this.loading=false;
@@ -132,7 +117,6 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
   async deleteProduct(product: CartItem){
     try {
       await this.cartService.removeItemShoppingCart(product.id);
-      console.log('deleted');
       this.eventMessage.emitRemovedCartItem(product);
       this.notificationService.showSuccess('SHOPPING_CART._remove_item_success');
     } catch (error: unknown) {
@@ -171,11 +155,10 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
         const product = await this.api.getProductSpecification(offer.productSpecification!.id!)
         entry.relatedParty=product.relatedParty
       } catch (error) {
-        console.log('--- not found?')
-        console.log(error)
+        console.error('--- not found?')
+        console.error(error)
         if((error as { status?: number }).status==404){
           await this.cartService.removeItemShoppingCart(entry.id);
-          console.log('deleted');
           this.eventMessage.emitRemovedCartItem(entry);
         }
         this.loading=false;
@@ -201,7 +184,6 @@ export class CartDrawerComponent implements OnInit, OnChanges, OnDestroy {
         return groups;
       }, {})
     );
-    console.log(groupedByOwner)
     this.groupedItems=groupedByOwner;    
   }
 

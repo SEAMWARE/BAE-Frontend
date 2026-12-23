@@ -27,7 +27,6 @@ import { LandingStatsComponent } from './landing-stats/landing-stats.component';
 import { LandingWhatsDome } from './landing-whatsdome/landing-whatsdome.component';
 import { ButtonComponent } from 'src/app/shared/button/button.component';
 import { SearchInputComponent } from 'src/app/shared/search-input/search-input.component';
-import { nowEpochSeconds } from 'src/app/shared/date-utils';
 
 export interface ILandingStats {
   services: number;
@@ -59,7 +58,6 @@ export class LandingComponent implements OnInit, OnDestroy {
 
   private unSub = new Subject<void>();
   productOfferings?: ProductOffering[];
-  protected MAX_CATEGORIES_PER_PRODUCT_OFFERING = 3;
 
   currentTheme: ThemeConfig | null = null;
 
@@ -123,7 +121,6 @@ export class LandingComponent implements OnInit, OnDestroy {
   private checkRouteForToken() {
     const token = this.route.snapshot.queryParamMap.get('token')
     if (token != null) {
-      console.log(`Token ${token}`)
       this.loginService.getLogin(token).then((data) => {
         const info = {
           id: data.id,
@@ -151,20 +148,9 @@ export class LandingComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       });
       this.router.navigate(['/']);
-    } else {
-      const aux = this.localStorage.getObject('login_items') as LoginInfo;
-      if (JSON.stringify(aux) != '{}') {
-        console.debug(aux);
-        console.debug('moment');
-        console.info(`Expire: ${new Date(aux['expire'] * 1000)}`);
-        console.debug(`Now: ${Date.now()}`);
-        console.debug(`Remain: ${aux['expire'] - nowEpochSeconds()}s`);
-        console.debug(aux['expire'] - nowEpochSeconds() <= 5);
-      }
     }
 
     this.cdr.markForCheck();
-    console.log('----')
   }
 
   private getFirstThreeRandomProductOfferings(): void {

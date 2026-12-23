@@ -122,7 +122,7 @@
             <div
               [ngClass]="viewMode === 'list' ? 'flex flex-col gap-4' : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4'">
               @for (prod of privateItems; track prod.id; let index = $index) {
-              <bae-off-card data-cy="basePrivateCard" [productOff]="prod" [cardId]="index" [viewMode]="viewMode"
+              <bae-off-card data-cy="basePrivateCard" [productOff]="prod" [viewMode]="viewMode"
                 class="size-full"></bae-off-card>
               } @empty {
               <div class="col-span-full">
@@ -157,7 +157,7 @@
             <div
               [ngClass]="viewMode === 'list' ? 'flex flex-col gap-4' : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4'">
               @for (prod of publicItems; track prod.id; let index = $index) {
-              <bae-off-card data-cy="baeCard" [productOff]="prod" [cardId]="index" [viewMode]="viewMode"
+              <bae-off-card data-cy="baeCard" [productOff]="prod" [viewMode]="viewMode"
                 class="size-full"></bae-off-card>
               } @empty {
               <div data-cy="searchNoOffersFound" class="col-span-full">

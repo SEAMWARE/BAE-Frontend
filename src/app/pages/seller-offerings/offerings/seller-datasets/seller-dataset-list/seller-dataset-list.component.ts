@@ -124,11 +124,6 @@ export class SellerDatasetListComponent implements OnInit, OnDestroy {
     this.router.navigate([SellerOfferingsPaths.datasets.new()]);
   }
 
-  goToUpdate(id: string): void {
-    // The offer of a dataset is opened inside the datasets section, so going back returns to it
-    this.router.navigate([SellerOfferingsPaths.datasets.edit(id)]);
-  }
-
   private hasLongWord(text: string | undefined, threshold = 20): boolean {
     return !!text && text.split(/\s+/).some(word => word.length > threshold);
   }

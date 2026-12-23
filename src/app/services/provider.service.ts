@@ -1,8 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { EMPTY, Observable, catchError, expand, forkJoin, lastValueFrom, map, of, reduce } from 'rxjs';
+import { EMPTY, Observable, catchError, expand, lastValueFrom, map, of, reduce } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { FilterOptions } from '../models/filter-options.model';
 import { PageResult } from '../models/pagination.model';
 import {
   PROVIDER_COUNTRY_LIST_URL,
@@ -41,31 +40,6 @@ export class ProviderService {
   private http = inject(HttpClient);
   private readonly endpoint = `${environment.BASE_URL}/party/organization`;
 
-  getProviders(params: { fields?: string; offset?: number; limit?: number } = {}): Observable<Provider[]> {
-    let httpParams = new HttpParams();
-    if (params.fields) {
-      httpParams = httpParams.set('fields', params.fields);
-    }
-    if (params.offset !== undefined) {
-      httpParams = httpParams.set('offset', params.offset.toString());
-    }
-    if (params.limit !== undefined) {
-      httpParams = httpParams.set('limit', params.limit.toString());
-    }
-
-    const url = `${this.endpoint}${httpParams.toString() ? '?' + httpParams.toString() : ''}`;
-
-    return this.http.get<Provider[]>(url).pipe(
-      map(response => {
-        return Array.isArray(response) ? response : [];
-      }),
-      catchError((error) => {
-        console.warn('Provider API failed:', error);
-        return of([]);
-      })
-    );
-  }
-
   /** Organizations with launched offerings, for the providers directory. `keyword` needs the
    * proxy's search engine (the party API has no name regex to fall back on). */
   async getProviderDirectoryPage(params: { offset: number; limit: number; keyword?: string; sort?: string }): Promise<PageResult<Provider>> {
@@ -82,25 +56,6 @@ export class ProviderService {
     const response = await lastValueFrom(this.http.get<Provider[]>(this.endpoint, { params: httpParams, observe: 'response' }));
     const items = Array.isArray(response.body) ? response.body : [];
     return { items, total: Number(response.headers.get('X-Total-Count') ?? items.length) };
-  }
-
-  getProviderById(id: string): Observable<Provider> {
-    const targetUrl = `${this.endpoint}/${id}`;
-
-    // Use CORS proxy if calling external DOME API directly
-    const isExternalUrl = targetUrl.startsWith('https://');
-    const url = isExternalUrl ? `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}` : targetUrl;
-
-    return this.http.get<Provider | CorsProxyResponse>(url).pipe(
-      map(response => {
-        // Parse CORS proxy response if used
-        return isExternalUrl ? JSON.parse((response as CorsProxyResponse).contents) : response as Provider;
-      }),
-      catchError((error) => {
-        console.warn('Provider by ID API failed:', error);
-        throw error;
-      })
-    );
   }
 
   getProvidersForTender(): Observable<Provider[]> {
@@ -166,41 +121,6 @@ export class ProviderService {
         return of<ProviderCountryOption[]>([]);
       })
     );
-  }
-
-  //Methods for the search engine
-  //TODO: Check if this is still necessary after we change the main endpoint
-  getFilterOptions(): Observable<FilterOptions> {
-    const base = this.buildBackendUrl(environment.searchOrganizationsEndpoint).replace(/\/searchOrganizations.*$/, '');
-    const categories$ = this.http.get<ListOrWrapped<string>>(`${base}/categories`).pipe(
-      map(res => (Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [])),
-      catchError(err => {
-        console.warn('Categories API failed:', err);
-        return of<string[]>([]);
-      })
-    );
-
-    const countries$ = this.http.get<ListOrWrapped<string>>(`${base}/countries`).pipe(
-      map(res => (Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [])),
-      catchError(err => {
-        console.warn('Countries API failed:', err);
-        return of<string[]>([]);
-      })
-    );
-
-    const complianceLevels$ = this.http.get<ListOrWrapped<string>>(`${base}/complianceLevels`).pipe(
-      map(res => (Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [])),
-      catchError(err => {
-        console.warn('ComplianceLevels API failed:', err);
-        return of<string[]>([]);
-      })
-    );
-
-    return forkJoin({
-      categories: categories$,
-      countries: countries$,
-      complianceLevels: complianceLevels$,
-    });
   }
 
   private buildBackendUrl(endpoint: string): string {
