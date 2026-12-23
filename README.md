@@ -61,8 +61,8 @@ The complete role list, selection rules and the procedure to add a new role are 
 `theme.json`, the colors, the translations and how to deploy it.
 
 ## Using Theme Data in Components
-To use theme data (like the logo URL) in a component, inject the and subscribe to the observable. The best practice is to use
-the `async` pipe in your template. `ThemeService currentTheme$`
+To use theme data (like the logo URL) in a component, inject `ThemeService` and subscribe to its `currentTheme$` observable, preferably
+with the `async` pipe in the template.
 
 **Example:** `header.component.ts`
 

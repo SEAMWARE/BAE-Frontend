@@ -1,7 +1,7 @@
 // Writes the package.json of the published package into the build output, so that what is published is
 // only the compiled portal and installing it brings none of the Angular dependencies.
 // Usage: node scripts/package-dist.mjs [version]   (the version defaults to the one of package.json)
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const dist = new URL('dist/bae-frontend/', root);
@@ -30,4 +30,6 @@ const manifest = {
 };
 
 writeFileSync(new URL('package.json', dist), JSON.stringify(manifest, null, 2) + '\n');
+// The page of the package in npm shows it
+copyFileSync(new URL('README.md', root), new URL('README.md', dist));
 console.log(`${manifest.name}@${manifest.version} ready in dist/bae-frontend`);
