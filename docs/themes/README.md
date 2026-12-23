@@ -8,6 +8,7 @@ images that the portal reads when it starts. You do not build the portal to add 
 - [How the portal loads it](#how-the-portal-loads-it)
 - [Keys of theme.json](#keys-of-themejson)
 - [Colors](#colors)
+- [Variables for theme.css](variables.md)
 - [Texts and translations](#texts-and-translations)
 - [When something does not show](#when-something-does-not-show)
 
@@ -231,9 +232,10 @@ body.theme-acme {
 ```
 
 The stylesheet of the theme loads before the styles of the portal, so a rule needs at least the specificity of `body.theme-<id>` to win.
-The component variables, such as `--button-*` or `--table-*`, are listed in [styles.css](../../src/styles.css) and in the README of each
-[shared component](../../src/app/shared). They can change between versions of the portal. The tokens of the table above do not change
-without a new `schemaVersion`.
+
+**[Variables for theme.css](variables.md)** lists every variable a theme can set, by component, with what it colors: buttons, tables, cards,
+badges, alerts and the rest. They can change between versions of the portal. The tokens of the table above do not change without a new
+`schemaVersion`.
 
 ## Texts and translations
 
