@@ -64,10 +64,13 @@
       "tertiary-50": "rgb(31 39 37)",
       "tertiary-100": "rgb(27 45 39)",
       "header-v2-top-bg": "#0f3f2e",
-      "header-v2-glass-bg": "rgba(15, 63, 46, 0.55)"
+      "header-v2-glass-bg": "rgba(15, 63, 46, 0.55)",
+      "header-v2-text": "rgb(255 255 255)"
     },
     "dark": {
-      "header-v2-top-bg": "#0f3f2e"
+      "header-v2-top-bg": "#0f3f2e",
+      "header-v2-glass-bg": "rgba(15, 63, 46, 0.55)",
+      "header-v2-text": "rgb(255 255 255)"
     }
   }
 }
