@@ -1,0 +1,37 @@
+<app-card>
+  <div appCardHeader>
+    <h3 class="text-xl font-bold text-content">{{ 'PROFILE._roles' | translate }}</h3>
+    <p class="mt-1 text-sm text-content-muted">{{ 'PROFILE._roles_subtitle' | translate }}</p>
+  </div>
+  <div class="flex flex-col divide-y divide-line">
+    @for (group of groups(); track $index) {
+    <div class="py-4 first:pt-0 last:pb-0" data-cy="roleGroup">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <h4 class="text-sm font-semibold text-content">
+          @if (group.organization) {
+          {{ 'PROFILE._roles_organization' | translate: { name: group.organization } }}
+          } @else {
+          {{ 'PROFILE._roles_user' | translate }}
+          }
+        </h4>
+        @if (group.current) {
+        <bae-badge variant="plain" size="sm" status="success" [label]="'PROFILE._roles_current' | translate" />
+        }
+      </div>
+      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        @for (role of group.roles; track role.label) {
+        <li class="flex items-start gap-3 rounded-lg border border-line bg-surface-muted px-3 py-2.5">
+          <app-icon [name]="role.icon" class="mt-0.5 shrink-0 text-accent" />
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-content">{{ role.label | translate }}</p>
+            <p class="text-xs text-content-muted">{{ role.description | translate }}</p>
+          </div>
+        </li>
+        } @empty {
+        <li class="text-sm text-content-muted">{{ 'PROFILE._roles_none' | translate }}</li>
+        }
+      </ul>
+    </div>
+    }
+  </div>
+</app-card>

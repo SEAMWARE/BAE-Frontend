@@ -29,6 +29,7 @@ import { ButtonComponent } from '../../../../shared/button/button.component';
 import { TableInputComponent } from '../../../../shared/forms/table-input/table-input.component';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ProfileRolesComponent } from '../profile-roles/profile-roles.component';
 
 
 @Component({
@@ -36,7 +37,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     templateUrl: './org-info.component.html',
     styleUrl: './org-info.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LoadingSpinnerComponent, ContentCardComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, HelpIconComponent, AttachmentUploadComponent, NgClass, ButtonComponent, TableInputComponent, ModalComponent, TranslatePipe, AlertComponent]
+    imports: [LoadingSpinnerComponent, ContentCardComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, HelpIconComponent, AttachmentUploadComponent, NgClass, ButtonComponent, TableInputComponent, ModalComponent, TranslatePipe, AlertComponent, ProfileRolesComponent]
 })
 export class OrgInfoComponent implements OnInit, OnDestroy {
   private localStorage = inject(LocalStorageService);
@@ -57,7 +58,6 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
   loading = false;
   profile: Organization | undefined;
   partyId = '';
-  token = '';
   email = '';
   selectedDate: string | undefined;
   isReadOnly = false;
@@ -153,7 +153,6 @@ export class OrgInfoComponent implements OnInit, OnDestroy {
 
       this.orgFields = this.buildOrgFields();
       this.contactMediumColumns = this.buildContactMediumColumns();
-      this.token = aux.token;
       this.email = aux.email;
       this.profileForm.reset();
       this.getProfile();

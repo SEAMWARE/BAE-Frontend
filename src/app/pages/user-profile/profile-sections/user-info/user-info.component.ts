@@ -15,13 +15,14 @@ import { ContentCardComponent } from '../../../../shared/content-card/content-ca
 import { DynamicFormComponent } from '../../../../shared/forms/dynamic-form/dynamic-form.component';
 import { ButtonComponent } from '../../../../shared/button/button.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ProfileRolesComponent } from '../profile-roles/profile-roles.component';
 
 @Component({
     selector: 'user-info',
     templateUrl: './user-info.component.html',
     styleUrl: './user-info.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [LoadingSpinnerComponent, ContentCardComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, ButtonComponent, TranslatePipe]
+    imports: [LoadingSpinnerComponent, ContentCardComponent, DynamicFormComponent, FormsModule, ReactiveFormsModule, ButtonComponent, ProfileRolesComponent, TranslatePipe]
 })
 export class UserInfoComponent implements OnInit, OnDestroy {
   private localStorage = inject(LocalStorageService);
@@ -33,13 +34,11 @@ export class UserInfoComponent implements OnInit, OnDestroy {
   loading = false;
   profile: Individual | undefined;
   partyId = '';
-  token = '';
   email = '';
 
   readonly accountFields: FormField[] = [
     { type: 'string', name: 'username', label: 'PROFILE._user_id', readonly: true, colSpan: 1 },
     { type: 'string', name: 'email', label: 'PROFILE._email', readonly: true, colSpan: 1 },
-    { type: 'string', name: 'token', label: 'PROFILE._token', readonly: true },
   ];
 
   accountForm = buildFormGroup(this.accountFields);
@@ -128,10 +127,8 @@ export class UserInfoComponent implements OnInit, OnDestroy {
         this.accountService.getOrgInfo(this.partyId).then(_data => {
         })
       }
-      this.token = aux.token;
       this.email = aux.email;
       this.accountForm.controls['email'].setValue(this.email);
-      this.accountForm.controls['token'].setValue(this.token);
       //this.partyId = aux.partyId;
       this.getProfile();
     }
