@@ -66,11 +66,6 @@ export class CartCardComponent implements OnInit {
     if(this.productOff?.productOfferingTerm != undefined){
       this.check_terms=true;
       this.cdr.detectChanges();
-      /*if(this.productOff.productOfferingTerm.length == 1 && this.productOff.productOfferingTerm[0].name == undefined){
-        this.check_terms=false;
-      } else {
-        this.check_terms=true;
-      }*/
     }
 
     if(this.prodSpec?.productSpecCharacteristic != undefined){

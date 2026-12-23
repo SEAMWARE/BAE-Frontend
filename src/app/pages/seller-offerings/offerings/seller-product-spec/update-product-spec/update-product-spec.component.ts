@@ -898,7 +898,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     }
     //BUNDLE
     if (prod.isBundle == true) {
-      //this.bundleChecked=true;
       this.toggleBundleCheck();
       //Ver como añadir los productos al bundle
       this.prodSpecsBundle = prod.bundledProductSpecification ?? [];
@@ -922,16 +921,10 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
 
           // Add verified certifcates
 
-          //let cert = certifications.find(item => `${item.name}:VC` === entry.name)
-          //if (cert) {
-          //  const val = entry.productSpecCharacteristicValue[0].value
-          //this.verifiedISO[cert.name] = val
-          //}
           continue
         }
 
 
-        //const index = this.availableISOS.findIndex(item => item.name === entry.name);
         const entryName = entry.name ?? '';
         const cleanedName = entryName
           .replace('Compliance:', '')
@@ -1089,9 +1082,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
       this.selectedISOS = this.selectedISOS.filter((_, i) => i !== index);
       this.availableISOS = [...this.availableISOS, { name: cleanedName, mandatory: iso.mandatory, domesupported: iso.domesupported }];
 
-      //if (iso.name in this.verifiedISO) {
-      //  delete this.verifiedISO[iso.name]
-      //}
     }
     this.cdr.markForCheck();
   }
@@ -1218,8 +1208,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     const options = {
       "filters": ['Active', 'Launched'],
       "partyId": this.partyId,
-      //"sort": undefined,
-      //"isBundle": false
     }
 
     this.paginationService.getItemsPaginated(this.prodSpecRelPage, this.PROD_SPEC_LIMIT, next, this.prodSpecRels, this.nextProdSpecRels, options,
@@ -1552,8 +1540,6 @@ export class UpdateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         brand: this.generalForm.value.brand,
         productNumber: this.generalForm.value.number != null ? this.generalForm.value.number : '',
         lifecycleStatus: this.generalForm.value.lifecycleStatus ?? 'Active',
-        //isBundle: this.bundleChecked,
-        //bundledProductSpecification: this.prodSpecsBundle,
         productSpecCharacteristic: this.withDatasetPolicyEdited(this.withDatasetCredentials(this.withApiCharacteristics(this.finishChars))),
         productSpecificationRelationship: rels,
         attachment: this.buildAttachments(),

@@ -129,7 +129,6 @@ export class UserInfoComponent implements OnInit, OnDestroy {
       }
       this.email = aux.email;
       this.accountForm.controls['email'].setValue(this.email);
-      //this.partyId = aux.partyId;
       this.getProfile();
     }
   }
@@ -177,11 +176,9 @@ export class UserInfoComponent implements OnInit, OnDestroy {
     this.accountForm.controls['username'].setValue(profile.externalReference?.[0]?.name);
     this.userProfileForm.controls['name'].setValue(profile.givenName);
     this.userProfileForm.controls['lastname'].setValue(profile.familyName);
-    //this.userProfileForm.controls['treatment'].setValue(profile.title);
     this.userProfileForm.controls['maritalstatus'].setValue(profile.maritalStatus);
     this.userProfileForm.controls['gender'].setValue(profile.gender);
     this.userProfileForm.controls['nacionality'].setValue(profile.nacionality);
-    //this.userProfileForm.controls['birthdate'].setValue(profile.birthDate);
     this.userProfileForm.controls['city'].setValue(profile.placeOfBirth);
     this.userProfileForm.controls['country'].setValue(profile.countryOfBirth);
   }

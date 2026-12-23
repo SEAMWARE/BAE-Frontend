@@ -951,8 +951,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
         return this.productOfferForm.get('edcContractDefinition')?.valid || false;
       case 'procurement': // Procurement Mode
         return this.productOfferForm.get('procurementMode')?.valid || false;
-      // case 'replication':
-      //   return this.productOfferForm.get('replicationMode')?.valid || false;
       default:
         return true;
     }
@@ -1252,20 +1250,11 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
     if (this.offer.productOfferingTerm) {
 
       // Mantener el primer término (licencia) incluso si está vacío
-      //const licenseTerm = this.offer.productOfferingTerm[0];
       const licenseTerm = this.offer.productOfferingTerm.find(
         element => this.isLicenseTerm(element)
       );
 
       // Filtrar el resto de términos
-
-      /*const otherTerms = this.offer.productOfferingTerm.filter(
-        (term: any) => term.name !== 'License'
-      ) ?? [];
-
-
-      // Reconstruir el array con el término de licencia en la posición 0
-      this.offer.productOfferingTerm = [licenseTerm, ...otherTerms];*/
 
       if (licenseTerm) {
         this.productOfferForm.patchValue({
@@ -1317,22 +1306,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
           }
         }))
       }
-      /*console.log('Checking procurement terms...');
-      this.offer.productOfferingTerm.forEach((term: any) => {
-        console.log('Checking term:', term);
-        if(term.name == 'procurement') {
-          console.log('Found procurement term:', term);
-          const procurementValue = {
-            id: term.description,
-            name: term.description
-          };
-          console.log('Setting procurement value:', procurementValue);
-          this.productOfferForm.patchValue({
-            procurementMode: procurementValue
-          });
-          console.log('Form value after patch:', this.productOfferForm.value);
-        }
-      })*/
     }
 
     // Price Plans
@@ -2357,7 +2330,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
             if (entry.priceComponents.added.length > 0) {
               //Crear price comp
               for (const item of entry.priceComponents.added) {
-                //finalPriceComps.push(this.createPriceComponent(item,change.currentValue.currency))
                 const compCreated = await this.createPriceComponent(item, entry?.newValue!.currency)
                 finalPriceComps.push(compCreated)
               }
@@ -2455,25 +2427,6 @@ export class OfferComponent implements OnInit, OnChanges, OnDestroy, LeaveConfir
     });
 
     // Limpiar términos vacíos en productOfferingTerm
-    /*if (basePayload.productOfferingTerm) {
-      // Mantener el primer término (licencia) incluso si está vacío
-      //const licenseTerm = basePayload.productOfferingTerm[0];
-      let licenseTerm = basePayload.productOfferingTerm.find((element: { name: any; }) => element.name == 'License')
-      if(!licenseTerm){
-        licenseTerm={
-          name: 'License',
-          description: basePayload.productOfferingTerm[0].description
-        }
-      }
-
-      // Filtrar el resto de términos
-      const otherTerms = this.offer.productOfferingTerm.filter(
-        (term: any) => term.name !== 'License'
-      ) ?? [];
-
-      // Reconstruir el array con el término de licencia en la posición 0
-      basePayload.productOfferingTerm = [licenseTerm, ...otherTerms];
-    }*/
 
 
     try {

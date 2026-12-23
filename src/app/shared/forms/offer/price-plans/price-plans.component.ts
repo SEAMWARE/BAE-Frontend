@@ -98,8 +98,6 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
       } else {
         this.priceType='tailored'
       }
-      //this.paymentOnlineControl.setValue(this.paymentOnline);
-      //this.paymentOnlineControl.disable();
     } else {
       this.priceType = 'free';
     }
@@ -483,8 +481,6 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
       if (this.pricePlans.length === 0) {
         this.paymentOnline = false;
         this.priceType = 'free';
-        //this.paymentOnlineControl.setValue(false);
-        //this.paymentOnlineControl.enable();
         this.cdr.detectChanges();
       }
     }
@@ -631,11 +627,6 @@ export class PricePlansComponent implements OnInit, OnDestroy, ControlValueAcces
     if (this.pricePlans.length === 0) {
       this.priceType = 'free';
     }
-    /*if (this.pricePlans.length === 0) {
-      this.paymentOnlineControl.enable();
-    } else {
-      this.paymentOnlineControl.disable();
-    }*/
     this.cdr.detectChanges();
   }
 

@@ -231,7 +231,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   goToInventory() {
-    //this.router.navigate(['/product-inventory']);
     this.router.navigate([ProductOrdersPaths.root()]);
   }
 

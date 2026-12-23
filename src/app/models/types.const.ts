@@ -1,6 +1,4 @@
 export const TYPES= {
-    //CHARGE_PERIOD: CHARGE_PERIOD,
-    //CURRENCY_CODE: CURRENCY_CODE,
     PRICE: {
         ONE_TIME: 'one time',
         RECURRING: 'recurring',

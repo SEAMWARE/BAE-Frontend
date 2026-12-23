@@ -1,10 +1,7 @@
 export const environment = {
-  //BASE_URL: 'https://dome-marketplace.org',
   BASE_URL: 'http://localhost:8004',
   isProduction: false,
   PAYMENT_URL: '/revenue',
-  //API_PORT: 8004,
-  //API_PORT: 443,
   LEGACY_PREFIX: '',
   PRODUCT_CATALOG: '/catalog',
   SERVICE: '/service',
@@ -22,7 +19,6 @@ export const environment = {
 
   searchOrganizationsEndpoint: '/search-bck/api/searchOrganizations',
   providerCountriesUrl: 'https://raw.githubusercontent.com/DOME-Marketplace/eu-eea-countries/refs/heads/main/countries.json',
-  //searchOrganizationsEndpoint: 'org-api/searchOrganizations',
 
   CUSTOMER_BILLING: '/customerBill',
   CONSUMER_BILLING_URL: 'http://localhost:8640',

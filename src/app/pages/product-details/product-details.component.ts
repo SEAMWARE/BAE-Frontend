@@ -17,7 +17,6 @@ import type { UsageSpecification } from 'src/app/services/usage-service.service'
 type Product = ProductOffering;
 /** A certification of the list the portal knows, with the link to the proof the seller attached to it. */
 type ComplianceCert = (typeof certifications)[number] & { href?: unknown };
-//type CharacteristicValueSpecification = CharacteristicValueSpecification;
 import { Location, NgClass, NgTemplateOutlet, CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject } from "rxjs";
@@ -240,7 +239,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
             this.toastVisibility = true;
 
             this.cdr.detectChanges();
-            //document.getElementById("progress-bar")?.classList.toggle("hover:w-100");
             const element = document.getElementById("progress-bar")
             const parent = document.getElementById("toast-add-cart")
             if (element != null && parent != null) {
@@ -818,8 +816,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
     if (this.descriptionTextRef && !this.showDescriptionReadMore) {
       setTimeout(() => this.checkDescriptionOverflow(), 0);
     }
-    // Trigger change detection after the view has been initialized
-    //this.setImageHeight();
   }
 
   checkOverflow() {
@@ -854,122 +850,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
     document.body.style.overflow = '';
   }
 
-  /*async addProductToCart(productOff:Product| undefined,options:boolean){
-    //this.localStorage.addCartItem(productOff as Product);
-    if(options==true){
-      console.log('termschecked:')
-      console.log(this.selected_terms)
-      if(productOff!= undefined && productOff?.productOfferingPrice != undefined){
-        let prodOptions = {
-          "id": productOff?.id,
-          "name": productOff?.name,
-          "image": this.getProductImage(),
-          "href": productOff.href,
-          "options": {
-            "characteristics": this.selected_chars,
-            "pricing": this.selected_price
-          },
-          "termsAccepted": this.selected_terms
-        }
-        this.lastAddedProd=prodOptions;
-      await this.cartService.addItemShoppingCart(prodOptions).subscribe({
-        next: data => {
-            console.log(data)
-            console.log('Update successful');
-            //TOGGLE TOAST
-            this.toastVisibility=true;
-
-            this.cdr.detectChanges();
-            //document.getElementById("progress-bar")?.classList.toggle("hover:w-100");
-            let element = document.getElementById("progress-bar")
-            let parent = document.getElementById("toast-add-cart")
-            if (element != null && parent != null) {
-              element.style.width = '0%'
-              element.offsetWidth
-              element.style.width = '100%'
-              setTimeout(() => {
-                this.toastVisibility=false
-              }, 3500);
-            }
-        },
-        error: error => {
-            console.error('There was an error while updating!', error);
-            if(error.error.error){
-              console.log(error)
-              this.errorMessage='Error: '+error.error.error;
-            } else {
-              this.errorMessage='There was an error while adding item to the cart!';
-            }
-            this.showError=true;
-            setTimeout(() => {
-              this.showError = false;
-            }, 3000);
-        }
-      });
-    }
-    } else {
-      if(productOff!= undefined && productOff?.productOfferingPrice != undefined){
-        let prodOptions = {
-          "id": productOff?.id,
-          "name": productOff?.name,
-          "image": this.getProductImage(),
-          "href": productOff.href,
-          "options": {
-            "characteristics": this.selected_chars,
-            "pricing": this.selected_price
-          },
-          "termsAccepted": true
-        }
-        this.lastAddedProd=prodOptions;
-      await this.cartService.addItemShoppingCart(prodOptions).subscribe({
-        next: data => {
-            console.log(data)
-            console.log('Update successful');
-            //TOGGLE TOAST
-            this.toastVisibility=true;
-
-            this.cdr.detectChanges();
-            //document.getElementById("progress-bar")?.classList.toggle("hover:w-100");
-            let element = document.getElementById("progress-bar")
-            let parent = document.getElementById("toast-add-cart")
-            if (element != null && parent != null) {
-              element.style.width = '0%'
-              element.offsetWidth
-              element.style.width = '100%'
-              setTimeout(() => {
-                this.toastVisibility=false
-              }, 3500);
-            }
-        },
-        error: error => {
-            console.error('There was an error while updating!', error);
-            this.errorMessage='There was an error while adding item to the cart!';
-            this.showError=true;
-            setTimeout(() => {
-              this.showError = false;
-            }, 3000);
-        }
-      });
-    }
-    }
-    if(productOff!== undefined){
-      this.eventMessage.emitAddedCartItem(productOff as cartProduct);
-    }
-
-    if(this.cartSelection==true){
-      this.cartSelection=false;
-      this.check_char=false;
-      this.check_terms=false;
-      this.check_prices=false;
-      this.selected_chars=[];
-      this.selected_price={};
-      this.selected_terms=false;
-      this.cdr.detectChanges();
-    }
-    this.cdr.detectChanges();
-  } */
-
-
   private handleError(error: unknown, defaultMessage: string) {
     console.error(defaultMessage, error);
     const errorText = (error as { error?: { error?: string } } | undefined)?.error?.error;
@@ -985,7 +865,6 @@ export class ProductDetailsComponent implements OnInit, OnDestroy, AfterViewChec
 
   async deleteProduct(product: Product | undefined) {
     if (product !== undefined) {
-      //this.localStorage.removeCartItem(product);
       await this.cartService.removeItemShoppingCart(product.id);
       this.eventMessage.emitRemovedCartItem(product as Product);
     }

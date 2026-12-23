@@ -42,13 +42,6 @@ export class ChatbotWidgetComponent implements OnInit {
     this.chatbox = this.el.nativeElement.querySelector<HTMLElement>('.chatbox__support')!
     this.updateChatText();
     this.cdr.markForCheck();
-    // show or hides the box
-    /*if(this.state) {
-      this.chatbox.classList.add('chatbox--active')
-    } else {
-      this.chatbox.classList.remove('chatbox--active')
-    }*/
-    
   }
 
   onSendButton() {

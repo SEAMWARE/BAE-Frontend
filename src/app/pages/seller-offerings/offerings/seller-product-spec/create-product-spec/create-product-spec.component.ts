@@ -898,8 +898,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
     const options = {
       "filters": ['Active', 'Launched'],
       "partyId": this.partyId,
-      //"sort": undefined,
-      //"isBundle": false
     }
 
     this.paginationService.getItemsPaginated(this.prodSpecRelPage, this.PROD_SPEC_LIMIT, next, this.prodSpecRels, this.nextProdSpecRels, options,
@@ -1140,7 +1138,6 @@ export class CreateProductSpecComponent implements OnInit, OnDestroy, DoCheck, L
         relatedParty: [
           {
             id: this.partyId,
-            //href: "http://proxy.docker:8004/party/individual/urn:ngsi-ld:individual:803ee97b-1671-4526-ba3f-74681b22ccf3",
             role: environment.SELLER_ROLE,
             "@referredType": ''
           }

@@ -38,7 +38,6 @@ export const environment = {
   ORDER_LIMIT: 1000,
   CATEGORY_LIMIT: 100,
   SIOP: true,
-  //SIOP: false,
   TAX_RATE: 20,
   CHAT_API: 'https://eng-gpt.dome-marketplace-dev.org/predict',
   SIOP_INFO: {

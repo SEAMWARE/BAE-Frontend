@@ -333,11 +333,7 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       const isCertification = certifications.some(cert => cert.name === char.name);
       const iscredentialConfig = char.valueType === 'credentialsConfiguration';
       const isAuthPolicy = char.valueType === 'authorizationPolicy';
-      //const isSelfAtt = char.name === 'Compliance:SelfAtt';
       const isCompliance = char?.name?.startsWith('Compliance:')
-      /*const isDisabledByPrefix = disabledPrefixes.some(prefix =>
-        char.name === prefix || char.name === `${prefix} - enabled`
-      );*/
 
       return !isCertification && !isCompliance && !iscredentialConfig && !isAuthPolicy;
     });
@@ -496,7 +492,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
     const disabledChar = this.filteredCharacteristics.find(
       item => item.name === cleanName
     );
-    //const isSelected = event.selectedValue === true || event.selectedValue === 'true';
     if (disabledChar) {
       if (!isChecked) {
         // Add it if it's not already in the array
@@ -696,29 +691,6 @@ export class PricePlanDrawerComponent implements OnInit, OnDestroy, OnChanges {
       }
     }
 
-    /*let char = this.filteredCharacteristics.find(item => item.id === event.characteristicId);
-    if (char?.name?.endsWith('- enabled')) {
-      const cleanName = char.name.replace(/- enabled$/, '').trim();
-      const disabledChar = this.filteredCharacteristics.find(
-        item => item.name === cleanName
-      );
-      const isSelected = event.selectedValue === true || event.selectedValue === 'true';
-      if (disabledChar) {
-        if (!isSelected) {
-          // Add it if it's not already in the array
-          if (!this.disabledCharacteristics.includes(disabledChar.id)) {
-            this.disabledCharacteristics.push(disabledChar.id);
-          }
-        } else {
-          // Remove it if it exists
-          this.disabledCharacteristics = this.disabledCharacteristics.filter(
-            id => id !== disabledChar.id
-          );
-          console.log(this.disabledCharacteristics)
-        }
-      }
-    }
-    console.log(char)*/
     this.cdr.markForCheck();
     await this.refreshAppliedMetrics();
     await this.calculatePrice();

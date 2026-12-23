@@ -616,9 +616,6 @@ export class ApiServiceService {
     }
 
     return level;
-    //return 'BL'
-    //return 'P'
-    //return 'PP'
   }
 
   /** Offerings whose price plans bundle a price component metered by this usage spec. */
