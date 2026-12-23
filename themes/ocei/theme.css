@@ -1,0 +1,17 @@
+/* What the tokens of theme.json do not cover. */
+body.theme-ocei {
+  /* Tables (light mode; .dark body in styles.css still wins in dark mode). The shared
+     defaults mix three hues here — secondary-400 teal header, primary-100 mint border,
+     primary-50 cyan row lines — so they're pinned to one green family instead, the way
+     bae's header and border already match. #0E7C54 is primary-100's hue (158°) darkened
+     enough for 5.2:1 against the white header text. */
+  --table-header-bg: var(--theme-primary-100);
+  --table-header-hover-bg: color-mix(in srgb, var(--theme-primary-100) 30%, transparent);
+  --table-border-color: var(--theme-primary-100);
+  --table-row-border-color: color-mix(in srgb, var(--theme-primary-100) 30%, transparent);
+}
+
+/* In dark mode OCEI paints the tertiary-100 surfaces with tertiary-50. */
+.dark body.theme-ocei .dark\:bg-tertiary-100 {
+  background-color: var(--theme-tertiary-50);
+}

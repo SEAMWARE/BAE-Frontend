@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "ocei",
+  "displayName": "OCEI Marketplace",
+  "assets": {
+    "logoUrl": "assets/ocei-logo.png",
+    "defaultLogoUrl": "assets/ocei-logo.png",
+    "faviconUrl": "assets/ocei-logo.png",
+    "jumboBgUrl": "assets/jumboBackground.png",
+    "cardDefaultBgUrl": "assets/cardBackground.png"
+  },
+  "tokens": {
+    "light": {
+      "primary-50": "rgb(74 197 217)",
+      "primary-100": "rgb(0 208 132)",
+      "primary-text": "rgb(255 255 255)",
+      "secondary-50": "rgb(237 249 251)",
+      "secondary-100": "rgb(26 69 76)",
+      "secondary-200": "rgb(16 43 48)",
+      "secondary-300": "rgb(37 99 109)",
+      "secondary-400": "rgb(45 120 132)",
+      "secondary-500": "rgb(9 24 26)",
+      "tertiary-50": "rgb(38 50 56)",
+      "tertiary-100": "rgb(68 110 104)",
+      "header-v2-top-bg": "#F7FAFC",
+      "header-v2-glass-bg": "rgba(7, 18, 40, 0.55)",
+      "header-v2-text": "#00d084"
+    },
+    "dark": {
+      "header-v2-top-bg": "#102b30"
+    }
+  },
+  "stylesheet": "theme.css",
+  "i18n": [
+    "en",
+    "es"
+  ],
+  "links": {
+    "headerLinks": [
+      {
+        "label": "HEADER._home",
+        "url": "/",
+        "isRouterLink": true
+      },
+      {
+        "label": "WORKSPACE._dashboard",
+        "url": "/dashboard",
+        "isRouterLink": true,
+        "requiresLogin": true
+      },
+      {
+        "label": "HEADER._browse",
+        "id": "searchDropdown",
+        "children": [
+          {
+            "label": "HEADER._services",
+            "url": "/search",
+            "isRouterLink": true
+          },
+          {
+            "label": "HEADER._catalogs",
+            "url": "/catalogues",
+            "isRouterLink": true
+          }
+        ]
+      }
+    ],
+    "footerLinks": [],
+    "linkedin": "https://www.linkedin.com/company/o-cei-horizon",
+    "youtube": "https://www.youtube.com/@o-cei"
+  }
+}
