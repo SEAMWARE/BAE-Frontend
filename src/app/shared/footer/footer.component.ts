@@ -39,7 +39,6 @@ export class FooterComponent implements OnInit, OnDestroy {
   socialLinks: { icon: AppIconName; url: string }[] = [];
   footerLinks: NavHeaderLink[] = [];
   defaultFooterLinks: NavLink[] = [];
-  columns: number;
 
   ngOnInit() {
     this.getCurrentThemeData();
@@ -78,7 +77,6 @@ export class FooterComponent implements OnInit, OnDestroy {
         this.logoDarkUrl = theme?.footer?.logoUrl ? undefined : theme?.assets?.logoDarkUrl;
         this.footerLinks = theme?.links?.footerLinks || [];
         this.defaultFooterLinks = this.footerLinks.flatMap((linkGroup) => linkGroup.navLinks || []);
-        this.columns = theme?.links?.footerLinksColsNumber || 0;
 
         this.socialLinks = [];
 

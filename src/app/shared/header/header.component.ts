@@ -20,7 +20,7 @@ import { NotificationService } from '../../services/notification.service';
 import { RefreshLoginServiceService } from '../../services/refresh-login-service.service';
 import { ShoppingCartServiceService } from '../../services/shopping-cart-service.service';
 import { ThemeMode, ThemeService } from '../../services/theme.service';
-import { NavLink, ThemeAuthUrlsConfig, ThemeConfig } from '../../themes';
+import { NavLink, ThemeConfig } from '../../themes';
 import { NgClass, NgTemplateOutlet, UpperCasePipe } from '@angular/common';
 import { DropdownPanelComponent } from '../dropdown-panel/dropdown-panel.component';
 import { ButtonComponent } from '../button/button.component';
@@ -128,7 +128,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
   get visibleLinks(): NavLink[] {
     return this.headerLinks.filter(link => !link.requiresLogin || this.is_logged);
   }
-  themeAuthUrls?: ThemeAuthUrlsConfig;
   themeMode: ThemeMode = ThemeMode.System;
   protected readonly ThemeMode = ThemeMode;
 
@@ -275,7 +274,6 @@ export class HeaderComponent implements OnInit, DoCheck, OnDestroy {
 
     this.themeSubscription = this.themeService.currentTheme$.subscribe(theme => {
       this.currentTheme = theme;
-      this.themeAuthUrls = theme?.authUrls;
 
       const links = theme?.links?.headerLinks || [];
       this.headerLinks = this.resolveLinksEnv(links);

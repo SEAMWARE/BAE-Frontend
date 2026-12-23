@@ -50,9 +50,6 @@
     "youtube": "https://youtube.com/c/ocean-theme-example",
     "twitter": "https://twitter.com/ocean-theme-example"
   },
-  "dashboard": {
-    "showFeaturedOfferings": true
-  },
   "tokens": {
     "light": {
       "primary-50": "rgb(51 153 136)",

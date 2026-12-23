@@ -179,11 +179,6 @@ These make the organization form stricter. All are `false` by default.
 `workspace.sellerOfferingsHelp` adds a help box to the side menu of the dashboard. It has `title`, `description` and `actionLabel`, each a
 translation key or plain text. No value, no box.
 
-### Accepted but without effect
-
-The schema accepts these keys, and no screen reads them yet: `links.privacyPolicy`, `links.termsOfService`,
-`links.footerLinksColsNumber`, `authUrls`, `dashboard.showFeaturedOfferings` and `workspace.offerForm`.
-
 ## Colors
 
 `tokens.light` holds the colors of the theme. `tokens.dark` holds only what differs in dark mode. A key is a CSS variable without its

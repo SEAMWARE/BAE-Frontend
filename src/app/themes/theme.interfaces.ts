@@ -28,8 +28,6 @@ export interface NavLink {
   // Dropdown menu links
   children?: NavLink[];
 
-  icon?: string; // Optional: icon next to the link
-
   /** Shown only while the user is logged in. */
   requiresLogin?: boolean;
 }
@@ -37,7 +35,6 @@ export interface NavLink {
 export interface ThemeLinkConfig {
   headerLinks?: NavLink[];
   footerLinks?: NavHeaderLink[];
-  footerLinksColsNumber?: number;
   marketplaceHomeUrl?: string;
 
   // Social networks
@@ -46,22 +43,9 @@ export interface ThemeLinkConfig {
   twitter?: string;
 
   // Add more theme specific links
-  privacyPolicy?: string;
-  termsOfService?: string;
   contactUs?: string;
   /** Guide to the tailored offering (quotes) process, linked from the quote list. Hidden when unset. */
   tailoredOfferingGuide?: string;
-}
-
-export interface ThemeAuthUrlsConfig {
-  loginUrl?: string; // loginURL
-  registerUrl?: string; // registerURL
-  // Other possible URLs..
-}
-
-export interface DashboardConfig {
-  showFeaturedOfferings?: boolean;
-  // Add more sections
 }
 
 /** Layouts built into the portal that a theme can pick by name. */
@@ -84,18 +68,8 @@ export interface WorkspaceHelpConfig {
   actionLabel: string;
 }
 
-export interface WorkspaceInfoMessageConfig {
-  title: string;
-  description: string;
-}
-
-export interface WorkspaceOfferFormConfig {
-  categoryHelp?: WorkspaceInfoMessageConfig;
-}
-
 export interface WorkspaceConfig {
   sellerOfferingsHelp?: WorkspaceHelpConfig;
-  offerForm?: WorkspaceOfferFormConfig;
 }
 
 /** Rules a theme puts on the organization form of the profile, for organizations that come from its own onboarding. */
@@ -147,13 +121,11 @@ export interface ThemeConfig {
   browserTitle?: string; // Browser tab title
   assets: ThemeAssetConfig;
   links?: ThemeLinkConfig;
-  authUrls?: ThemeAuthUrlsConfig;
   tokens?: ThemeTokens;
   /** CSS of the theme, applied over its tokens. */
   stylesheet?: string;
   /** Languages the theme has texts of its own in. */
   i18n?: string[];
-  dashboard?: DashboardConfig;
   catalogs?: CatalogsPageConfig;
   workspace?: WorkspaceConfig;
   profile?: ProfileThemeConfig;

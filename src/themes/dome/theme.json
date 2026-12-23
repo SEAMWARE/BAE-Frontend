@@ -139,17 +139,12 @@
         ]
       }
     ],
-    "footerLinksColsNumber": 4,
     "marketplaceHomeUrl": "/browse",
     "contactUs": "/contact-us",
     "linkedin": "https://www.linkedin.com/company/dome-marketplace/",
     "youtube": "https://www.youtube.com/channel/UC8UiL59S0JiaYYr14w5eOzA",
     "twitter": "https://x.com/DomeMarketplace",
-    "privacyPolicy": "assets/documents/privacy.pdf",
     "tailoredOfferingGuide": "https://knowledgebase.dome-marketplace.eu/books/tailored-offering-guide"
-  },
-  "dashboard": {
-    "showFeaturedOfferings": true
   },
   "catalogs": {
     "header": "dome",
@@ -183,12 +178,6 @@
       "title": "OFFERINGS._need_help",
       "description": "OFFERINGS._explore_guidelines",
       "actionLabel": "OFFERINGS._view_kb"
-    },
-    "offerForm": {
-      "categoryHelp": {
-        "title": "CREATE_OFFER._cant_find_cat_title",
-        "description": "CREATE_OFFER._cant_find_cat_text"
-      }
     }
   },
   "metaTags": [

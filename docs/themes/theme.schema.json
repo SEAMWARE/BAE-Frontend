@@ -101,9 +101,6 @@
             ]
           }
         },
-        "footerLinksColsNumber": {
-          "type": "integer"
-        },
         "marketplaceHomeUrl": {
           "type": "string"
         },
@@ -116,12 +113,6 @@
         "twitter": {
           "type": "string"
         },
-        "privacyPolicy": {
-          "type": "string"
-        },
-        "termsOfService": {
-          "type": "string"
-        },
         "contactUs": {
           "type": "string"
         },
@@ -130,25 +121,6 @@
         }
       },
       "additionalProperties": false
-    },
-    "authUrls": {
-      "type": "object",
-      "properties": {
-        "loginUrl": {
-          "type": "string"
-        },
-        "registerUrl": {
-          "type": "string"
-        }
-      }
-    },
-    "dashboard": {
-      "type": "object",
-      "properties": {
-        "showFeaturedOfferings": {
-          "type": "boolean"
-        }
-      }
     },
     "catalogs": {
       "type": "object",
@@ -255,9 +227,6 @@
         },
         "requiresLogin": {
           "type": "boolean"
-        },
-        "icon": {
-          "type": "string"
         },
         "environmentName": {
           "type": "string"
