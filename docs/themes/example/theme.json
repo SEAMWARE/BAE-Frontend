@@ -7,7 +7,8 @@
   "assets": {
     "logoUrl": "assets/logo.svg",
     "faviconUrl": "assets/logo.svg",
-    "defaultLogoUrl": "assets/logo.svg"
+    "defaultLogoUrl": "assets/logo.svg",
+    "jumboBgUrl": "assets/hero.svg"
   },
   "tokens": {
     "light": {

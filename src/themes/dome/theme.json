@@ -232,9 +232,6 @@
       "surface-muted": "rgb(235 240 247)",
       "header-v2-top-bg": "#070f24",
       "header-v2-glass-bg": "rgba(7, 18, 40, 0.55)"
-    },
-    "dark": {
-      "header-v2-top-bg": "#070f24"
     }
   },
   "i18n": [
