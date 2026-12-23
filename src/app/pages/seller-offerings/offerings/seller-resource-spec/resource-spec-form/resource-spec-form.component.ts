@@ -27,8 +27,12 @@ import { NotFoundStateComponent } from 'src/app/shared/not-found-state/not-found
 import { CharacteristicItem, CharacteristicsEditorComponent } from 'src/app/shared/forms/characteristics-editor/characteristics-editor.component';
 import { buildFormGroup } from 'src/app/shared/forms/dynamic-form/build-form-group.util';
 import { DynamicFormComponent } from 'src/app/shared/forms/dynamic-form/dynamic-form.component';
+import { softwareResourceExtras } from 'src/app/shared/forms/software-package-config/software-resource-payload';
 import { SoftwarePackageConfigComponent } from 'src/app/shared/forms/software-package-config/software-package-config.component';
-import { artifactTypeOf, deploymentCharacteristics, softwareResourceExtras } from 'src/app/shared/forms/software-package-config/software-resource-payload';
+import { createSchemaForm, SchemaFormGroup } from 'src/app/shared/json-schema/schema-form-group';
+import { SchemaRegistryService } from 'src/app/shared/json-schema/schema-registry.service';
+import { chooseSchema, documentValidates, SchemaChoice } from 'src/app/shared/json-schema/schema-version';
+import { deploymentProfile } from 'src/app/models/deployment-profiles';
 import { StepperComponent, StepChangedEvent } from 'src/app/shared/stepper/stepper.component';
 import { StepperStepDirective } from 'src/app/shared/stepper/stepper-step.directive';
 import { noWhitespaceValidator } from 'src/app/validators/validators';
@@ -50,6 +54,13 @@ const BASE_TEMPLATE_OPTIONS = [
   // { value: 'SoftwareSupportPackageSpecification', label: 'Software Support Package Specification' },
 ];
 
+/** The model's value type for the deploymentDefinition characteristic. Older packages used 'deployment'. */
+const DEPLOYMENT_DEFINITION_VALUE_TYPE = 'DeploymentDefinition';
+
+function isDeploymentDefinitionChar(char: SoftwareCharacteristic): boolean {
+  return char.name === 'deploymentDefinition'
+    || ['deployment', 'deploymentdefinition'].includes(char.valueType?.toLowerCase() ?? '');
+}
 
 const GENERAL_FORM_FIELDS_CREATE: FormField[] = [
   { type: 'string', name: 'name', label: 'CREATE_RES_SPEC._name', required: true, maxLength: 100, dataCy: 'resSpecName', placeholder: 'CREATE_RES_SPEC._name_placeholder' },
@@ -92,6 +103,7 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
   private translate = inject(TranslateService);
   private attachmentService = inject(AttachmentServiceService);
   private cdr = inject(ChangeDetectorRef);
+  private schemaRegistry = inject(SchemaRegistryService);
 
   /** True when embedded inside another flow (e.g. the product spec form's resource picker)
    * instead of routed to as its own page — swaps navigating away for emitting `created`. */
@@ -159,9 +171,15 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
   /** The optional configuration of a software, shown inside the package deployment step. It is kept here so that it survives leaving the step. */
   templateConfigForm: FormGroup = buildFormGroup(SOFTWARE_CONFIG_FIELDS);
 
-  deploymentForm: FormGroup | null = null;
+  deploymentForm: SchemaFormGroup | null = null;
   deploymentInitialValue?: SoftwareDeploymentDefinition;
   private originalDeploymentChar: SoftwareCharacteristic | null = null;
+  /** The `@schemaLocation` the deployment step opens with: the stored one, then the one it chose. */
+  deploymentSchemaLocation?: string;
+  /** Schema version for resending the stored definition when the step is not opened. */
+  private storedDeploymentChoice?: SchemaChoice;
+  /** The stored definition cannot be edited here (unknown schema) and is resent as it is. */
+  deploymentReadOnly = false;
 
   get requiresPackageDeployment(): boolean {
     const type = this.isUpdate ? this.res?.['@type'] : this.templateType;
@@ -341,12 +359,14 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
         this.resSpecService.getSoftwareSupportPackage(packageId)
           .subscribe(pkg => {
             const pkgChars = (pkg.resourceCharacteristic ?? []) as SoftwareCharacteristic[];
-            const found = pkgChars.find(c => c.valueType?.toLowerCase() === 'deployment');
+            const found = pkgChars.find(isDeploymentDefinitionChar);
             // The broker may round-trip the value as a one-element array.
             const raw = found?.value;
             const value = Array.isArray(raw) ? raw[0] : raw;
             this.originalDeploymentChar = found ? { ...found, value } as SoftwareCharacteristic : null;
             this.deploymentInitialValue = value as SoftwareDeploymentDefinition | undefined;
+            this.deploymentSchemaLocation = found?.['@schemaLocation'];
+            if (found && value) this.chooseStoredDeploymentSchema(value);
             this.cdr.markForCheck();
           });
       }
@@ -387,7 +407,7 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
 
   /** An update whose deployment step was never opened resends the stored definition, so it has no form to check. */
   private get deploymentSavable(): boolean {
-    if (!this.requiresPackageDeployment) return true;
+    if (!this.requiresPackageDeployment || this.deploymentReadOnly) return true;
     return this.deploymentForm ? this.deploymentForm.valid : this.isUpdate;
   }
 
@@ -423,11 +443,34 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
     }));
   }
 
-  onDeploymentFormReady(form: FormGroup): void {
+  /** Picks the version the stored definition is resent in if the deployment step is never opened. */
+  private chooseStoredDeploymentSchema(value: Record<string, unknown>): void {
+    chooseSchema(this.schemaRegistry, environment.DEPLOYMENT_SCHEMA_LOCATION, this.deploymentSchemaLocation,
+      loaded => documentValidates(loaded, value))
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: choice => {
+          this.storedDeploymentChoice = choice;
+          this.deploymentReadOnly = !!choice.readOnlyReason;
+          this.cdr.markForCheck();
+        },
+        error: error => console.error('Could not load the deployment schema', error),
+      });
+  }
+
+  onDeploymentReadOnly(): void {
+    this.deploymentReadOnly = true;
+    this.cdr.markForCheck();
+  }
+
+  onDeploymentFormReady(form: SchemaFormGroup): void {
     this.deploymentForm = form;
+    this.deploymentReadOnly = false;
+    // Reopening the step must not pick a version again: it keeps editing in this one.
+    this.deploymentSchemaLocation = form.schemaUrl;
     // The step is destroyed when the user moves away, so keep the latest value to re-seed the next instance.
     form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
-      if (this.deploymentForm === form) this.deploymentInitialValue = structuredClone(form.getRawValue());
+      if (this.deploymentForm === form) this.deploymentInitialValue = structuredClone(form.schemaValue()) as unknown as SoftwareDeploymentDefinition;
       this.cdr.markForCheck();
     });
     if (form.pristine && this.deploymentInitialValue && !this.isUpdate) form.markAsDirty();
@@ -435,58 +478,99 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
   }
 
   /**
-   * Drops the release identity from a stored deploymentDefinition. Packages published before the
-   * identity moved to the InstalledSoftware still carry `releaseName` and `namespace` under
-   * `properties`, and the API now rejects a deploymentDefinition that declares either. The original
-   * characteristic is left untouched — only the copy sent to the API is migrated.
+   * Prepares a stored deploymentDefinition for resending when the deployment step was not opened.
+   *
+   * - Read-only (its schema is not one this form can load): kept as stored. It is not sent at all
+   *   (see buildDeploymentCharacteristics); this copy only feeds the declared spec characteristics.
+   * - Otherwise it is read through the form of the version {@link chooseSchema} picked and stamped
+   *   with that version. That is what the form would have saved: it unwraps the one-element arrays
+   *   the broker returns (`values`), and drops what the schema does not describe, such as the release
+   *   identity older packages carry, which the API now rejects.
+   * - Before the version is known (the schema is still loading), the release identity is dropped and
+   *   the arrays unwrapped by hand, and the current version is stamped.
+   *
+   * The original characteristic is left untouched — only the copy sent to the API is migrated.
    */
-  private stripReleaseIdentity(char: SoftwareCharacteristic): SoftwareCharacteristic {
-    const definition = char.value as SoftwareDeploymentDefinition | undefined;
-    const properties = definition?.properties as Record<string, unknown> | undefined;
-    if (!properties || !('releaseName' in properties || 'namespace' in properties)) return char;
+  private migrateStoredDefinition(char: SoftwareCharacteristic): SoftwareCharacteristic {
+    const choice = this.storedDeploymentChoice;
+    if (choice?.readOnlyReason) return { ...char };
 
-    const { releaseName, namespace, ...rest } = properties;
+    const definition = char.value as SoftwareDeploymentDefinition | undefined;
+    let value: SoftwareDeploymentDefinition | undefined;
+    if (definition && choice?.loaded) {
+      value = createSchemaForm(choice.loaded, structuredClone(definition) as unknown as Record<string, unknown>).schemaValue() as unknown as SoftwareDeploymentDefinition;
+    } else if (definition) {
+      const { releaseName, namespace, ...rest } = (definition.properties ?? {}) as Record<string, unknown>;
+      for (const key of Object.keys(rest)) {
+        if (Array.isArray(rest[key]) && rest[key].length === 1 && typeof rest[key][0] === 'string') rest[key] = rest[key][0];
+      }
+      value = { ...definition, properties: rest };
+    }
     return {
       ...char,
-      value: { ...definition, properties: rest },
-      // The stored pin still points at the gist revision that required releaseName; the migrated
-      // value only validates against the current one.
-      '@schemaLocation': environment.DEPLOYMENT_SCHEMA_LOCATION,
+      valueType: DEPLOYMENT_DEFINITION_VALUE_TYPE,
+      value,
+      '@schemaLocation': choice?.url ?? environment.DEPLOYMENT_SCHEMA_LOCATION,
     };
   }
 
-  /** "Package Deployment" step characteristics — deploymentDefinition + artifactType.
-   * These go under `resourceCharacteristic` (the Resource-instance field), not the
-   * spec's own `resourceSpecCharacteristic`: the proxy moves them onto the software
-   * support package resource automatically, for both create and update. */
-  private buildDeploymentCharacteristics(): SoftwareCharacteristic[] {
-    if (!this.requiresPackageDeployment) return [];
-
-    const chars: SoftwareCharacteristic[] = [];
-    let deployValue: SoftwareDeploymentDefinition | undefined;
-
+  /** The deploymentDefinition being saved: the form's when the step was opened, the stored one otherwise. */
+  private currentDeploymentDefinition(): { char: SoftwareCharacteristic; value: SoftwareDeploymentDefinition } | undefined {
     if (this.deploymentForm) {
-      // The package describes WHAT is deployed, never WHERE or under WHICH NAME: the release identity
-      // (deploymentName, namespace) is chosen per deployment and lives on the InstalledSoftware.
-      deployValue = this.deploymentForm.value;
-      chars.push(deploymentCharacteristics(deployValue!)[0]);
-    } else if (this.originalDeploymentChar) {
+      const value = this.deploymentForm.schemaValue() as unknown as SoftwareDeploymentDefinition;
+      return {
+        value,
+        char: {
+          name: 'deploymentDefinition',
+          valueType: DEPLOYMENT_DEFINITION_VALUE_TYPE,
+          value,
+          '@schemaLocation': this.deploymentForm.schemaUrl ?? environment.DEPLOYMENT_SCHEMA_LOCATION,
+        },
+      };
+    }
+    if (this.originalDeploymentChar) {
       // The deployment step renders lazily, so editing a spec without opening it leaves no form to
       // read. Resend what was stored — migrated, or the save fails on a field the user never saw.
-      const migrated = this.stripReleaseIdentity(this.originalDeploymentChar);
-      deployValue = migrated.value as SoftwareDeploymentDefinition;
-      chars.push(migrated);
+      const char = this.migrateStoredDefinition(this.originalDeploymentChar);
+      return { char, value: char.value as SoftwareDeploymentDefinition };
     }
+    return undefined;
+  }
 
-    if (deployValue) {
-      chars.push({
-        name: 'artifactType',
-        valueType: 'string',
-        value: artifactTypeOf(deployValue),
-      });
+  /** "Package Deployment" step characteristics — deploymentDefinition, artifactType and
+   * requiredEnvironmentType. These go under `resourceCharacteristic` (the Resource-instance field),
+   * not the spec's own `resourceSpecCharacteristic`: the proxy moves them onto the software support
+   * package resource automatically, for both create and update. */
+  private buildDeploymentCharacteristics(): SoftwareCharacteristic[] {
+    if (!this.requiresPackageDeployment) return [];
+    // A definition this form cannot edit is not sent at all: the proxy writes resourceCharacteristic
+    // over the whole package, so resending only the definition would drop the package's other
+    // characteristics, and the proxy cannot validate a schema it does not know either.
+    if (this.deploymentReadOnly) return [];
+    const current = this.currentDeploymentDefinition();
+    if (!current) return [];
+
+    const chars: SoftwareCharacteristic[] = [current.char];
+    const profile = deploymentProfile(current.value);
+    if (profile) {
+      chars.push(
+        { name: 'artifactType', valueType: 'string', value: profile.artifactType(current.value) },
+        { name: 'requiredEnvironmentType', valueType: 'string', value: profile.requiredEnvironmentType },
+      );
     }
-
     return chars;
+  }
+
+  /** The user's characteristics plus the deployment-time ones the deployment type requires
+   * (deploymentName, namespace, ...). Existing ones are never replaced or removed. */
+  private buildSpecCharacteristics(): ResourceSpecificationCharacteristic[] {
+    const current = this.requiresPackageDeployment ? this.currentDeploymentDefinition() : undefined;
+    const required = deploymentProfile(current?.value)?.specCharacteristics(current!.value) ?? [];
+    const declared = new Set(this.prodChars.map(c => c.name));
+    return [
+      ...this.prodChars,
+      ...required.filter(c => !declared.has(c.name)) as ResourceSpecificationCharacteristic[],
+    ];
   }
 
   private prepareData(): void {
@@ -499,7 +583,9 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
       name: this.generalForm.value.name,
       description: this.generalForm.value.description ?? '',
       lifecycleStatus: this.generalForm.value.lifecycleStatus ?? 'Active',
-      resourceSpecCharacteristic: this.pluginMode ? this.assetDetails.characteristics(this.prodChars, this.assetDetails.storedFileId) : this.prodChars,
+      resourceSpecCharacteristic: this.pluginMode
+        ? this.assetDetails.characteristics(this.prodChars, this.assetDetails.storedFileId)
+        : this.buildSpecCharacteristics(),
       ...(deploymentChars.length > 0 && { resourceCharacteristic: deploymentChars }),
       ...(!this.isUpdate && {
         relatedParty: [{ id: this.partyId, role: environment.SELLER_ROLE, '@referredType': '' }],
@@ -519,7 +605,7 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
 
     // A new software: its package, its configuration and the installed software schema, as the offer form makes them
     if (type === 'SoftwareSpecification' && !this.isUpdate && this.deploymentForm) {
-      Object.assign(this.resourceData as object, softwareResourceExtras(this.deploymentForm.value, this.templateConfigForm.value));
+      Object.assign(this.resourceData as object, softwareResourceExtras(this.deploymentForm.schemaValue() as unknown as SoftwareDeploymentDefinition, this.templateConfigForm.value));
     }
   }
 
@@ -660,7 +746,7 @@ export class ResourceSpecFormComponent implements OnInit, OnDestroy, LeaveConfir
     if (this.currentStepId === 'general') return this.generalValid;
     if (this.currentStepId === 'plugin') return this.assetDetails.valid;
     if (this.currentStepId === 'packageDeployment') {
-      return !this.requiresPackageDeployment || (this.deploymentForm?.valid ?? false);
+      return !this.requiresPackageDeployment || this.deploymentReadOnly || (this.deploymentForm?.valid ?? false);
     }
     return true;
   }

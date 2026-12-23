@@ -2252,7 +2252,14 @@
     "_ph_docker_image": "Docker image to deploy, with its registry",
     "_ph_image_tag": "Tag of the image to deploy",
     "_ph_compose_file": "Docker Compose definition, in YAML",
-    "_ph_env_file": "Environment variables, one NAME=value per line"
+    "_ph_env_file": "Environment variables, one NAME=value per line",
+    "_type_opennebula": "OpenNebula",
+    "_opennebula_properties": "OpenNebula Properties",
+    "_enforced_opennebula_values": "Enforced values",
+    "_enforced_opennebula_values_hint": "Fields of this backend that no order can change, e.g. templateId: 237. An order that sets one of them to another value is rejected.",
+    "_older_schema_version": "This package was written with an older version of the deployment schema, and is edited in that version because its definition is not valid in the current one:",
+    "_read_only_unsupported": "This package's deployment definition uses a schema this form does not support. It is kept exactly as it is when you save the specification.",
+    "_read_only_unreachable": "The schema this package's deployment definition was written with could not be loaded. It is kept exactly as it is when you save the specification."
   },
   "UPDATE_SERV_SPEC": {
     "_not_found": "This service specification could not be found.",
@@ -3589,7 +3596,9 @@
       "_add_link": "Add link",
       "_add_emoji": "Add emoji",
       "_publish_post": "Publish post"
-    }
+    },
+    "_show_more": "Show more",
+    "_show_less": "Show less"
   },
   "ORGANIZATION_PROFILE_NOTICE": {
     "_title": "Organization details incomplete",
@@ -4833,5 +4842,25 @@
     "_download": "Download file",
     "_downloading": "Downloading…",
     "_download_error": "Could not download the file. Please try again."
+  },
+  "SCHEMA_FORM": {
+    "_none": "—",
+    "_select_option": "Select an option",
+    "_issue_required": "is required",
+    "_issue_not_allowed": "is not allowed here",
+    "_issue_one_of": "must be one of: {{values}}",
+    "_issue_must_be": "must be {{value}}",
+    "_loading": "Loading the form…",
+    "_load_error": "The form could not be loaded because its schema is unreachable:",
+    "_retry": "Retry",
+    "_error_pattern": "The value does not have the expected format.",
+    "_error_min": "The value is below the minimum.",
+    "_error_max": "The value is above the maximum.",
+    "_error_minlength": "The value is too short.",
+    "_error_maxlength": "The value is too long.",
+    "_error_integer": "Enter a whole number.",
+    "_error_uri": "Enter a full URL, e.g. https://example.com.",
+    "_error_yaml": "This is not valid YAML.",
+    "_error_json": "This is not valid JSON."
   }
 }

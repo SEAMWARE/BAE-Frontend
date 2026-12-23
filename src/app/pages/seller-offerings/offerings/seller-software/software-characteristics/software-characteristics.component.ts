@@ -12,6 +12,7 @@ import { DynamicFormComponent } from 'src/app/shared/forms/dynamic-form/dynamic-
 import { TableInputComponent } from 'src/app/shared/forms/table-input/table-input.component';
 import { environment } from 'src/environments/environment';
 import { PackageDeploymentComponent } from '../../../../../shared/forms/package-deployment/package-deployment';
+import { SchemaFormGroup } from '../../../../../shared/json-schema/schema-form-group';
 
 import { AlertComponent } from 'src/app/shared/alert/alert.component';
 import { SoftwareDeploymentDefinition } from '../../../../../models/software.model';
@@ -136,7 +137,8 @@ export class SoftwareCharacteristicsComponent implements OnInit, OnDestroy {
     const formValue = this.charForm.get('value')?.value;
     let value: unknown;
     if (this.charType === 'deployment') {
-      value = this.deploymentForm!.value;
+      // The schema form's controls hold editor text; schemaValue() is the deploymentDefinition document.
+      value = (this.deploymentForm as SchemaFormGroup).schemaValue();
     } else if (this.charType === 'range') {
       value = formValue;
     } else if (this.charType === 'number') {

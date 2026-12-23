@@ -13,6 +13,14 @@
     <app-alert variant="danger">{{ 'BLUEPRINT_PROD._no_steps' | translate }}</app-alert>
     }
 
+    @if (schemaErrors.length > 0) {
+    <ul class="mt-4 p-3 text-sm text-danger bg-danger-soft rounded-lg list-disc list-inside" role="alert" data-cy="blueprintSchemaErrors">
+      @for (error of schemaErrors; track error.path + error.message) {
+      <li><span class="font-mono">{{ error.path || '/' }}</span>: {{ error | schemaIssue }}</li>
+      }
+    </ul>
+    }
+
     <!-- Toggle / Step form -->
     @if (showStepForm) {
     <div class="bg-surface-input border border-line rounded-lg p-4 mt-4">
@@ -24,6 +32,15 @@
       </div>
       @for (revision of [stepFormRevision]; track revision) {
       <app-dynamic-form [fields]="stepFormFields" [formGroup]="stepForm" [columns]="6" />
+      }
+
+      @if (stepIssues.length > 0) {
+      <ul class="mt-3 p-3 text-sm text-danger bg-danger-soft rounded-lg list-disc list-inside" role="alert"
+        data-cy="blueprintStepIssues">
+        @for (issue of stepIssues; track issue.path + issue.message) {
+        <li><span class="font-semibold">{{ issue.label | translate }}</span>{{ issue.suffix }}: {{ issue | schemaIssue }}</li>
+        }
+      </ul>
       }
 
       @if (cycleError) {

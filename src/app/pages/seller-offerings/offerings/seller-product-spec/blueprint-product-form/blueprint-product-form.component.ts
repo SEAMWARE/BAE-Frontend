@@ -3,7 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { TranslatePipe } from '@ngx-translate/core';
 import { dumpYaml, loadYaml } from 'src/app/shared/yaml-utils';
-import { Subject } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 import { FormField } from 'src/app/models/formFields/form-field.model';
 import { PageRequest, PageResult } from 'src/app/models/pagination.model';
 import { TableColumn } from 'src/app/models/table-column.model';
@@ -18,6 +18,17 @@ import { TableInputComponent } from 'src/app/shared/forms/table-input/table-inpu
 import { yamlValidator } from 'src/app/validators/validators';
 import type { ProductSpecification, ProductSpecificationRelationship } from 'src/app/models/tmf/product-catalog';
 export type { ProductSpecificationRelationship };
+import { SchemaIssuePipe } from 'src/app/shared/json-schema/schema-issue.pipe';
+import { LoadedSchema, SchemaRegistryService, SchemaValidationError } from 'src/app/shared/json-schema/schema-registry.service';
+import { chooseSchema } from 'src/app/shared/json-schema/schema-version';
+import { valueAtPointer } from 'src/app/shared/json-schema/ui-overlay';
+import { environment } from 'src/environments/environment';
+
+/** Step properties that the step form edits under another name. */
+const STEP_PROPERTY_FIELD: Record<string, string> = {
+  installedSoftwareTemplate: 'defaultValues',
+  enforcedCharacteristic: 'enforcedValues',
+};
 
 /** A TMF Characteristic as the orchestration plan carries it. The `name` discriminates the deployment
  * type, the same convention installedSoftwareTemplate.resourceCharacteristic uses, so a docker step
@@ -33,8 +44,8 @@ export interface OrchestrationStep {
   componentProductSpec: string;
   dependsOn: OrchestrationStep[];
   waitForHealthy: boolean;
-  timeoutSeconds: number | string;
-  onFailure: 'abort' | 'nothing' | '';
+  timeoutSeconds?: number | string;
+  onFailure: 'abort' | 'continue' | 'retry';
   /** Curated defaults for this component in this composition. The consumer may override them. */
   installedSoftwareTemplate?: { '@type': string; '@baseType': string; resourceCharacteristic: StepCharacteristic[] } | null;
   /** Locks. Applied after everything the consumer sets, and below the component provider's own
@@ -48,6 +59,9 @@ export interface BlueprintProductFormValue {
   selectedItems: ProductSpecification[];
   orchestrationSteps: OrchestrationStepEmit[];
   valid: boolean;
+  /** The Blueprint schema version the plan follows, to stamp as the root `@schemaLocation`. On
+   * input, the one the stored Blueprint has. */
+  schemaLocation?: string;
 }
 
 const ON_FAILURE_OPTIONS = [
@@ -58,20 +72,29 @@ const ON_FAILURE_OPTIONS = [
 
 @Component({
     selector: 'app-blueprint-product-form',
-    imports: [TranslatePipe, ButtonComponent, DynamicFormComponent, TableInputComponent, ModalComponent, AlertComponent],
+    imports: [TranslatePipe, ButtonComponent, DynamicFormComponent, TableInputComponent, ModalComponent, AlertComponent, SchemaIssuePipe],
     templateUrl: './blueprint-product-form.component.html'
 })
 export class BlueprintProductFormComponent implements OnInit, OnDestroy {
   private prodSpecService = inject(ProductSpecServiceService);
   private localStorage = inject(LocalStorageService);
   private cdr = inject(ChangeDetectorRef);
+  private schemaRegistry = inject(SchemaRegistryService);
 
   @Input() mode: 'create' | 'update' = 'create';
   @Input() blueprintConfig?: Omit<BlueprintProductFormValue, 'valid'>;
   @Input() blueprintId: string
   @Output() formChange = new EventEmitter<BlueprintProductFormValue>();
 
-  get isValid(): boolean { return this.orchestrationSteps.length > 0; }
+  get isValid(): boolean { return this.orchestrationSteps.length > 0 && this.schemaErrors.length === 0; }
+
+  /** Errors of the plan against the published Blueprint schema (`environment.BLUEPRINT_SCHEMA`). The
+   * DAG checks below (cycles, references) are not expressible in JSON Schema and stay hand-written. */
+  schemaErrors: SchemaValidationError[] = [];
+  private blueprintSchema?: LoadedSchema;
+  /** The version the plan is edited in: the current one when the stored plan is valid there, the
+   * Blueprint's own otherwise (see chooseSchema). */
+  private blueprintSchemaUrl?: string;
 
   partyId = '';
   // Every product spec ever seen (initial config + fetched pages), so ids can be resolved to
@@ -90,7 +113,7 @@ export class BlueprintProductFormComponent implements OnInit, OnDestroy {
     componentProductSpec: new FormControl<ProductSpecification | null>(null, [Validators.required]),
     dependsOn: new FormControl<OrchestrationStep[]>([]),
     waitForHealthy: new FormControl(true),
-    timeoutSeconds: new FormControl<number | string>(1),
+    timeoutSeconds: new FormControl<number | string | null>(null),
     onFailure: new FormControl<string>('abort'),
     defaultValues: new FormControl('', [yamlValidator]),
     enforcedValues: new FormControl('', [yamlValidator]),
@@ -213,11 +236,34 @@ export class BlueprintProductFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.stepForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.validateStepForm());
     this.initPartyInfo();
     this.blueprintConfig?.selectedItems?.forEach(item => this.specsCache.set(item.id!, item));
     if (this.blueprintConfig) {
       this.loadProdData();
     }
+    const storedSteps = this.blueprintConfig?.orchestrationSteps ?? [];
+    chooseSchema(this.schemaRegistry, environment.BLUEPRINT_SCHEMA, this.blueprintConfig?.schemaLocation,
+      loaded => loaded.validate({ orchestrationPlan: { steps: storedSteps } }).length === 0)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: choice => {
+          this.blueprintSchemaUrl = choice.url;
+          // A version this form cannot load (an old gist) is kept as it is, unvalidated here: the TMF
+          // API still validates the Blueprint against it on write.
+          if (!choice.loaded) {
+            if (this.orchestrationSteps.length > 0) this.emitFormChange();
+            return;
+          }
+          const loaded = choice.loaded;
+          this.blueprintSchema = loaded;
+          const timeout = this.stepForm.controls['timeoutSeconds'];
+          if (!timeout.dirty && this.editingIndex === null) timeout.setValue(this.defaultTimeoutSeconds);
+          if (this.orchestrationSteps.length > 0) this.emitFormChange();
+        },
+        // The TMF API validates the Blueprint against this schema on write, so it stays enforced.
+        error: error => console.error('Could not load the Blueprint schema', error),
+      });
   }
 
   ngOnDestroy(): void {
@@ -282,15 +328,7 @@ export class BlueprintProductFormComponent implements OnInit, OnDestroy {
     if (!this.stepForm.value.id) {
       this.stepForm.controls['id'].setValue(this.buildStepId(this.stepForm.value.componentProductSpec));
     }
-    const raw = this.stepForm.value;
-    const { defaultValues, enforcedValues, ...rest } = raw;
-    const picked: ProductSpecification | string | null | undefined = raw.componentProductSpec;
-    const step = {
-      ...rest,
-      componentProductSpec: (typeof picked === 'string' ? picked : picked?.id) ?? picked ?? '',
-      installedSoftwareTemplate: this.toTemplate(defaultValues),
-      enforcedCharacteristic: this.toCharacteristics(enforcedValues),
-    } as OrchestrationStep;
+    const step = this.stepFromForm();
 
     const candidate = this.editingIndex !== null
       ? this.orchestrationSteps.map((s, i) => i === this.editingIndex ? step : s)
@@ -311,6 +349,11 @@ export class BlueprintProductFormComponent implements OnInit, OnDestroy {
       this.cycleError = null;
       return;
     }
+
+    // The schema's verdict on this step, shown under the form as the author typed it. A step it
+    // rejects is not added, so the plan never holds a step already known to be wrong.
+    this.validateStepForm();
+    if (this.stepIssues.length > 0) return;
 
     this.referenceError = null;
     this.cycleError = null;
@@ -495,6 +538,7 @@ export class BlueprintProductFormComponent implements OnInit, OnDestroy {
     const step = this.orchestrationSteps[index];
     this.stepForm.patchValue({
       ...step,
+      timeoutSeconds: step.timeoutSeconds ?? null,
       componentProductSpec: this.findSpec(step.componentProductSpec) ?? null,
       defaultValues: this.fromCharacteristics(step.installedSoftwareTemplate?.resourceCharacteristic),
       enforcedValues: this.fromCharacteristics(step.enforcedCharacteristic),
@@ -510,7 +554,8 @@ export class BlueprintProductFormComponent implements OnInit, OnDestroy {
   }
 
   private resetStepForm(): void {
-    this.stepForm.reset({ id: '', componentProductSpec: null, dependsOn: [], waitForHealthy: true, timeoutSeconds: 1, onFailure: 'abort', defaultValues: '', enforcedValues: '' });
+    this.stepForm.reset({ id: '', componentProductSpec: null, dependsOn: [], waitForHealthy: true, timeoutSeconds: this.defaultTimeoutSeconds, onFailure: 'abort', defaultValues: '', enforcedValues: '' });
+    this.stepIssues = [];
   }
 
   deleteStep(index: number): void {
@@ -519,25 +564,90 @@ export class BlueprintProductFormComponent implements OnInit, OnDestroy {
     this.emitFormChange();
   }
 
+  /** What the schema says a step's `timeoutSeconds` is when the author does not set it. */
+  private get defaultTimeoutSeconds(): number | null {
+    const value = valueAtPointer(this.blueprintSchema?.schema, '/properties/orchestrationPlan/properties/steps/items/properties/timeoutSeconds/default');
+    return typeof value === 'number' ? value : null;
+  }
+
+  /** Errors of the schema about the step being written, each with the label of the field it is about. */
+  stepIssues: (SchemaValidationError & { label: string; suffix: string })[] = [];
+
+  /**
+   * The step as the form holds it now. A step without an id gets the one it would be given when saved
+   * (not set on the form: it is generated once, at save).
+   */
+  private stepFromForm(): OrchestrationStep {
+    const raw = this.stepForm.value;
+    const { defaultValues, enforcedValues, timeoutSeconds, ...rest } = raw;
+    const picked: ProductSpecification | string | null | undefined = raw.componentProductSpec;
+    return {
+      ...rest,
+      id: raw.id || this.buildStepId(picked),
+      // An optional number left empty is left out; the schema rejects a `null` or `''` in its place.
+      ...(timeoutSeconds === null || timeoutSeconds === undefined || timeoutSeconds === '' ? {} : { timeoutSeconds: Number(timeoutSeconds) }),
+      componentProductSpec: (typeof picked === 'string' ? picked : picked?.id) ?? picked ?? '',
+      installedSoftwareTemplate: this.toTemplate(defaultValues),
+      enforcedCharacteristic: this.toCharacteristics(enforcedValues),
+    } as OrchestrationStep;
+  }
+
+  /**
+   * Checks the plan with the step being written in it and keeps what the schema says about that step.
+   * `required` errors are left out: the form already asks for the component, and the id is generated.
+   */
+  private validateStepForm(): void {
+    this.stepIssues = [];
+    if (!this.showStepForm || !this.blueprintSchema) return;
+    // Text that is not valid YAML yet is the editor's own error; there is no step to check.
+    if (this.stepForm.controls['defaultValues'].errors || this.stepForm.controls['enforcedValues'].errors) return;
+
+    const step = this.stepFromForm();
+    const index = this.editingIndex ?? this.orchestrationSteps.length;
+    const steps = this.editingIndex !== null
+      ? this.orchestrationSteps.map((s, i) => i === index ? step : s)
+      : [...this.orchestrationSteps, step];
+    const prefix = `/orchestrationPlan/steps/${index}/`;
+    this.stepIssues = this.blueprintSchema
+      .validate({ orchestrationPlan: { steps: this.toPlanSteps(steps) } })
+      .filter(error => error.path.startsWith(prefix) && error.keyword !== 'required')
+      .map(error => {
+        const [property, ...rest] = error.path.slice(prefix.length).split('/');
+        const field = this.stepFormFields.find(f => f.name === (STEP_PROPERTY_FIELD[property] ?? property));
+        return { ...error, label: field?.label ?? property, suffix: rest.length > 0 ? ` › ${rest.join(' › ')}` : '' };
+      });
+  }
+
+  /** The steps as the plan carries them: `dependsOn` as ids, the empty value channels left out. */
+  private toPlanSteps(steps: OrchestrationStep[]): OrchestrationStepEmit[] {
+    // Both value channels are optional: a step that curates nothing and locks nothing should not
+    // publish empty containers for them.
+    return steps.map(s => {
+      const { installedSoftwareTemplate, enforcedCharacteristic, ...rest } = s;
+      return {
+        ...rest,
+        dependsOn: s.dependsOn.map(d => d.id),
+        ...(installedSoftwareTemplate ? { installedSoftwareTemplate } : {}),
+        ...(enforcedCharacteristic ? { enforcedCharacteristic } : {}),
+      };
+    });
+  }
+
   private emitFormChange(): void {
     const selectedItems = this.orchestrationSteps
       .map(s => this.findSpec(s.componentProductSpec))
       .filter((spec): spec is ProductSpecification => !!spec);
 
+    // Both value channels are optional: a step that curates nothing and locks nothing should not
+    // publish empty containers for them.
+    const orchestrationSteps = this.toPlanSteps(this.orchestrationSteps);
+    this.schemaErrors = this.blueprintSchema?.validate({ orchestrationPlan: { steps: orchestrationSteps } }) ?? [];
+
     this.formChange.emit({
       selectedItems,
-      // Both value channels are optional: a step that curates nothing and locks nothing should not
-      // publish empty containers for them.
-      orchestrationSteps: this.orchestrationSteps.map(s => {
-        const { installedSoftwareTemplate, enforcedCharacteristic, ...rest } = s;
-        return {
-          ...rest,
-          dependsOn: s.dependsOn.map(d => d.id),
-          ...(installedSoftwareTemplate ? { installedSoftwareTemplate } : {}),
-          ...(enforcedCharacteristic ? { enforcedCharacteristic } : {}),
-        };
-      }),
-      valid: this.isValid
+      orchestrationSteps,
+      valid: this.isValid,
+      schemaLocation: this.blueprintSchemaUrl ?? this.blueprintConfig?.schemaLocation,
     });
   }
 }
