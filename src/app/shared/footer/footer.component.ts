@@ -34,6 +34,7 @@ export class FooterComponent implements OnInit, OnDestroy {
   feedback = false;
   variant: FooterVariant = 'default';
   logoUrl = '';
+  logoDarkUrl?: string;
 
   socialLinks: { icon: AppIconName; url: string }[] = [];
   footerLinks: NavHeaderLink[] = [];
@@ -73,6 +74,8 @@ export class FooterComponent implements OnInit, OnDestroy {
       .subscribe((theme) => {
         this.variant = theme?.footer?.variant ?? 'default';
         this.logoUrl = theme?.footer?.logoUrl ?? theme?.assets?.logoUrl ?? '';
+        // A logo of its own for the footer is used in both modes
+        this.logoDarkUrl = theme?.footer?.logoUrl ? undefined : theme?.assets?.logoDarkUrl;
         this.footerLinks = theme?.links?.footerLinks || [];
         this.defaultFooterLinks = this.footerLinks.flatMap((linkGroup) => linkGroup.navLinks || []);
         this.columns = theme?.links?.footerLinksColsNumber || 0;

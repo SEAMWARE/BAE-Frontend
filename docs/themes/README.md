@@ -114,7 +114,8 @@ The smallest valid theme is:
 
 | Key | Where it shows | Default (`bae`) |
 |---|---|---|
-| `logoUrl` | Header, and footer of the `dome` layout when there is no `footer.logoUrl`. Used in light and dark mode. | BAE logo |
+| `logoUrl` | Header, and footer of the `dome` layout when there is no `footer.logoUrl`. | BAE logo |
+| `logoDarkUrl` | Replaces `logoUrl` in dark mode, in the same two places. | none, `logoUrl` is used |
 | `faviconUrl` | Icon of the browser tab. | BAE logo |
 | `jumboBgUrl` | Background of the hero of the `default` landing page. | BAE image |
 | `cardDefaultBgUrl` | Background of the featured offerings cards in the `default` landing page. | BAE image |
@@ -180,7 +181,7 @@ translation key or plain text. No value, no box.
 
 ### Accepted but without effect
 
-The schema accepts these keys, and no screen reads them yet: `assets.logoDarkUrl`, `links.privacyPolicy`, `links.termsOfService`,
+The schema accepts these keys, and no screen reads them yet: `links.privacyPolicy`, `links.termsOfService`,
 `links.footerLinksColsNumber`, `authUrls`, `dashboard.showFeaturedOfferings` and `workspace.offerForm`.
 
 ## Colors

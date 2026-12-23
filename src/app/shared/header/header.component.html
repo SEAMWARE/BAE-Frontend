@@ -6,6 +6,10 @@
       <a appActivate (activated)="goTo('/')" class="flex shrink-0 items-center gap-4 cursor-pointer select-none">
         @if (currentTheme?.assets?.logoUrl) {
         <img [src]="currentTheme?.assets?.logoUrl" class="h-[51.7px] w-auto"
+          [ngClass]="{ 'dark:hidden': currentTheme?.assets?.logoDarkUrl }" alt="{{ currentTheme?.displayName }} Logo" />
+        }
+        @if (currentTheme?.assets?.logoDarkUrl) {
+        <img [src]="currentTheme?.assets?.logoDarkUrl" class="hidden h-[51.7px] w-auto dark:block"
           alt="{{ currentTheme?.displayName }} Logo" />
         }
       </a>

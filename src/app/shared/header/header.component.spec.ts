@@ -37,6 +37,18 @@ describe('HeaderComponent', () => {
         expect(fixture.nativeElement.querySelector('#usageSpecs')).toBeNull();
     });
 
+    it('should swap the logo in dark mode when the theme has one for it', () => {
+        component.currentTheme = { displayName: 'Acme', assets: { logoUrl: 'light.svg', logoDarkUrl: 'dark.svg' } } as never;
+        (component as unknown as { cdr: { markForCheck(): void } }).cdr.markForCheck();
+        fixture.detectChanges();
+
+        const [light, dark] = fixture.nativeElement.querySelectorAll('img[alt="Acme Logo"]');
+        expect(light.getAttribute('src')).toBe('light.svg');
+        expect(light.classList).toContain('dark:hidden');
+        expect(dark.getAttribute('src')).toBe('dark.svg');
+        expect(dark.classList).toContain('dark:block');
+    });
+
     describe('user menu', () => {
         function logIn(): void {
             component.is_logged = true;
