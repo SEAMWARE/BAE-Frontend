@@ -1,6 +1,6 @@
 {
   "name": "bae-frontend",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -18,7 +18,10 @@
   },
   "private": true,
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/SEAMWARE/BAE-Frontend.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SEAMWARE/BAE-Frontend.git"
+  },
   "publishName": "@seamware/bae-frontend",
   "engines": {
     "node": ">=24"
